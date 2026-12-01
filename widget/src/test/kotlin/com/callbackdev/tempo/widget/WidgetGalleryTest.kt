@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DateStyle
 import com.callbackdev.tempo.core.model.UserSettings
@@ -45,6 +46,46 @@ class WidgetGalleryTest {
             board.row(size to renderCard(context, size) { AgendaWidgetContent(WidgetSamples.model()) })
         }
         board.draw().saveTo(out, "widget-agenda-sizes")
+    }
+
+    @Test
+    fun `every finish, on every kind of ground`() {
+        WidgetFinish.entries.forEach { finish ->
+            fun look(color: WidgetCardColor) = WidgetLook(cardColor = color, finish = finish)
+            val board = HomeBoard(context, widthDp = 380)
+            board.row(
+                Grants.FourByOne to
+                    renderCard(context, Grants.FourByOne) {
+                        WordsWidgetContent(WidgetSamples.model(look(WidgetCardColor.CLAY)))
+                    },
+            )
+            board.row(
+                Grants.TwoByTwo to
+                    renderCard(context, Grants.TwoByTwo) {
+                        WordsWidgetContent(WidgetSamples.model(look(WidgetCardColor.GREEN)))
+                    },
+                Grants.TwoByTwo to
+                    renderCard(context, Grants.TwoByTwo) {
+                        AgendaWidgetContent(WidgetSamples.model(look(WidgetCardColor.PLUM)))
+                    },
+            )
+            board.row(
+                Grants.FourByTwo to
+                    renderCard(context, Grants.FourByTwo) {
+                        AgendaWidgetContent(WidgetSamples.model(look(WidgetCardColor.BLUE)))
+                    },
+            )
+            listOf(
+                WidgetLook(background = WidgetBackground.LIGHT, finish = finish),
+                WidgetLook(background = WidgetBackground.DARK, finish = finish),
+            ).forEach { look ->
+                board.row(
+                    Grants.FourByTwo to
+                        renderCard(context, Grants.FourByTwo) { AgendaWidgetContent(WidgetSamples.model(look = look)) },
+                )
+            }
+            board.draw().saveTo(out, "widget-finish-${finish.name.lowercase()}")
+        }
     }
 
     @Test

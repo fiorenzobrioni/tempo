@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.callbackdev.tempo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DateStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -54,11 +55,14 @@ enum class EventTap { TEMPO, CALENDAR }
  * @property showNote «At a glance»'s note and what follows it on a tall card; off, the card says the
  *   event alone and its dial takes the room (owner, 5 Nov 2026).
  * @property cardColor kept while another background is picked, so coming back finds it.
+ * @property finish the light over the ground, on any background; a new card is flat
+ *   (`docs/adr/0003-widgets.md`, owner, 1 Dec 2026).
  */
 data class WidgetLook(
     val background: WidgetBackground = WidgetBackground.COLOR,
     val opacityPct: Int = DEFAULT_OPACITY,
     val cardColor: WidgetCardColor = WidgetCardColor.CLAY,
+    val finish: WidgetFinish = WidgetFinish.FLAT,
     val showClock: Boolean = true,
     val clockFormat: ClockFormat? = null,
     val showDate: Boolean = true,
@@ -93,6 +97,7 @@ class WidgetLookStore internal constructor(private val dataStore: DataStore<Pref
             background = enumOf(prefs[key("bg", id)], default.background),
             opacityPct = (prefs[intKey("opacity", id)] ?: default.opacityPct).coerceIn(0, 100),
             cardColor = enumOf(prefs[key("card_color", id)], default.cardColor),
+            finish = enumOf(prefs[key("finish", id)], default.finish),
             showClock = prefs[boolKey("clock", id)] ?: default.showClock,
             clockFormat = prefs[key("clock_format", id)]?.let { name ->
                 ClockFormat.entries.firstOrNull {
@@ -117,6 +122,7 @@ class WidgetLookStore internal constructor(private val dataStore: DataStore<Pref
             prefs[key("bg", id)] = look.background.name
             prefs[intKey("opacity", id)] = look.opacityPct.coerceIn(0, 100)
             prefs[key("card_color", id)] = look.cardColor.name
+            prefs[key("finish", id)] = look.finish.name
             prefs[boolKey("clock", id)] = look.showClock
             look.clockFormat?.let { prefs[key("clock_format", id)] = it.name } ?: prefs.remove(key("clock_format", id))
             prefs[boolKey("date", id)] = look.showDate

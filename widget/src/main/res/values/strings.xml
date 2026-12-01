@@ -110,6 +110,11 @@
     <string name="widget_opacity_full">Solid</string>
     <string name="widget_opacity_transparent">See-through</string>
     <string name="widget_opacity_percent">%1$d%%</string>
+    <string name="widget_config_finish">Finish</string>
+    <string name="widget_finish_flat">Flat</string>
+    <string name="widget_finish_glow">Glow</string>
+    <string name="widget_finish_glass">Glass</string>
+    <string name="widget_finish_aurora">Aurora</string>
     <string name="widget_config_content">Content</string>
     <string name="widget_config_all_day">All-day events</string>
     <string name="widget_config_all_day_note">Holidays, birthdays and the other events with no time. Off here, they are hidden on this widget alone.</string>

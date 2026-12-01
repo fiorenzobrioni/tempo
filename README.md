@@ -71,7 +71,7 @@ For 1.1 ([VISION.md](./VISION.md) has the full scope):
 - ✏️ **Your calendar app does the writing**: touch an event to open it there; the date and a day's name open it on that day; the new-event button opens its new-event page, the start already set.
 - 🏠 **Two widgets that never scroll**: «At a glance», a clock face with the next event drawn on its ring (the hour hand walks through it by itself) and the day in a few words; «Agenda», the clock and the date (each optional, in your format) over as many events as the card's size allows, and how many more.
 - 🪶 **A clock that costs nothing**: the widget's time is drawn by Android itself, right to the minute, with no work by the app.
-- 🎛️ **Each widget its own**: the time and the date shown or not and in their own format, the background and its opacity, all-day events, the days ahead, and what a touch opens (the time: Tempo, your calendar or your clock app; an event: your calendar app or Tempo).
+- 🎛️ **Each widget its own**: the time and the date shown or not and in their own format, the background, its opacity and its finish (flat, Glow, Glass or Aurora), all-day events, the days ahead, and what a touch opens (the time: Tempo, your calendar or your clock app; an event: your calendar app or Tempo).
 - ➕ **New event** from the launcher icon's long press, straight to your calendar app.
 - 🗂️ **Your calendars, your choice**: every account's calendars with their colours, each shown or hidden; declined invitations kept out.
 - 🎨 **Appearance**: light or dark, two palettes, three typefaces, the same as Chiaro's and Passo's.

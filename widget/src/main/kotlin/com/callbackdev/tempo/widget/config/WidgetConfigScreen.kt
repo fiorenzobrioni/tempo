@@ -1,8 +1,12 @@
 package com.callbackdev.tempo.widget.config
 
+import android.graphics.Paint
+import android.graphics.Rect
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -33,23 +38,32 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.createBitmap
 import com.callbackdev.tempo.core.designsystem.components.GroupDivider
 import com.callbackdev.tempo.core.designsystem.components.GroupHeader
 import com.callbackdev.tempo.core.designsystem.components.RadioDialog
@@ -60,6 +74,8 @@ import com.callbackdev.tempo.core.designsystem.format.DateTimeText
 import com.callbackdev.tempo.core.designsystem.format.ZoneCities
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
 import com.callbackdev.tempo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
+import com.callbackdev.tempo.core.designsystem.theme.WidgetGround
 import com.callbackdev.tempo.core.designsystem.theme.padding
 import com.callbackdev.tempo.core.designsystem.theme.pageGutter
 import com.callbackdev.tempo.core.designsystem.theme.widgetCardContainer
@@ -68,16 +84,19 @@ import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DateStyle
 import com.callbackdev.tempo.core.model.UserSettings
 import com.callbackdev.tempo.widget.EventTap
+import com.callbackdev.tempo.widget.GroundPainter
 import com.callbackdev.tempo.widget.HeaderTap
 import com.callbackdev.tempo.widget.R
 import com.callbackdev.tempo.widget.WidgetBackground
 import com.callbackdev.tempo.widget.WidgetDoors
+import com.callbackdev.tempo.widget.WidgetEdgeStroke
 import com.callbackdev.tempo.widget.WidgetKind
 import com.callbackdev.tempo.widget.WidgetLook
 import com.callbackdev.tempo.widget.WidgetModel
 import com.callbackdev.tempo.widget.isNight
 import com.callbackdev.tempo.widget.widgetCardFill
 import com.callbackdev.tempo.widget.widgetDressFor
+import com.callbackdev.tempo.widget.widgetFinishedGround
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -151,6 +170,11 @@ fun WidgetConfigScreen(
                 BackgroundChoices(look, settings, onLook)
                 GroupDivider()
                 OpacityRow(look.opacityPct, onOpacityDrag, onOpacityDone)
+            }
+
+            GroupHeader(stringResource(R.string.widget_config_finish))
+            SettingsGroup {
+                FinishChoices(look, settings, onLook)
             }
 
             GroupHeader(stringResource(R.string.widget_config_clock_group))
@@ -382,6 +406,14 @@ internal val WidgetBackgroundChoices: List<Pair<WidgetBackground, Int>> = listOf
     WidgetBackground.COLOR to R.string.widget_bg_color,
 )
 
+/** The finishes, from the quietest to the liveliest. Every [WidgetFinish] has its row. */
+internal val WidgetFinishChoices: List<Pair<WidgetFinish, Int>> = listOf(
+    WidgetFinish.FLAT to R.string.widget_finish_flat,
+    WidgetFinish.GLOW to R.string.widget_finish_glow,
+    WidgetFinish.GLASS to R.string.widget_finish_glass,
+    WidgetFinish.AURORA to R.string.widget_finish_aurora,
+)
+
 /** The seven, in their order. Every [WidgetCardColor] has its swatch. */
 internal val WidgetCardColorChoices: List<Pair<WidgetCardColor, Int>> = listOf(
     WidgetCardColor.BLUE to R.string.widget_color_blue,
@@ -438,6 +470,140 @@ private fun BackgroundChoices(look: WidgetLook, settings: UserSettings, onLook: 
     if (look.background == WidgetBackground.COLOR) {
         ColorSwatches(look.cardColor) { onLook(look.copy(cardColor = it)) }
     }
+}
+
+/**
+ * Flat, or one of the three lights over whichever ground was picked (`docs/adr/0003-widgets.md`,
+ * decision 16), as four tiles side by side, each this card's own ground so finished and large
+ * enough to show it (owner, 1 Dec 2026: at a swatch's size the four "seem almost the same"), the
+ * name under each. Four to a row where a tile keeps its width at the reader's text size, else two
+ * over two.
+ */
+@Composable
+private fun FinishChoices(look: WidgetLook, settings: UserSettings, onLook: (WidgetLook) -> Unit) {
+    val context = LocalContext.current
+    val dress = widgetDressFor(context, settings)
+    val night = isNight(context)
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.padding(horizontal = FinishGroupInset, vertical = FinishGroupInset)) {
+        val perRow = finishTilesPerRow(WidgetFinishChoices.size, maxWidth, density.fontScale)
+        val tileWidth = (maxWidth - FinishTileGap * (perRow - 1)) / perRow
+        val pictureSize = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
+        // Rows of equal weights, so rounding can never push the last tile onto a line of its own.
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(FinishTileGap)) {
+            WidgetFinishChoices.chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(FinishTileGap)) {
+                    row.forEach { (finish, label) ->
+                        val chosen = look.finish == finish
+                        // The finish itself, whole: a tile does not thin with the card's opacity.
+                        val shown = look.copy(finish = finish, opacityPct = 100)
+                        // Keyed by what is painted, not by the dress: the wallpaper's schemes are
+                        // new objects at every composition, and would repaint all four each time.
+                        val ground = widgetFinishedGround(shown, dress, night)
+                        val fill = widgetCardFill(shown, dress, night)
+                        val picture = remember(ground, fill, density.density, pictureSize) {
+                            finishSwatch(ground, fill, density.density, pictureSize)
+                        }
+                        FinishTile(picture, stringResource(label), chosen, Modifier.weight(1f)) {
+                            onLook(look.copy(finish = finish))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One finish: its picture in a ring (the chosen one's in the accent) and its name under it. */
+@Composable
+private fun FinishTile(picture: ImageBitmap, label: String, chosen: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(FinishTileCorner + FinishTileRing))
+            .selectable(selected = chosen, onClick = onPick, role = Role.RadioButton)
+            .padding(bottom = 4.dp),
+    ) {
+        Image(
+            bitmap = picture,
+            contentDescription = null,
+            contentScale = ContentScale.FillBounds,
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(
+                    width = if (chosen) 2.dp else 1.dp,
+                    color = if (chosen) scheme.primary else scheme.outlineVariant,
+                    shape = RoundedCornerShape(FinishTileCorner + FinishTileRing),
+                )
+                .padding(FinishTileRing)
+                .height(FinishTileHeight)
+                .clip(RoundedCornerShape(FinishTileCorner)),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal,
+            color = if (chosen) scheme.primary else scheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/**
+ * A tile's picture at [size]: [ground], painted by the same painter as the card's, thread
+ * included; or [fill] alone, the flat card.
+ */
+private fun finishSwatch(ground: WidgetGround?, fill: Color, density: Float, size: DpSize): ImageBitmap {
+    val w = (size.width.value * density).roundToInt().coerceAtLeast(1)
+    val h = (size.height.value * density).roundToInt().coerceAtLeast(1)
+    val bitmap = createBitmap(w, h)
+    val canvas = android.graphics.Canvas(bitmap)
+    if (ground == null) {
+        canvas.drawColor(fill.toArgb())
+    } else {
+        val painted = GroundPainter.paintGround(ground, w, h, 1f)
+        canvas.drawBitmap(painted, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
+        ground.edge?.let { edge ->
+            val strip = GroundPainter.paintEdge(
+                edge,
+                w,
+                FinishTileCorner.value * density,
+                WidgetEdgeStroke.value * density,
+                1f,
+            )
+            canvas.drawBitmap(strip, 0f, if (edge.top) 0f else (h - strip.height).toFloat(), null)
+        }
+    }
+    return bitmap.asImageBitmap()
+}
+
+private val FinishTileHeight = 52.dp
+private val FinishTileCorner = 12.dp
+
+/** The ring a tile wears: the chosen one's border, and the air between it and the picture. */
+private val FinishTileRing = 3.dp
+private val FinishTileGap = 8.dp
+
+/** The air between the group's edge and its tiles, on every side. */
+private val FinishGroupInset = 12.dp
+
+/**
+ * The narrowest a tile may be at the default text size before the four go two over two: room for
+ * the longest name with air on both sides, and the 70 dp a 360 dp phone, the narrowest in use,
+ * leaves each of four.
+ */
+private val FinishTileMinWidth = 64.dp
+
+/**
+ * How many of [count] finishes stand in a row [width] wide: all of them where each keeps
+ * [FinishTileMinWidth] at the reader's text size ([fontScale]), else two, so that four are two
+ * over two and never three and one.
+ */
+internal fun finishTilesPerRow(count: Int, width: Dp, fontScale: Float): Int {
+    val each = (width - FinishTileGap * (count - 1)) / count
+    return if (each >= FinishTileMinWidth * fontScale) count else 2
 }
 
 @Composable
