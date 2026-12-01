@@ -21,12 +21,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -35,6 +39,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -44,8 +49,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.callbackdev.tempo.core.designsystem.theme.WidgetDress
+import com.callbackdev.tempo.core.designsystem.theme.WidgetGround
+import com.callbackdev.tempo.core.designsystem.theme.oklchHue
 import com.callbackdev.tempo.core.designsystem.theme.widgetCardContainer
 import com.callbackdev.tempo.core.designsystem.theme.widgetDress
+import com.callbackdev.tempo.core.designsystem.theme.widgetGround
 import com.callbackdev.tempo.core.domain.calendar.markColor
 import com.callbackdev.tempo.core.domain.widget.FIT_SLACK
 import com.callbackdev.tempo.core.domain.widget.WidgetType
@@ -55,6 +63,7 @@ import com.callbackdev.tempo.core.model.UserSettings
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /*
  * The widgets' side of the design system (`docs/adr/0003-widgets.md`): the launcher's corner, the
@@ -150,6 +159,31 @@ fun widgetCardFill(look: WidgetLook, dress: WidgetDress, night: Boolean): Color 
     cardGround(look, dress, night).copy(alpha = look.opacityPct.coerceIn(0, 100) / 100f)
 
 /**
+ * The card's ground with the reader's finish (`docs/adr/0003-widgets.md`, 1 Dec 2026), at full
+ * strength, for the inks [palette] writes with: on a solid card every colour it paints keeps
+ * them legible; on a see-through one the wallpaper is the ground and nothing binds. The light and
+ * dark surfaces take the dress's own hue for their tints. Null for a flat card.
+ */
+fun widgetFinishedGround(look: WidgetLook, dress: WidgetDress, night: Boolean, palette: WidgetPalette): WidgetGround? {
+    val solid = look.opacityPct >= INK_TRUST_FLOOR_PCT
+    val inks = if (solid) listOf(palette.primary, palette.secondary, palette.attention) else emptyList()
+    val appHue = oklchHue(dress.scheme(palette.darkGround).primary)
+    return widgetGround(look.finish, cardGround(look, dress, night), inks, appHue)
+}
+
+/**
+ * [palette] on a finished [ground]: a calendar's colour is stepped to 3:1 against the colour of
+ * the ground that asks the most of it, the lightest under light inks, the darkest under dark
+ * ones, so a mark keeps its contrast wherever on the gradient it falls. A see-through card's
+ * stays the wallpaper's.
+ */
+fun WidgetPalette.onGround(ground: WidgetGround?, look: WidgetLook): WidgetPalette {
+    if (ground == null || look.opacityPct < INK_TRUST_FLOOR_PCT) return this
+    val hardest = if (darkGround) ground.colors.maxBy { it.luminance() } else ground.colors.minBy { it.luminance() }
+    return copy(markGround = hardest)
+}
+
+/**
  * The phone's night mode at render time. Glance's day/night providers are resolved by the
  * launcher, and a host that flips the card without the words leaves dark ink on a dark card
  * (a device report of 3 Sep 2026): every colour here is resolved against one answer.
@@ -183,7 +217,10 @@ internal fun WidgetCard(
     content: @Composable (WidgetPalette) -> Unit,
 ) {
     val context = LocalContext.current
-    val palette = remember(model.look, dress) { widgetPalette(context, model.look, dress) }
+    val night = isNight(context)
+    val flat = remember(model.look, dress) { widgetPalette(context, model.look, dress) }
+    val ground = remember(model.look, dress, flat, night) { widgetFinishedGround(model.look, dress, night, flat) }
+    val palette = remember(flat, ground, model.look) { flat.onGround(ground, model.look) }
     val tap = WidgetIntents.tempo(context)
     Box(
         modifier = GlanceModifier
@@ -192,16 +229,61 @@ internal fun WidgetCard(
             .cornerRadius(WidgetCornerRes)
             .then(if (tap != null) GlanceModifier.clickable(actionStartActivity(tap)) else GlanceModifier),
     ) {
-        Box(
-            modifier = GlanceModifier
-                .fillMaxSize()
-                .background(ColorProvider(widgetCardFill(model.look, dress, isNight(context)))),
-        ) {}
+        if (ground == null) {
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .background(ColorProvider(widgetCardFill(model.look, dress, night))),
+            ) {}
+        } else {
+            FinishedGround(ground, model.look.opacityPct.coerceIn(0, 100) / 100f)
+        }
         Box(
             modifier = GlanceModifier.fillMaxSize().padding(horizontal = paddingHorizontal, vertical = paddingVertical),
         ) {
             content(palette)
         }
+    }
+}
+
+/**
+ * A finished ground under the card's content: the ground painted for the size the launcher
+ * granted ([GroundPainter]), and the glass's thread on its edge. The card's corner clips both,
+ * as it clips a flat card's colour.
+ */
+@Composable
+private fun FinishedGround(ground: WidgetGround, alpha: Float) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val density = context.resources.displayMetrics.density
+    val widthPx = (size.width.value * density).roundToInt()
+    val heightPx = (size.height.value * density).roundToInt()
+    val bitmap =
+        remember(ground, widthPx, heightPx, alpha) { GroundPainter.paintGround(ground, widthPx, heightPx, alpha) }
+    Image(
+        provider = ImageProvider(bitmap),
+        contentDescription = null,
+        modifier = GlanceModifier.fillMaxSize(),
+        contentScale = ContentScale.FillBounds,
+    )
+    val edge = ground.edge ?: return
+    val radiusPx = context.resources.getDimension(WidgetCornerRes)
+    val strokePx = WidgetEdgeStroke.value * density
+    val strip = remember(edge, widthPx, radiusPx, strokePx, alpha) {
+        GroundPainter.paintEdge(edge, widthPx, radiusPx, strokePx, alpha)
+    }
+    Box(
+        modifier = GlanceModifier.fillMaxSize(),
+        contentAlignment = if (edge.top) Alignment.TopStart else Alignment.BottomStart,
+    ) {
+        Image(
+            provider = ImageProvider(strip),
+            contentDescription = null,
+            modifier = GlanceModifier.fillMaxWidth().height(
+                (GroundPainter.edgeStripHeight(radiusPx, strokePx) / density).dp,
+            ),
+            contentScale = ContentScale.FillBounds,
+        )
     }
 }
 
@@ -411,6 +493,9 @@ private const val EM_PROBE_PX = 100f
  * radius the home screen gives its widgets, and every card of the family takes it.
  */
 internal val WidgetCornerRes = android.R.dimen.system_app_widget_background_radius
+
+/** The glass's thread: one dp, the finest line a launcher draws the same on every density. */
+internal val WidgetEdgeStroke = 1.dp
 
 /** The words' inset, and the snug inset of a one-row card. */
 internal val WidgetCardPadding = 14.dp

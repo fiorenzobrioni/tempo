@@ -3,6 +3,7 @@ package com.callbackdev.tempo.widget
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.designsystem.theme.WidgetCardColor
+import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DateStyle
 import com.google.common.truth.Truth.assertThat
@@ -52,6 +53,7 @@ class WidgetLookStoreTest {
     fun `each card keeps its own look, its clock app included`() = runTest {
         val clay = WidgetLook(
             cardColor = WidgetCardColor.OCHRE,
+            finish = WidgetFinish.AURORA,
             opacityPct = 40,
             clockFormat = ClockFormat.H12,
             headerTap = HeaderTap.CLOCK,
@@ -61,6 +63,7 @@ class WidgetLookStoreTest {
         )
         val light = WidgetLook(
             background = WidgetBackground.LIGHT,
+            finish = WidgetFinish.GLASS,
             showClock = false,
             dateStyle = DateStyle.NUMERIC,
             eventTap = EventTap.TEMPO,

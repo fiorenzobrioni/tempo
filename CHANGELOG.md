@@ -12,6 +12,14 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Added
 
+- **A finish for the widgets.** In a widget's settings, under its background, choose how the
+  card is finished: flat as before, or one of three lights drawn from its own colour. *Glow* is a
+  light in the upper-left corner that falls away into a deeper ground; *Glass* takes the light
+  from above, with a thread of light along the top edge; *Aurora*, the liveliest, washes two hues
+  in from opposite corners. They work on every background, light and dark included; the words
+  and the calendars' colours on the card stay as easy to read as on a flat one. A new card is
+  flat.
+
 - **The month.** The button beside the settings on Today opens a whole month at a glance: under
   each date a dot for every event with a time, in its calendar's colour, and a bar across the
   days of an event that takes whole days, so a week away reads as a week. Touch a date and that
