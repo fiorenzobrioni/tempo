@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The two cards, as the settings screen and the previews need to tell them apart. */
 enum class WidgetKind {
@@ -81,6 +82,38 @@ object TempoWidgets {
     /** One card, with a fresh model: its settings screen's «apply now». */
     suspend fun updateOne(context: Context, appWidgetId: Int) {
         update(context) { it == appWidgetId }
+    }
+
+    private val fromSettings = SettingsWork(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate))
+
+    /**
+     * A look chosen in a card's settings: saved, then the card repainted with it, whatever
+     * becomes of the screen that chose it ([SettingsWork]).
+     */
+    fun applyLook(context: Context, appWidgetId: Int, look: WidgetLook) {
+        val app = context.applicationContext
+        fromSettings.apply(
+            save = { app.widgetEntryPoint().looks().set(appWidgetId, look) },
+            repaint = { repaintFromSettings(app, appWidgetId) },
+        )
+    }
+
+    /**
+     * The card repainted once more as its settings close, after every choice still on its way:
+     * each choice repaints by itself, and this is what is left to count on if one of those did
+     * not get through. The card on the home screen is then the one the settings showed last.
+     */
+    fun settle(context: Context, appWidgetId: Int) {
+        val app = context.applicationContext
+        fromSettings.settle { repaintFromSettings(app, appWidgetId) }
+    }
+
+    /**
+     * Off the main thread: asking which cards are placed is a call to the system, and the
+     * settings ask as the reader leaves, in the middle of the way out.
+     */
+    private suspend fun repaintFromSettings(app: Context, appWidgetId: Int) {
+        withContext(Dispatchers.Default) { runCatching { updateOne(app, appWidgetId) } }
     }
 
     /**

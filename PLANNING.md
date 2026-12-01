@@ -336,7 +336,7 @@ The focus is the event under way, else the next one today, else (with the days a
 - **A boundary**: after every render the card arms one `AlarmManager.set(RTC, NextBoundary)` (inexact, **non-wakeup**): if the phone is asleep it is delivered when the phone next wakes, which is when someone can see the card. No `SCHEDULE_EXACT_ALARM`, no `RTC_WAKEUP`.
 - **Clock, zone, language**: `TIME_SET`, `TIMEZONE_CHANGED`, `LOCALE_CHANGED`, exempt from the implicit-broadcast limits, received in the manifest.
 - **Boot and update**: the system sends the card its update after a boot and after an app update; the alarm and the work are armed again from it.
-- **Settings changed** in the app or the card's own screen: an immediate update.
+- **Settings changed** in the app or the card's own screen: an immediate update. From the card's own screen it is the process's work and not the screen's (`SettingsWork`), and the card is repainted once more as the screen closes (ADR 0003, decision 17).
 - Nothing else. No periodic work, no polling, no foreground service.
 
 ---
@@ -451,6 +451,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **The widgets' finishes on the phone** (§15, 1 Dec 2026, «A finish for the widgets' ground»): each finish on «At a glance» four-by-one and «Agenda» four-by-two, on a colour, on Light and Dark and at 60%; the calendars' marks readable at the light corner of Glow and of Glass; the glass's thread following the launcher's corner; the settings' four tiles. After the review of 1 Dec 2026 (§15, «The finishes reviewed: the aurora two lights, and the small things»): the aurora on terracotta, the default, and on green and ochre, told from Glow at a glance; the glass's thread with no seam where its three pieces meet; a card under 50% opacity, the same finish, thinner; the four tiles in one row. Done by the owner on 1 Dec 2026 (§15, «The finishes checked on the phone»).
 - [ ] **TalkBack on Phase 10's new places** (step 10.6's check 11; §15, 26 Nov 2026, «Phase 10 checked on the phone and the tablet», in archive 03). The compact bar (read before the list, its date and time as the doors they are), the "Today" icon on the month's page, the month in the hero's pane on a tablet on its side ("Wednesday 7 October, today, 8 events"; no date read as chosen). The owner has no way to run TalkBack now. The tests pin the labels, the roles, the touch targets and what a screen reader is offered of a row under the bar (§15, «The review before Phase 10's merge: seven findings», finding 1); what a device adds is the order and how it reads aloud.
 - [ ] **The month opened the morning after** (§15, 26 Nov 2026, «The review's fixes checked on the phone»; the fix is finding 4 of «The review before Phase 10's merge: seven findings», in archive 03). Open the month from Today's button, go back, leave Tempo in the recents overnight, and the next day open the month again from the button: it opens on the new day's month, that day chosen, and the way-back icon is not shown. No test draws it (`MonthRoute` waits for a state of the clock's day; only the predicate is pinned).
+- [ ] **A card's settings reaching the card, on the phone** (§15, 1 Dec 2026, «A card's settings: the process's work, and settled as they close»): a choice, then «Done» at once; a choice, then back; the opacity dragged, then the home gesture; several choices in a row. Each time the card on the home screen is the one the settings showed last, within a few seconds, with no screen off and on.
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
 
 Reread on 26 Nov 2026, at archive 03: six boxes open (a seventh, the month opened the morning after, was opened the same day, after it), the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone and TalkBack on Phase 10's new places (both carried from archive 03); the boxes closed since archive 02 keep their line, and the entries they name are in archive 03. The phases' open steps are in §11 (Phase 7, optional). No proposal undecided.
@@ -605,3 +606,28 @@ for all the repos". Two changes to the workflows, the same in the family's apps.
   stands.
 
 CLAUDE.md says both.
+
+### A card's settings: the process's work, and settled as they close (owner, 1 Dec 2026)
+
+The owner, of the cards of the whole family: "when I change a widget, in its size or in its
+settings (colour, opacity, finish), and leave with Done or with back, it does not always update
+the widget at once. Often I have to wait many seconds, or the wake from standby. Is the current
+redraw code right or not?". Read first in the family's first app, against the source of Glance
+1.2.0, changed there and tried by the owner on a Samsung S24 Ultra, One UI 9.5 ("not instant,
+but better than before"); then "replicate the fix on the other four apps", after a reread of the
+first that put two things right. What is here is the reread form.
+
+- **The save and the repaint are the process's work.** They ran in the settings screen's own
+  scope, which ends with the screen: a choice followed at once by «Done» or back could be saved
+  and never repainted, or not saved at all. `SettingsWork` (`TempoWidgets.applyLook`) does the
+  saves one at a time, in the order asked; a repaint follows its own save, off the main thread,
+  and no save waits for a repaint.
+- **The card settles as the screen closes.** Nothing repainted then, so one request that did
+  not get through left the card as it was until something else repainted it. It is repainted
+  once more at `onPause` («Done», back, the home gesture), after every save still on its way,
+  if the visit changed it.
+
+Not reached, and said to the owner: the second or few a new Glance session takes to draw, and
+a resize, which is Glance's own work. A failed repaint still says nothing here: no log for now,
+the owner's word. `SettingsWorkTest`; ADR 0003, decision 17; §7 «Update strategy»; a box in Open
+for the phone; `CHANGELOG.md`.

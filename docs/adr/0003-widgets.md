@@ -229,6 +229,28 @@ colours are seven, with the family's ochre. The code keeps `WordsWidget`, `Widge
       beyond; `WidgetConfigScreen`). The ink rule (`widgetInk`) does not
       change: a finish never decides an ink.
 
+17. **A card's settings are carried out by the process, and the card settles as they close**
+    (amendment of 1 Dec 2026, owner, for the whole family and tried first on its first app:
+    after a change to a card's settings "it does not always update the widget at once; often I
+    wait many seconds, or the wake from standby"; then, with the fix on a Samsung S24 Ultra,
+    "not instant, but better than before"). Read against the source of Glance 1.2.0. Every
+    choice was already saved and repainted as it was made, and that much was right. Two things
+    were not robust:
+
+    - **The save and the repaint ran in the settings screen's own scope**, which ends with the
+      screen: a choice followed at once by «Done» or back could be saved and never repainted,
+      or not saved at all. They are now the process's work (`SettingsWork`,
+      `TempoWidgets.applyLook`): the saves one at a time in the order asked, each followed by
+      its repaint, off the main thread, and no save waiting for a repaint.
+    - **Nothing repainted as the screen closed.** One request that did not get through left
+      the card as it was until something else repainted it. The card is now repainted once
+      more as the reader leaves (`onPause`: «Done», back, the home gesture), if the visit
+      changed it.
+
+    What this does not reach: a card is drawn by a Glance session, a WorkManager job that lives
+    45 seconds, and a new one takes a second or a few to draw. A resize is Glance's own work,
+    by the same road (`SizeMode.Exact`: every new size is a new composition).
+
 ## Consequences
 
 - Nothing of Tempo runs for the widgets while nothing changes; a calendar change reaches a card

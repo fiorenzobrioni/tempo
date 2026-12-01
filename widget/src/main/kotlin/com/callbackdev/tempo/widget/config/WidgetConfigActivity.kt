@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.callbackdev.tempo.core.data.settings.SettingsRepository
@@ -27,7 +26,6 @@ import com.callbackdev.tempo.widget.WidgetLookStore
 import com.callbackdev.tempo.widget.WidgetModel
 import com.callbackdev.tempo.widget.WidgetModelLoader
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -43,22 +41,28 @@ class WidgetConfigActivity : ComponentActivity() {
 
     @Inject lateinit var loader: WidgetModelLoader
 
+    private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    /** Whether this visit changed the card: one that changed nothing has nothing to settle. */
+    private var changed = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        changed = savedInstanceState?.getBoolean(STATE_CHANGED) ?: false
         val target = configTarget(applicationContext, intent)
         if (target == null) {
             finish()
             return
         }
-        val (appWidgetId, kind) = target
+        val kind = target.second
+        appWidgetId = target.first
         // The host expects this result whether or not anything changes.
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         val placed = placedWidgetSize(applicationContext, appWidgetId)
 
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
-            val scope = rememberCoroutineScope()
             var look by remember { mutableStateOf<WidgetLook?>(null) }
             var model by remember { mutableStateOf<WidgetModel?>(null) }
             LaunchedEffect(appWidgetId) {
@@ -68,10 +72,10 @@ class WidgetConfigActivity : ComponentActivity() {
 
             fun save(next: WidgetLook) {
                 look = next
-                scope.launch {
-                    looks.set(appWidgetId, next)
-                    runCatching { TempoWidgets.updateOne(applicationContext, appWidgetId) }
-                }
+                changed = true
+                // By the process, not in this screen's scope, which ends with the screen: a
+                // choice made as the reader leaves is saved and repainted all the same.
+                TempoWidgets.applyLook(applicationContext, appWidgetId, next)
             }
 
             TempoTheme(
@@ -100,6 +104,30 @@ class WidgetConfigActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * The reader is leaving, by «Done», back or the home gesture: the card is repainted once
+     * more, so the home screen shows what this screen showed last even if a choice's own
+     * repaint did not get through. Here and not at `onStop`, which comes after the home screen
+     * is already drawn. Not for a rotation, which leaves nothing.
+     */
+    override fun onPause() {
+        super.onPause()
+        if (changed && !isChangingConfigurations) {
+            changed = false
+            TempoWidgets.settle(applicationContext, appWidgetId)
+        }
+    }
+
+    /** A rotation builds the screen again: what it changed before is still to settle. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_CHANGED, changed)
+    }
+
+    private companion object {
+        const val STATE_CHANGED = "changed"
     }
 }
 

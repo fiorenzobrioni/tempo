@@ -94,6 +94,10 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Fixed
 
+- **A widget keeps up with its settings.** A choice made just before leaving a widget's
+  settings, a colour, the opacity, what the card shows, now always reaches the card, which is
+  drawn once more as the settings close. It could stay as it was until something else redrew it.
+
 - **«AM» and «PM» whole beside the clock face.** On the 12-hour clock, on a narrower phone, the
   day marker lost its last letter beside the clock face on Today.
 
