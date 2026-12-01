@@ -1,7 +1,11 @@
 name: Android CI
 
 on:
+  # Only `main` on a push: a branch with a pull request open ran twice for every push, once for
+  # each event, and the two fetched the same jars at the same moment. A branch with no pull
+  # request is run by hand (workflow_dispatch).
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -21,6 +25,16 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      # Maven Central answers 429 (Too Many Requests) to the runners now and then, and a run
+      # fails on a download before a single test has started (1 Dec 2026). Gradle applies every
+      # init script it finds in its home's init.d: with this one there, each Gradle run of the
+      # job asks Google's mirror of Maven Central first, for the build's own jars and for the
+      # Android image Robolectric fetches by itself.
+      - name: Resolve through Google's mirror of Maven Central
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          cp gradle/google-maven-mirror.init.gradle.kts "${GRADLE_USER_HOME:-$HOME/.gradle}/init.d/"
 
       - name: Formatting
         run: ./gradlew spotlessCheck

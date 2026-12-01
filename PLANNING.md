@@ -584,3 +584,24 @@ mark of a black or very dark calendar on a card with Glow, which «The finishes 
 checks against both ends of the ground. The box in Open is ticked.
 
 With this entry the pull request is ready for the owner's merge.
+
+### The CI goes through Google's mirror, and runs once for a push (owner, 1 Dec 2026)
+
+The owner, after two runs in the family stopped the same day on Maven Central's 429 before a
+test had started (Robolectric's Android image on one app, a jar of Robolectric's on another;
+here it had been 26 Nov 2026, «The review's fixes checked on the phone», which left the mirror
+as "the owner's call"): "do those changes, so we close that annoying problem at the root. Do it
+for all the repos". Two changes to the workflows, the same in the family's apps.
+
+- **Every Gradle run asks Google's mirror of Maven Central first.**
+  `gradle/google-maven-mirror.init.gradle.kts`, written for the cloud sandbox, is copied into
+  Gradle's `init.d` by a step of `android-ci.yml` and of `release.yml`, so no command can
+  forget it. Tried here before the push: one resolution, refreshed, sent 364 requests to the
+  mirror and none to `repo.maven.apache.org`.
+- **Only `main` runs on a push.** A branch with a pull request open ran twice for every push,
+  once for each event, and the two fetched the same jars at the same moment. A branch with no
+  pull request is run by hand (`workflow_dispatch`, already there). What changes for a
+  branch's APK: the pull request's run builds it, on the branch merged with `main` as it
+  stands.
+
+CLAUDE.md says both.
