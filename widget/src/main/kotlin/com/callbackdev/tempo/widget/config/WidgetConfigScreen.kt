@@ -1,6 +1,5 @@
 package com.callbackdev.tempo.widget.config
 
-import android.content.Context
 import android.graphics.Paint
 import android.graphics.Rect
 import androidx.compose.foundation.Canvas
@@ -75,8 +74,8 @@ import com.callbackdev.tempo.core.designsystem.format.DateTimeText
 import com.callbackdev.tempo.core.designsystem.format.ZoneCities
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
 import com.callbackdev.tempo.core.designsystem.theme.WidgetCardColor
-import com.callbackdev.tempo.core.designsystem.theme.WidgetDress
 import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
+import com.callbackdev.tempo.core.designsystem.theme.WidgetGround
 import com.callbackdev.tempo.core.designsystem.theme.padding
 import com.callbackdev.tempo.core.designsystem.theme.pageGutter
 import com.callbackdev.tempo.core.designsystem.theme.widgetCardContainer
@@ -98,7 +97,6 @@ import com.callbackdev.tempo.widget.isNight
 import com.callbackdev.tempo.widget.widgetCardFill
 import com.callbackdev.tempo.widget.widgetDressFor
 import com.callbackdev.tempo.widget.widgetFinishedGround
-import com.callbackdev.tempo.widget.widgetPalette
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -487,21 +485,24 @@ private fun FinishChoices(look: WidgetLook, settings: UserSettings, onLook: (Wid
     val dress = widgetDressFor(context, settings)
     val night = isNight(context)
     val density = LocalDensity.current
-    BoxWithConstraints(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-        val count = WidgetFinishChoices.size
-        val four = (maxWidth - FinishTileGap * (count - 1)) / count
-        val perRow = if (four >= FinishTileMinWidth * density.fontScale) count else 2
+    BoxWithConstraints(Modifier.padding(horizontal = FinishGroupInset, vertical = FinishGroupInset)) {
+        val perRow = finishTilesPerRow(WidgetFinishChoices.size, maxWidth, density.fontScale)
         val tileWidth = (maxWidth - FinishTileGap * (perRow - 1)) / perRow
-        val ground = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
+        val pictureSize = DpSize(tileWidth - FinishTileRing * 2, FinishTileHeight)
         // Rows of equal weights, so rounding can never push the last tile onto a line of its own.
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(FinishTileGap)) {
             WidgetFinishChoices.chunked(perRow).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(FinishTileGap)) {
                     row.forEach { (finish, label) ->
                         val chosen = look.finish == finish
+                        // The finish itself, whole: a tile does not thin with the card's opacity.
                         val shown = look.copy(finish = finish, opacityPct = 100)
-                        val picture = remember(shown, dress, night, density.density, ground) {
-                            finishSwatch(context, shown, dress, night, density.density, ground)
+                        // Keyed by what is painted, not by the dress: the wallpaper's schemes are
+                        // new objects at every composition, and would repaint all four each time.
+                        val ground = widgetFinishedGround(shown, dress, night)
+                        val fill = widgetCardFill(shown, dress, night)
+                        val picture = remember(ground, fill, density.density, pictureSize) {
+                            finishSwatch(ground, fill, density.density, pictureSize)
                         }
                         FinishTile(picture, stringResource(label), chosen, Modifier.weight(1f)) {
                             onLook(look.copy(finish = finish))
@@ -550,22 +551,17 @@ private fun FinishTile(picture: ImageBitmap, label: String, chosen: Boolean, mod
     }
 }
 
-/** [look]'s ground at [size], painted by the same painter as the card's, thread included. */
-private fun finishSwatch(
-    context: Context,
-    look: WidgetLook,
-    dress: WidgetDress,
-    night: Boolean,
-    density: Float,
-    size: DpSize,
-): ImageBitmap {
+/**
+ * A tile's picture at [size]: [ground], painted by the same painter as the card's, thread
+ * included; or [fill] alone, the flat card.
+ */
+private fun finishSwatch(ground: WidgetGround?, fill: Color, density: Float, size: DpSize): ImageBitmap {
     val w = (size.width.value * density).roundToInt().coerceAtLeast(1)
     val h = (size.height.value * density).roundToInt().coerceAtLeast(1)
     val bitmap = createBitmap(w, h)
     val canvas = android.graphics.Canvas(bitmap)
-    val ground = widgetFinishedGround(look, dress, night, widgetPalette(context, look, dress))
     if (ground == null) {
-        canvas.drawColor(widgetCardFill(look, dress, night).toArgb())
+        canvas.drawColor(fill.toArgb())
     } else {
         val painted = GroundPainter.paintGround(ground, w, h, 1f)
         canvas.drawBitmap(painted, null, Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
@@ -590,8 +586,25 @@ private val FinishTileCorner = 12.dp
 private val FinishTileRing = 3.dp
 private val FinishTileGap = 8.dp
 
-/** The narrowest a tile may be at the default text size before the four go two over two. */
-private val FinishTileMinWidth = 72.dp
+/** The air between the group's edge and its tiles, on every side. */
+private val FinishGroupInset = 12.dp
+
+/**
+ * The narrowest a tile may be at the default text size before the four go two over two: room for
+ * the longest name with air on both sides, and the 70 dp a 360 dp phone, the narrowest in use,
+ * leaves each of four.
+ */
+private val FinishTileMinWidth = 64.dp
+
+/**
+ * How many of [count] finishes stand in a row [width] wide: all of them where each keeps
+ * [FinishTileMinWidth] at the reader's text size ([fontScale]), else two, so that four are two
+ * over two and never three and one.
+ */
+internal fun finishTilesPerRow(count: Int, width: Dp, fontScale: Float): Int {
+    val each = (width - FinishTileGap * (count - 1)) / count
+    return if (each >= FinishTileMinWidth * fontScale) count else 2
+}
 
 @Composable
 private fun ColorSwatches(selected: WidgetCardColor, onPick: (WidgetCardColor) -> Unit) {

@@ -185,22 +185,48 @@ colours are seven, with the family's ochre. The code keeps `WordsWidget`, `Widge
       seven colours, both dresses' surfaces and the wallpaper's colours. Every colour painted
       keeps every ink the card writes with (the title, the quiet lines, the attention ink) at
       4.6:1 or more, and moves the card by 0.06 or more in OKLab, three times what an eye tells
-      apart side by side (`WidgetFinishTest`). White on the seven colours has 1 to 6 points of
-      lightness to give, so a finish is seen by other means: the dark side, which costs a light
-      ink nothing, and colour. Aurora's turns stay off yellow-olive, and a white or dark card's
-      tints take the dress's own hue, never grey.
+      apart side by side (`WidgetFinishTest`). That is the reach of its palette, a colour that
+      may stand in one corner only: what the whole card shows is measured on the painted
+      bitmap, where every finish stands 0.03 from the flat card on average, pixel by pixel, and
+      as far from each of the others, and Glow and Aurora 0.06 apart on a colour
+      (`GroundPainterTest`; review of 1 Dec 2026). The inks are those of the ground at full
+      solidity, whatever the card's opacity: a finish is one picture, which the opacity only
+      thins (computed for the inks of a see-through card, which bind nothing, it changed colours
+      as the opacity crossed 50%, and no longer matched its tile). An ink the flat card itself
+      carries under the bar is owed what the flat card gives it. White on the seven colours has
+      1 to 6 points of lightness to give, so a finish is seen by other means: the dark side,
+      which costs a light ink nothing, and colour. Aurora's turns stay off yellow-olive, and on
+      the colours from red to green, where a turn either way could reach it, one corner turns
+      (away from olive, a green's as far as a sea blue; a terracotta's toward amber, where a red
+      has room before it) and the other is the card's own colour as a light, fuller and as
+      light as the inks allow, so a green card stays green. An aurora deepens nothing: depth is
+      Glow's shape, and with a deeper second corner the aurora on terracotta, the default, and
+      on green and ochre was Glow with a tint (0.05 from it, card for card; 0.10 now). A white
+      or dark card's tints take the dress's own hue, never grey, the foot of a white pane of
+      glass included.
     - **The calendars' marks keep 3:1 on the whole gradient**: on a finished card their colour is
       stepped against the colour of the ground that asks the most of it (the lightest under
-      light inks, the darkest under dark ones; `WidgetPalette.onGround`), not against the base.
+      light inks, the darkest under dark ones; `WidgetPalette.onGround`), not against the base;
+      and where that leaves a mark short at the other end (a black calendar reads 3:1 against
+      the lit corner of a dark card from the dark side, and would be lost on the rest of it),
+      from that end first (`markFar`; `GroundPainterTest`).
     - **Painted** (`GroundPainter`): a `RemoteViews` takes no gradient built at run time. The
       ground is painted at a quarter of the card's pixels and enlarged by the launcher's
       filtering (about 110 KB for a four-by-two card, against 1.8 MB at full size); the glass's
       thread, one pixel sharp, at full size in a strip as tall as the launcher's corner, which
-      it follows. A flat card is painted exactly as before. The dial's face is its own bitmap,
+      it follows. A card carries the strip's two ends and a sliver of its run, stretched
+      between them, three bitmaps in a row: the whole strip weighed more than the ground under
+      it (about 275 KB against 110 KB on a four-by-two card, at 2.6 density and a 28 dp corner),
+      and a sixth of it draws the same thread to within a level of alpha. Where a card reads
+      right to left a row would set each end in the other's corner: there it carries the whole
+      strip, which reads the same from both sides (`cardReadsRightToLeft`). A flat card is
+      painted exactly as before, and so is a card at no opacity, which has no ground to finish.
+      The dial's face is its own bitmap,
       on a transparent ground: nothing in it is painted in the card's colour, so nothing changes.
     - The settings offer it as a group of its own after the background: four tiles side by side,
-      each the card's own ground so finished, the name under it (two over two where the text
-      size leaves a tile too narrow; `WidgetConfigScreen`). The ink rule (`widgetInk`) does not
+      each the card's own ground so finished, the name under it (four in a row from a 360 dp
+      phone at the default text size, a tile keeping 64 dp times the text size; two over two
+      beyond; `WidgetConfigScreen`). The ink rule (`widgetInk`) does not
       change: a finish never decides an ink.
 
 ## Consequences

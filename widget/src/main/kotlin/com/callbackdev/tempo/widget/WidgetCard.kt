@@ -1,5 +1,6 @@
 package com.callbackdev.tempo.widget
 
+import android.app.LocaleManager
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
@@ -9,8 +10,10 @@ import android.graphics.text.LineBreaker
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import android.text.style.TextAppearanceSpan
 import android.util.TypedValue
+import android.view.View
 import androidx.annotation.StyleRes
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -40,10 +43,13 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
+import androidx.glance.layout.Row
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -54,6 +60,8 @@ import com.callbackdev.tempo.core.designsystem.theme.oklchHue
 import com.callbackdev.tempo.core.designsystem.theme.widgetCardContainer
 import com.callbackdev.tempo.core.designsystem.theme.widgetDress
 import com.callbackdev.tempo.core.designsystem.theme.widgetGround
+import com.callbackdev.tempo.core.domain.calendar.MIN_CONTRAST
+import com.callbackdev.tempo.core.domain.calendar.contrast
 import com.callbackdev.tempo.core.domain.calendar.markColor
 import com.callbackdev.tempo.core.domain.widget.FIT_SLACK
 import com.callbackdev.tempo.core.domain.widget.WidgetType
@@ -87,6 +95,8 @@ fun widgetDressFor(context: Context, settings: UserSettings): WidgetDress = if (
  * @property accent the dial's focus: white on a colour, the scheme's
  *   primary on the light and dark grounds.
  * @property track the dial's ring under its arcs.
+ * @property markFar the other end of a finished ground, the colour that asks the least of a mark
+ *   ([onGround]); the ground itself on a flat card.
  */
 data class WidgetPalette(
     val primary: Color,
@@ -96,13 +106,24 @@ data class WidgetPalette(
     val markGround: Color,
     val accent: Color = primary,
     val track: Color = primary.copy(alpha = TRACK_ALPHA),
+    val markFar: Color = markGround,
 ) {
     val primaryInk: ColorProvider get() = ColorProvider(primary)
     val secondaryInk: ColorProvider get() = ColorProvider(secondary)
     val attentionInk: ColorProvider get() = ColorProvider(attention)
 
-    /** A calendar's colour as a mark on this card: data, never a role, stepped to 3:1. */
-    fun mark(argb: Int?): Color = Color(markColor(argb ?: secondary.toArgb(), markGround.toArgb()))
+    /**
+     * A calendar's colour as a mark on this card: data, never a role, stepped to 3:1 against the
+     * end of the ground that asks the most of it. Where that leaves it short at the other end, it
+     * is stepped from there first: a black calendar reads 3:1 against the lit corner of a dark
+     * card as it is, from the dark side, and would be lost on the rest of it.
+     */
+    fun mark(argb: Int?): Color {
+        val colour = argb ?: secondary.toArgb()
+        val direct = markColor(colour, markGround.toArgb())
+        if (contrast(direct, markFar.toArgb()) >= MIN_CONTRAST) return Color(direct)
+        return Color(markColor(markColor(colour, markFar.toArgb()), markGround.toArgb()))
+    }
 }
 
 /** [widgetInk]'s answer, dressed in the colours it names. */
@@ -113,11 +134,12 @@ fun widgetPalette(context: Context, look: WidgetLook, dress: WidgetDress): Widge
     val ink = widgetInk(look.background, look.opacityPct, night, bright)
     val solid = look.opacityPct >= INK_TRUST_FLOOR_PCT
     val ground = cardGround(look, dress, night)
+    val (primary, secondary, attention) = cardInks(ink, dress)
     return when (ink) {
         WidgetInk.OVER_COLOR -> WidgetPalette(
-            primary = Color.White,
-            secondary = Color.White.copy(alpha = QUIET_ALPHA),
-            attention = Color.White.copy(alpha = ATTENTION_ALPHA),
+            primary = primary,
+            secondary = secondary,
+            attention = attention,
             darkGround = true,
             markGround = if (solid) ground else Color.Black,
             accent = Color.White,
@@ -128,9 +150,9 @@ fun widgetPalette(context: Context, look: WidgetLook, dress: WidgetDress): Widge
             val dark = ink.darkGround
             val scheme = dress.scheme(dark)
             WidgetPalette(
-                primary = scheme.onSurface,
-                secondary = scheme.onSurfaceVariant,
-                attention = dress.colors(dark).attention,
+                primary = primary,
+                secondary = secondary,
+                attention = attention,
                 darkGround = dark,
                 markGround = if (solid) {
                     ground
@@ -143,6 +165,20 @@ fun widgetPalette(context: Context, look: WidgetLook, dress: WidgetDress): Widge
                 track = scheme.onSurface.copy(alpha = TRACK_ALPHA),
             )
         }
+    }
+}
+
+/** The three inks [ink] names, in the order a card reads them: the hero, the quiet lines, the status. */
+private fun cardInks(ink: WidgetInk, dress: WidgetDress): List<Color> = when (ink) {
+    WidgetInk.OVER_COLOR -> listOf(
+        Color.White,
+        Color.White.copy(alpha = QUIET_ALPHA),
+        Color.White.copy(alpha = ATTENTION_ALPHA),
+    )
+
+    WidgetInk.ON_LIGHT, WidgetInk.ON_DARK -> {
+        val scheme = dress.scheme(ink.darkGround)
+        listOf(scheme.onSurface, scheme.onSurfaceVariant, dress.colors(ink.darkGround).attention)
     }
 }
 
@@ -160,27 +196,36 @@ fun widgetCardFill(look: WidgetLook, dress: WidgetDress, night: Boolean): Color 
 
 /**
  * The card's ground with the reader's finish (`docs/adr/0003-widgets.md`, 1 Dec 2026), at full
- * strength, for the inks [palette] writes with: on a solid card every colour it paints keeps
- * them legible; on a see-through one the wallpaper is the ground and nothing binds. The light and
- * dark surfaces take the dress's own hue for their tints. Null for a flat card.
+ * strength, every colour it paints legible under the inks this ground carries when it is solid.
+ * Those inks at any opacity: a see-through card may write in others (the wallpaper's say), which
+ * no ground can answer for, and a finish computed for them would change its colours as the
+ * opacity crosses [INK_TRUST_FLOOR_PCT], under the reader's finger and unlike its tile in the
+ * settings. So a finish is one picture, and the opacity only thins it. The light and dark
+ * surfaces take the dress's own hue for their tints.
+ *
+ * Null for a flat card, and for one with no ground left to finish: at no opacity a finish would
+ * be bitmaps of nothing, sent at every repaint.
  */
-fun widgetFinishedGround(look: WidgetLook, dress: WidgetDress, night: Boolean, palette: WidgetPalette): WidgetGround? {
-    val solid = look.opacityPct >= INK_TRUST_FLOOR_PCT
-    val inks = if (solid) listOf(palette.primary, palette.secondary, palette.attention) else emptyList()
-    val appHue = oklchHue(dress.scheme(palette.darkGround).primary)
-    return widgetGround(look.finish, cardGround(look, dress, night), inks, appHue)
+fun widgetFinishedGround(look: WidgetLook, dress: WidgetDress, night: Boolean): WidgetGround? {
+    if (look.opacityPct <= 0) return null
+    val ink = widgetInk(look.background, FULL_OPACITY_PCT, night, wallpaperCarriesDarkInk = false)
+    val appHue = oklchHue(dress.scheme(ink.darkGround).primary)
+    return widgetGround(look.finish, cardGround(look, dress, night), cardInks(ink, dress), appHue)
 }
 
 /**
  * [palette] on a finished [ground]: a calendar's colour is stepped to 3:1 against the colour of
  * the ground that asks the most of it, the lightest under light inks, the darkest under dark
- * ones, so a mark keeps its contrast wherever on the gradient it falls. A see-through card's
- * stays the wallpaper's.
+ * ones, so a mark keeps its contrast wherever on the gradient it falls; the other end is kept
+ * too, for the mark that would read against the first from the wrong side
+ * ([WidgetPalette.mark]). A see-through card's stays the wallpaper's.
  */
 fun WidgetPalette.onGround(ground: WidgetGround?, look: WidgetLook): WidgetPalette {
     if (ground == null || look.opacityPct < INK_TRUST_FLOOR_PCT) return this
-    val hardest = if (darkGround) ground.colors.maxBy { it.luminance() } else ground.colors.minBy { it.luminance() }
-    return copy(markGround = hardest)
+    val lightest = ground.colors.maxBy { it.luminance() }
+    val darkest = ground.colors.minBy { it.luminance() }
+    val (hardest, easiest) = if (darkGround) lightest to darkest else darkest to lightest
+    return copy(markGround = hardest, markFar = easiest)
 }
 
 /**
@@ -219,7 +264,7 @@ internal fun WidgetCard(
     val context = LocalContext.current
     val night = isNight(context)
     val flat = remember(model.look, dress) { widgetPalette(context, model.look, dress) }
-    val ground = remember(model.look, dress, flat, night) { widgetFinishedGround(model.look, dress, night, flat) }
+    val ground = remember(model.look, dress, night) { widgetFinishedGround(model.look, dress, night) }
     val palette = remember(flat, ground, model.look) { flat.onGround(ground, model.look) }
     val tap = WidgetIntents.tempo(context)
     Box(
@@ -248,8 +293,9 @@ internal fun WidgetCard(
 
 /**
  * A finished ground under the card's content: the ground painted for the size the launcher
- * granted ([GroundPainter]), and the glass's thread on its edge. The card's corner clips both,
- * as it clips a flat card's colour.
+ * granted ([GroundPainter]), and the glass's thread on its edge, its two ends as painted and the
+ * run between them stretched across the card. The card's corner clips both, as it clips a flat
+ * card's colour.
  */
 @Composable
 private fun FinishedGround(ground: WidgetGround, alpha: Float) {
@@ -269,22 +315,62 @@ private fun FinishedGround(ground: WidgetGround, alpha: Float) {
     val edge = ground.edge ?: return
     val radiusPx = context.resources.getDimension(WidgetCornerRes)
     val strokePx = WidgetEdgeStroke.value * density
-    val strip = remember(edge, widthPx, radiusPx, strokePx, alpha) {
-        GroundPainter.paintEdge(edge, widthPx, radiusPx, strokePx, alpha)
+    val corner = if (edge.top) Alignment.TopStart else Alignment.BottomStart
+    if (cardReadsRightToLeft(context)) {
+        // A row runs from the right there and would set each end of the thread in the other's
+        // corner, turned the wrong way: the whole strip, which reads the same from either side.
+        val strip = remember(edge, widthPx, radiusPx, strokePx, alpha) {
+            GroundPainter.paintEdge(edge, widthPx, radiusPx, strokePx, alpha)
+        }
+        Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = corner) {
+            Image(
+                provider = ImageProvider(strip),
+                contentDescription = null,
+                modifier = GlanceModifier.fillMaxWidth().height((strip.height / density).dp),
+                contentScale = ContentScale.FillBounds,
+            )
+        }
+        return
     }
-    Box(
-        modifier = GlanceModifier.fillMaxSize(),
-        contentAlignment = if (edge.top) Alignment.TopStart else Alignment.BottomStart,
-    ) {
-        Image(
-            provider = ImageProvider(strip),
-            contentDescription = null,
-            modifier = GlanceModifier.fillMaxWidth().height(
-                (GroundPainter.edgeStripHeight(radiusPx, strokePx) / density).dp,
-            ),
-            contentScale = ContentScale.FillBounds,
-        )
+    val thread = remember(edge, widthPx, radiusPx, strokePx, alpha) {
+        GroundPainter.paintThread(edge, widthPx, radiusPx, strokePx, alpha)
     }
+    Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = corner) {
+        // Each end at its own pixels, so the thread stays as sharp as it was painted.
+        val end = GlanceModifier.width((thread.start.width / density).dp).fillMaxHeight()
+        Row(modifier = GlanceModifier.fillMaxWidth().height((thread.start.height / density).dp)) {
+            Image(
+                ImageProvider(thread.start),
+                contentDescription = null,
+                modifier = end,
+                contentScale = ContentScale.FillBounds,
+            )
+            Image(
+                provider = ImageProvider(thread.run),
+                contentDescription = null,
+                modifier = GlanceModifier.defaultWeight().fillMaxHeight(),
+                contentScale = ContentScale.FillBounds,
+            )
+            Image(
+                ImageProvider(thread.end),
+                contentDescription = null,
+                modifier = end,
+                contentScale = ContentScale.FillBounds,
+            )
+        }
+    }
+}
+
+/**
+ * Whether a card may be laid out from the right. Glance composes it in the direction of the
+ * app's own language and the launcher inflates it under the phone's: either one reading right
+ * to left is enough to carry what reads the same from both sides.
+ */
+internal fun cardReadsRightToLeft(context: Context): Boolean {
+    val phone = runCatching { context.getSystemService(LocaleManager::class.java)?.systemLocales }.getOrNull()
+    val rightToLeft = phone?.takeIf { !it.isEmpty }?.get(0)?.let(TextUtils::getLayoutDirectionFromLocale)
+    return context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL ||
+        rightToLeft == View.LAYOUT_DIRECTION_RTL
 }
 
 /** A model and the [WidgetRefresh] revision it was read at ([STALE]: read again at once). */
@@ -506,6 +592,8 @@ internal const val MESSAGE_SP = WidgetType.BODY
 internal const val HINT_SP = WidgetType.LABEL
 internal const val MESSAGE_MAX_LINES = 3
 
+/** A card that is all its own ground: the opacity [widgetFinishedGround] reads a ground's inks at. */
+private const val FULL_OPACITY_PCT = 100
 private const val QUIET_ALPHA = 0.75f
 private const val ATTENTION_ALPHA = 0.85f
 private const val TRACK_ALPHA = 0.2f

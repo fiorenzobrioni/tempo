@@ -318,7 +318,7 @@ The focus is the event under way, else the next one today, else (with the days a
 - **The second clock** (step 8.5) is one more `TextClock`, its pattern the city as a quoted literal before the card's time pattern ("'New York' HH:mm"), its zone set with `setTimeZone`: the system moves it as the first, at no cost, across both midnights. It says no day ("· tomorrow" is Today's): a `TextClock` cannot tell the phone's date from the city's, and a word written in would be wrong between the two midnights. At the label step (13 sp), in the secondary ink, in the face of the card's date; its touch is the header's. Measured by `AgendaFit` and `WordsFit` (`secondEm`), drawn where it fits whole, else not at all; never on a row or a cell.
 - **The clock and the date are a `TextClock`** in a small XML layout, placed in the card with Glance's `AndroidRemoteViews`; `format12Hour`/`format24Hour` set per widget (`RemoteViews.setCharSequence`), and with both set to the same pattern when the reader forced one. It is drawn by the launcher, updated by the system every minute, and costs the app nothing. Its text size and ink are set like the card's other text.
 - Inks resolved against the ground the card really has (`widgetInk`, Chiaro's rule, as in Passo), never left to the launcher's day/night resolution.
-- **A finish over the ground** (owner, 1 Dec 2026; ADR 0003, decision 16): flat by default, or Glow, Glass or Aurora, per widget and on any background, computed from the card's colour so that every ink keeps 4.6:1 and a calendar's mark 3:1 on the whole gradient (`widgetGround`, `WidgetFinishTest`), painted as a bitmap at a quarter of the card's pixels (`GroundPainter`), the glass's thread at full size along the launcher's corner.
+- **A finish over the ground** (owner, 1 Dec 2026; ADR 0003, decision 16): flat by default, or Glow, Glass or Aurora, per widget and on any background, computed from the card's colour so that every ink keeps 4.6:1 and a calendar's mark 3:1 on the whole gradient (`widgetGround`, `WidgetFinishTest`), painted as a bitmap at a quarter of the card's pixels (`GroundPainter`), the glass's thread at full size along the launcher's corner, carried as its two ends and a stretched sliver of its run. A finish is one picture at every opacity, computed for the inks of the ground at full solidity; a card at no opacity has none.
 - An event row: the calendar's mark, the time ("10:00–11:00", or "All day"), the title on one line, ellipsised; the event under way in the strong ink with "ends 11:00"; past events are not on the card at all (the card is the rest of the day).
 - Previews: a static `previewLayout`, and generated previews on Android 15+ (`providePreview`) from a sample day, once per version.
 
@@ -448,7 +448,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **The month button's switch: keep it, or let it go?** (§15, 23 Nov 2026.) `show_calendar_button` was a switch for a button that doubled the touch on the date (owner, 9 Oct 2026). The button is now the month's only door: turned off, the month cannot be reached, and a reader who had it off before the update does not find the month until they turn it on. Options: (a) as built: the switch stays, renamed «Month button», its note saying what it opens; (b) the switch goes, the button always there, the stored choice ignored. Asked of the owner; (a) was built. Answered on 23 Nov 2026: (b), the switch goes (§15, «The month's button has no switch, and nothing is logged to a file»).
 - [ ] **1.1's battery check on the phone** (step 8.8's open box; §15, 2 Nov 2026, "1.1.0 released", in archive 02). §9.6's check with «In words» placed: still one non-wakeup alarm of Tempo's at most, about two boundaries an event a day plus the moments events come onto the dial; written in `docs/device-checks/widget-refresh.md`.
 - [x] **Phase 10 on the phone and the tablet, before the merge** (§11, step 10.6; §15, 26 Nov 2026, «Today has two grounds: the graphic review»). On the CI's APK of the branch, in both themes and, once, in the Paper dress. (1) Today's two grounds: the hero's against the page (a tone, 1.1:1: is it seen as a ground on the phone's screen, in daylight?), the dial's face on it, the status bar's icons readable over the hero's ground, and, the page scrolled, the strip of that ground left behind the status bar (no test draws a status bar: §15, «Step 10.2 built»). (2) The event under way in the accent, in the light and in the dark: is the dark one too loud? Its bar with a blue calendar and with a red one. (3) The amber button, over the last rows. (4) The days' names at their new size with the owner's real calendar in Italian: no word alone on a line, the chevron in its place. (5) How many events the first screen shows, against 1.1's. (6) The compact bar (§15, «Step 10.3 built»): it comes as the hero's foot goes up under it and goes as the foot comes back, without a jump, and with the status bar's strip over it reads as one ground with no seam (no test draws a status bar); its round foot over the rows passing under it; its time moves with the minute; its two doors open the calendar and the clock, and a touch on it never opens the row under it; on the 12-hour clock ("10:20 am" whole), and at the phone's largest text size, where the date takes two lines. (7) The rows' movement: "earlier" opened and closed, an event made in the calendar app and one deleted with Today open, an event ending. (8) The month away from today: the title whole, the "Today" icon understood at a glance. (9) The launch: no flash between the splash and the page. (10) The Tab S8+ on its side (upright it is 800 dp wide, under the 840 of two panes: one column, and no month on Today): the month under the clock, whole with nothing scrolled in a month of five weeks and scrolling by a row in one of six; a touch on a date opens the month on that date, one on a date of the month beside turns to that month, one on the name opens it on today, and back returns to Today; an event made in the calendar app comes onto the grid as it comes onto the agenda, and after midnight the grid's today moves (§15, «Step 10.4 built»: Today reads the month with the agenda, in two panes only; «Step 10.5 built»). Turned upright and back, the month is there again with its marks. (11) TalkBack on the compact bar, the "Today" icon, the month in the hero's pane. Done by the owner on 26 Nov 2026 (§15, «Phase 10 checked on the phone and the tablet», in archive 03): "everything is fine", on checks 1 to 10; (11) is the box below.
-- [ ] **The widgets' finishes on the phone** (§15, 1 Dec 2026, «A finish for the widgets' ground»): each finish on «At a glance» four-by-one and «Agenda» four-by-two, on a colour, on Light and Dark and at 60%; the calendars' marks readable at the light corner of Glow and of Glass; the glass's thread following the launcher's corner; the settings' four tiles.
+- [ ] **The widgets' finishes on the phone** (§15, 1 Dec 2026, «A finish for the widgets' ground»): each finish on «At a glance» four-by-one and «Agenda» four-by-two, on a colour, on Light and Dark and at 60%; the calendars' marks readable at the light corner of Glow and of Glass; the glass's thread following the launcher's corner; the settings' four tiles. After the review of 1 Dec 2026 (§15, «The finishes reviewed: the aurora two lights, and the small things»): the aurora on terracotta, the default, and on green and ochre, told from Glow at a glance; the glass's thread with no seam where its three pieces meet; a card under 50% opacity, the same finish, thinner; the four tiles in one row.
 - [ ] **TalkBack on Phase 10's new places** (step 10.6's check 11; §15, 26 Nov 2026, «Phase 10 checked on the phone and the tablet», in archive 03). The compact bar (read before the list, its date and time as the doors they are), the "Today" icon on the month's page, the month in the hero's pane on a tablet on its side ("Wednesday 7 October, today, 8 events"; no date read as chosen). The owner has no way to run TalkBack now. The tests pin the labels, the roles, the touch targets and what a screen reader is offered of a row under the bar (§15, «The review before Phase 10's merge: seven findings», finding 1); what a device adds is the order and how it reads aloud.
 - [ ] **The month opened the morning after** (§15, 26 Nov 2026, «The review's fixes checked on the phone»; the fix is finding 4 of «The review before Phase 10's merge: seven findings», in archive 03). Open the month from Today's button, go back, leave Tempo in the recents overnight, and the next day open the month again from the button: it opens on the new day's month, that day chosen, and the way-back icon is not shown. No test draws it (`MonthRoute` waits for a state of the clock's day; only the predicate is pinned).
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
@@ -504,3 +504,69 @@ a flat card), and built here as there, on Tempo's own card.
   test keeps it.
 
 ADR 0003, decision 16; §7 «Rendering»; a box in Open for the phone.
+
+### The finishes reviewed: the aurora two lights, and the small things (owner, 1 Dec 2026)
+
+The owner asked for a review of the finishes on the family's first card, the step counter's ("of
+the code, its correctness and any bugs, and of how the new backgrounds are drawn: whether they
+can be better and more incisive, keeping a premium, clean design"), then: "apply the new Aurora,
+the glass's foot and points 1 to 3, and fix in the best way every small thing you found, to keep
+the app premium and cared for in every detail. The same work, the small things included where
+the other apps have them, for all the other apps after my test". Tested there on the phone the
+same day ("everything is fine"), and brought here, each point checked on Tempo's own card before
+it was changed. The colours and the rule are the family's, so what was measured there holds
+here; the figures below are from Tempo's own gallery, pixel by pixel against the flat card
+(OKLab, the content left out).
+
+- **Aurora, two lights.** From red to green its second corner was the card's own colour made
+  deeper, and depth in the lower right is Glow's shape: on those cards the aurora was Glow with
+  a tint (0.052 from Glow on terracotta, Tempo's default, 0.049 on green; 0.034 from the flat
+  card on green, the faintest of the three where it is called the liveliest). That corner is now
+  the card's own colour as a light, fuller and as light as the inks allow (Glow's source, in the
+  opposite corner), and an aurora deepens nothing: 0.10 from Glow on terracotta and on green,
+  0.052 and 0.043 from the flat card. A terracotta's first corner turns toward amber, where a red
+  has room before olive, rather than away from it to a rose no warm card has, and its own light
+  leans to red: this is what a new «At a glance» in the default colour shows. The other colours,
+  the surfaces and Glow are as they were: the gallery's flat and Glow pictures are the same pixel
+  for pixel.
+- **The foot of a white pane of glass** takes the app's hue (it was the surface's own grey a
+  tenth darker, a shadow; ADR 0003 already said «never grey» of a white card's tints).
+- **The glass's thread in three pieces**: the strip painted at full width weighed more than the
+  ground under it (about 275 KB against 110 KB on a four-by-two card, at 2.6 density and a 28 dp
+  corner), which the quarter-size ground was there to avoid. A card now carries the strip's two
+  ends and a sliver of its run, stretched between them: a sixth of the weight, the same thread to
+  within a level of alpha. Where a card reads right to left (the phone's language, or the app's)
+  a row is laid out from the right and would set each end in the other's corner, turned the
+  wrong way: there the card carries the whole strip, which reads the same from both sides.
+- **One picture at every opacity.** A finish was computed for the inks the card wrote with, and a
+  see-through card bound none: at 49% a Glow's light jumped under the reader's finger, and no
+  longer matched its tile. It is now computed for the inks of the ground at full solidity,
+  whatever the opacity, which only thins it. At no opacity a card has no finish (it sent bitmaps
+  of nothing at every repaint).
+- **An ink under the bar is owed what the flat card gives it** (`Shades`): one such ink used to
+  free every colour of every ink. No dress has such a card; a wallpaper's scheme may.
+- **Tempo's own: a calendar's mark against both ends of the ground.** `WidgetPalette.onGround`
+  stepped a calendar's colour to 3:1 against the end of a finished ground that asks the most of
+  it, the lightest under light inks. A black calendar reads 3:1 against the lit corner of a dark
+  card as it is, from the dark side (3.05 on a blue Glow), and was left black on the rest of the
+  card, 1.2 against its deep corner; the aurora's lights would have added green and ochre to
+  the cards where that happens. A mark that the direct step leaves short at the other
+  end is now stepped from there first (`markFar`); every other mark is the colour it was.
+  Computed, not seen on a phone; pinned by a test on nine calendar colours, black and white
+  included, on every finish and ground.
+- **The settings' tiles**: keyed by what they paint, not by the dress (with wallpaper colours on,
+  its schemes are new objects at every composition and all four were repainted each time); four
+  in a row from a 360 dp phone (a tile keeps 64 dp at the default text size, was 72, which a
+  360 dp phone missed by two), two over two at a larger text.
+- **Tests**: `GroundPainterTest`, on the painted bitmap (every finish 0.03 from the flat card on
+  average, and from each of the others; Glow and Aurora 0.06 apart on a colour; one picture at
+  every opacity; the thread's pieces against the whole strip, their weight, and a card composed
+  from the right; the marks); in `WidgetFinishTest` the aurora never deepens a colour and turns
+  no hue to olive, whatever the colour, the glass's foot, the ink that is owed; in
+  `WidgetConfigScreenTest` every finish has its tile, a tile is picked and kept, one row at
+  360 dp, two over two at twice the text. `WidgetFinishTest`'s 0.06 is now said for what it is,
+  the reach of the palette, a colour that may stand in one corner only.
+
+The README's pictures show flat cards and the top of a card's settings, above the finishes:
+nothing in them changed. ADR 0003, decision 16, as it now is; §7 «Rendering»; the phone's box in
+Open carries what to look at.
