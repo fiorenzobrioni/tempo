@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: nothing. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; step 11.0 done, 11.1 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -386,6 +386,362 @@ Each phase ends with a merged PR, green CI and its acceptance criteria met. Phas
 
 **Phases 9 and 10: closed.** The month and the time's door (23 Nov 2026) and Today's two grounds, the graphic review (26 Nov 2026): their plans, their steps 9.1 to 9.6 and 10.1 to 10.6 and their acceptance are in `docs/planning/03-phases-9-10.md`, §11, with the log of their decisions (§15 there). TalkBack on Phase 10's new places, the one check of 10.6 not run, is a box in §15's Open.
 
+### Phase 11 — From a text to an event (owner, 3 Dec 2026)
+
+The reader selects a text in any app and picks «Crea evento» / «Create event», or shares it to
+Tempo; a sheet over that app proposes the event Tempo read in it, with what the day already holds;
+the reader corrects or cancels; the calendar app's editor saves it; back in the sheet, Tempo finds
+the event saved and says «Done». The decisions and their reasons are in ADR 0006 and in §15,
+«From a text to an event: the owner's answers» (3 Dec 2026), which also says what was weighed and
+left out (reading SMS by itself, above all).
+
+**How a step is worked.** One step is one session's work, on one branch for the phase,
+`claude/from-text` (created from `main` by step 11.1, used by every step after it). A session
+starts by reading: this preamble and its own step; ADR 0006; §15's entry of 3 Dec 2026; the entry
+«Step 11.N built» of every step before it (what the previous one left, the API as it stands).
+Domain tests are written first, for anything that decides a date, a time or a sentence. A step
+ends with `spotlessApply`, then `test`, `:app:lintDebug` and `:app:checkForbiddenPermissions`
+green (each its own Gradle run where the memory notes say so), its screenshots looked at, its box
+ticked here with one line ("Built on <date>: … in §15, «Step 11.N built»"), that §15 entry written
+(what was built, what was measured, what changed from this plan and why, what the next step
+finds), the living sections it touched (§2, §4, §5, §8, §10, CLAUDE.md's module table) changed in
+place, and one local commit, "Step 11.N: <the step's title>". No push unless the owner asks.
+
+**The phase's rules** (each step keeps them; a step that cannot is stopped and asked):
+
+- No permission and no dependency: the merged manifest's `<uses-permission>` list is the same as
+  `main`'s (compared in 11.5's entry). Intent filters only.
+- The text is the reader's: held in memory and in the sheet's saved state, never in DataStore,
+  never in a file, never in a log line (debug included), never in an exception's message (the
+  debug builds' crash page shows messages).
+- Never a guessed date (ADR 0006, decision 4): what the parser is not sure of is shown and asked.
+- Nothing runs until the reader picks a door; the sheet observes the calendar only while visible
+  (§9). No timer: nothing on the sheet disappears by itself.
+- Every string in English and Italian; dates and times through the locale's patterns
+  (`DateTimeText`), never a fixed order. The new-event colour is the scheme's second one, as
+  `NewEventButton`'s: the accent stays "now".
+
+- [x] **11.0 The decisions** (3 Dec 2026). ADR 0006; VISION (System surfaces, Key decisions, Out
+  of scope, Possible post-1.0 ideas); this plan; §15's entry; the third door (a typed sentence) a
+  box in Open.
+
+- [ ] **11.1 Reading dates and times** (`:core:model`, `:core:domain`; no Android, no screen).
+  - **The model** (`:core:model`, `TextDraft.kt`; the shape is the plan's, a better one found while
+    building is written in the entry): `TextSpan(start, end)`, character offsets into the text as
+    received, end exclusive; `Found<T>(value, span)`; `EventDraft(date: Found<LocalDate>?, start:
+    Found<LocalTime>?, end: Found<LocalTime>?, length: Duration?, dateAlternatives:
+    List<Found<LocalDate>>, notes: Set<DraftNote>, title: Found<String>?, place: Found<String>?)`
+    (`title` and `place` stay null until 11.2; all day = a date and no start); `DraftNote`, a
+    sealed type: `NoDate`, `NoTime`, `TimeWithoutDate`, `VagueTime(span)`, `WeekdayMismatch(said:
+    DayOfWeek)`, `Past`, `SkippedByClocks` (a time the clocks skip that night), `Cut` (the text
+    was longer than the cap); `TextReading(drafts: List<EventDraft>)`.
+  - **The reader** (`:core:domain`, package `text`): `TextDates` finds every date and time with its
+    span; `TextEvent.read(text: String, subject: String?, today: LocalDate, zone: ZoneId, order:
+    NumericDateOrder): TextReading`, pure, with every input explicit (no `Locale`, no clock
+    inside). `NumericDateOrder` is `DayMonth` or `MonthDay`; 11.5 derives it from the phone's
+    locale (`DateFormat.getBestDateTimePattern(locale, "dM")` putting the month first). In this
+    step `read` gives at most one draft and ignores `subject`.
+  - **What it reads**, in Italian and English always, whatever the phone's language (an Italian
+    message on a phone in English is read), case and accents ignored:
+    - dates: `12/12`, `12/12/2026`, `12-12-26`, `12.12.2026`, `2026-12-12`; "12 dicembre", "12 dic",
+      "12 dicembre 2026", "giovedì 12 dicembre", "gio 12/12", "il 12"; "December 12", "Dec 12th",
+      "12th December", "Thursday, December 12"; "oggi", "domani", "dopodomani", "stasera",
+      "stamattina", "today", "tomorrow", "tonight", "this evening"; a weekday alone ("giovedì",
+      "lunedì prossimo", "on Monday", "next Monday"); "tra/fra 3 giorni", "tra una settimana", "in
+      3 days", "in two weeks";
+    - times: `10:30`, `10.30`, `10,30`, `ore 9`, "alle 9", "alle ore 9", "alle 9 e mezza", "alle 9 e
+      un quarto", "alle 10 meno un quarto", "alle 3 del pomeriggio", "alle 9 di sera", "a
+      mezzogiorno", "mezzanotte"; `3pm`, `3:30 pm`, "at 3", "noon", "midnight"; ranges "dalle 15
+      alle 16", "15-16", "tra le 9 e le 13", "from 3 to 4pm", "3-4pm"; a length: "durata 30
+      minuti", "per un'ora", "for 45 minutes", "1 hour".
+  - **Its rules** (written in a new §4.8, «Reading a text», as built: the living specification of
+    the parser, beside §4.6's edge cases):
+    1. No year: this year if the date is no more than 30 days behind today (then `Past`: a receipt
+       or a reminder of something gone, never moved a year ahead), otherwise next year. A year
+       given is kept, and a date before today with it is `Past`.
+    2. Numbers: `d/m` unless `order` is `MonthDay`; when both readings are valid dates, the other
+       one is the first alternative. One over 12 decides. An impossible date (31/11, 29/02 in a
+       year without it) is not a date.
+    3. A weekday alone: the first one after today; when today is that weekday, today is an
+       alternative. A weekday with a date that disagrees: the date first, `WeekdayMismatch`, the
+       nearest date with that weekday an alternative.
+    4. Several dates: one after a date label (rule 13) beats every other; then one followed by a
+       time beats one alone; one after a deadline's words
+       ("entro", "disdetta", "disdire", "annullare", "scadenza", "by", "cancel", "before",
+       "deadline") gives way to any other; otherwise the earliest from today on. Up to three others
+       are alternatives.
+    5. A bare hour 1 to 6 ("alle 3"; no minutes, no leading zero, no am/pm, no "del mattino") is
+       the afternoon's; 7 to 12 is as written. "di/del pomeriggio", "di sera", "pm" add 12 to a
+       morning hour.
+    6. A range sets `end`; a length sets `length`; neither leaves both null (the door adds an hour,
+       `CalendarIntents.NEW_EVENT_LENGTH`). A length needs its word ("durata", "dura", "per",
+       "for", "lasting", "length"): "20 minuti di anticipo", "15 minuti prima", "arrive 10
+       minutes early", "48h before" are never a length, nor a time.
+    7. Vague words ("mattina", "mattinata", "pomeriggio", "sera", "in giornata", "morning",
+       "afternoon", "evening") are never an hour: `VagueTime` with their span. "stasera" and
+       "tonight" give today's date and `VagueTime` unless a time comes with them.
+    8. A date and no time: all day, `NoTime`. A time and no date: `TimeWithoutDate` (the sheet asks
+       today or tomorrow). Neither: `NoDate`.
+    9. A time the clocks skip on that date in `zone` (the spring night): `SkippedByClocks`.
+    10. Not dates, not times: a number after "n.", "nr", "n°", "numero", "prot", "pratica",
+        "codice", "code", "#", "ref"; a phone number (seven digits or more, their groups split by
+        spaces, dots, dashes or slashes: "800.123.123", "02-1234567", "+39 333 123 4567"); an
+        amount ("12,50 €", "€ 12", "$12.50"); four digits alone ("1030"); an hour over 23 with
+        "h" or "ore" ("48h", "72 ore"); anything after a «not a date» label to the end of its
+        line (rule 13). A run of digits and separators is read whole or not at all, never a
+        piece of it ("800.123.123" holds no "23.12").
+    11. The text is read up to 4,000 characters (`Cut` past them). Unicode is normalized before
+        reading (NFC, non-breaking and thin spaces, typographic apostrophes as in "l’11", the
+        emoji variation selector U+FE0F, the chat apps' markup around words: `*bold*`,
+        `_italic_`, `~struck~`, three backticks), links and email addresses are set aside before
+        any date is looked for (a link's "/2027/04/19/" is not a date), and every span points
+        back into the text as received.
+    12. No regular expression with nested quantifiers over unbounded input: a test reads 4,000
+        characters of mixed words and figures well under 100 ms on the JVM, a guard against
+        backtracking, not a benchmark.
+    13. **Labels.** Messages written from a template put a marker before a value: an emoji or a
+        word with a colon. A table (`TextLabels`, both languages, small and general: no
+        sender's template in it) gives each marker a role. Date: 📅 🗓 📆, "Data:", "Giorno:",
+        "Quando:", "Date:", "When:". Time: ⏰ ⌚ ⏱ ⏲ and the clock faces 🕐 to 🕧 (never read
+        as the hour they draw), "Ora:", "Orario:", "Alle ore:", "Time:". Place: 📍 📌 🏥 🏢 🏠,
+        "Luogo:", "Dove:", "Sede:", "Indirizzo:", "Presso:", "Location:", "Where:", "Address:",
+        "Venue:". Not a date: 📞 ☎ 📱 📲 🆔 💶 💳, "Tel", "Tel.", "Telefono", "Cell", "Numero
+        verde", "Phone", "Codice", "Code", "Importo", "Amount". A label never makes a value: what
+        follows it (on its line, up to the next label) must still read as its role says, or the
+        label is nothing (an emoji as decoration, "🎉 ci vediamo sabato!", changes nothing). A
+        value after its label wins over the same kind of value found without one (rule 4 for
+        dates); the place's is 11.2's; a «not a date» label silences its line (rule 10). An
+        unknown emoji is a space.
+  - **Tests** (`TextDatesTest`, `TextEventTest`): every form and every rule above, in both
+    languages, each span checked by its substring; today on 31 Dec reading "2 gennaio"; today on
+    3 Dec reading "il 2/12" (`Past`, this year); 29/02 in 2027 and in 2028; Europe/Rome's spring
+    and autumn nights; `MonthDay` and `DayMonth` on "3/4" and "13/4". And the **corpus**, a list
+    of cases in the test source (text, today, expected), so a failure names its case; invented
+    messages in the real shapes, no real person's or clinic's name: a public health booking ("Gentile
+    assistito, si conferma la prenotazione della prestazione VISITA CARDIOLOGICA per il giorno
+    12/12/2026 alle ore 10:30 presso Poliambulatorio San Luca, Via Roma 3. Per disdire entro
+    48 ore…"), a dentist's reminder, a hairdresser's, a car service ("tagliando"), a restaurant's
+    booking, a school meeting, a courier's window ("tra le 9 e le 13"), a friend on WhatsApp ("ci
+    vediamo giovedì alle 8 da Marco"), a UK surgery ("Your appointment is on Thu 12 Dec at
+    10:30"), a US dentist ("12/5 at 3pm"), a meeting email; and three with no appointment: a
+    one-time code ("Il tuo codice è 482913, valido 10 minuti"), a bank's movement, an offer with
+    no date. Three more for the labels (rule 13), each a template of its own and none copied from
+    a real message: a booking confirmation with emoji labels on their own lines (date and time on
+    one line, the place on the next starting with "via …", a «not a date» line with two toll-free
+    numbers written with dots, "*20 minuti*" of early arrival in bold, a link, a booking number);
+    a courier's or a workshop's with word labels ("Data: … / Orario: dalle … alle … / Indirizzo:
+    …"), in English for one and Italian for the other; and a chat message with decorative emoji
+    only, which reads as if they were not there. 11.2 adds the title and place columns to the
+    same cases.
+
+- [ ] **11.2 Reading the title, the place, and more than one appointment** (`:core:domain`).
+  - **The title.** A lexicon of appointments, both languages, with what follows them (an adjective
+    or "di/del/della …", up to three words): visita, controllo, esame, ecografia, prelievo,
+    analisi, vaccinazione, terapia, colloquio, riunione, incontro, lezione, udienza, cena, pranzo,
+    aperitivo, tagliando, revisione, consegna, ritiro; appointment, visit, check-up, exam, scan,
+    test, meeting, interview, class, hearing, dinner, lunch, delivery, pickup, service. People by
+    their trade (dentista, medico, oculista, pediatra, parrucchiere, barbiere, estetista,
+    veterinario, commercialista, notaio, avvocato; dentist, doctor, GP, hairdresser, vet,
+    accountant, lawyer) give the title themselves; "appuntamento dal/con X", "appointment with X"
+    gives "X". Words in capitals ("VISITA CARDIOLOGICA") come out as a sentence ("Visita
+    cardiologica"); the first letter is a capital. The formulas are skipped ("Gentile …", "Le
+    ricordiamo", "Si ricorda", "Promemoria", "Reminder", "Dear …", "This is a reminder").
+    Nothing in the lexicon: a **weak word** (prenotazione, appuntamento, booking, reservation,
+    appointment, alone) with **the place of care or business** that sent it: "presso X", or a
+    line of the text (the signature at its foot, as a rule) holding Ospedale, Clinica, Casa di
+    cura, Poliambulatorio, Centro medico, Studio, Laboratorio, ASL, ASST, ATS, AUSL, Farmacia,
+    Officina, Salone, Hospital, Clinic, Surgery, Practice, Centre, Center, Garage. Then the title
+    is "Appuntamento · X" ("Appointment · X" when the words read were English): what the message
+    does not say (which visit) is not invented. Neither: the email's `subject` when there is
+    one, else the first sentence
+    without the date, the time and the place, cut at a word under 60 characters. Always a title,
+    found or made, so the field is never empty (an empty text has none, and 11.5 never opens).
+  - **The place.** "presso …", "c/o …", "in/a via, viale, piazza, corso, largo, vicolo, strada,
+    località …" with the number after it, "at … Street/St/Road/Rd/Avenue/Ave/Lane/Square", "at
+    the …" when a capital follows; a street word at the start of a line with the number after it
+    ("via Roma 3, Milano"); and, after a place label (11.1, rule 13), the rest of its line
+    whatever it says ("📍 Ospedale San Luca", "Indirizzo: Corte dei Miracoli"), the label's
+    place beating any other. It ends at a full stop, a new line, a date, a time or the next
+    label, and under 80 characters; a comma does not end it ("via Roma 3, Milano"). None found:
+    none (never the name of a sender or a city alone). What follows a place on other lines
+    ("Accettazione: Palazzina B, piano 0") is not read into it: it travels with the text.
+  - **More than one appointment.** Two or more dates, each with its own time and its own word from
+    the lexicon nearby ("prima visita il 5/1 alle 9, controllo il 12/1 alle 9"): one draft each,
+    in the text's order, up to five. A date with no lexicon word of its own stays an alternative
+    of the draft before it (rule 4 of 11.1).
+  - Phone numbers, emails, links, booking numbers are never read into a field: they stay in the
+    text, which travels whole as the description (11.3, 11.4).
+  - **Tests**: each lexicon word once in each language; the formulas skipped; capitals to a
+    sentence; the weak word with the place of care, and with none; the fallback cut at a word;
+    the subject used and given way to; every place form, the labelled one first, and where each
+    ends; two and three appointments, and the date that stays an alternative; the
+    corpus's title and place columns filled in for every case.
+
+- [ ] **11.3 The draft's day and its door** (`:core:domain`, `:core:calendar`).
+  - **The day** (`:core:domain`, `text/DraftDay.kt`): `DraftDay.of(begin, end, allDay, day:
+    AgendaDay, now)` → a sealed answer the sheet says in one sentence: `Free` (nothing that day);
+    `Fits(before: event?, gap: FreeGap)` (the event falls in free time; the gap from `FreeTime`);
+    `Overlaps(first: event, others: Int)`; for an all-day draft `Holds(count, first: event?)`;
+    with, beside any of them, the day's own all-day events by their first title ("Holidays" across
+    the date is worth saying). No answer for a date before today (`Past` speaks). The
+    `AgendaDay` comes from `AgendaBuilder.days` with the reader's filter: hidden calendars and
+    declined invitations count as they count on Today. Tests: each answer; an event crossing
+    midnight into the date; an all-day event of another zone (§4.2: read in UTC); the overlap with
+    two and with five; a draft with no end (an hour).
+  - **The door** (`CalendarIntents`): `insert(draft: FilledEvent)` beside today's `insert(begin,
+    end)`, where `FilledEvent(title, place?, description?, begin: Instant, end: Instant, allDay:
+    Boolean)` is built by the sheet from the draft as corrected. Extras `Events.TITLE`,
+    `Events.EVENT_LOCATION`, `Events.DESCRIPTION` (absent when null), `EXTRA_EVENT_BEGIN_TIME`,
+    `EXTRA_EVENT_END_TIME`, `EXTRA_EVENT_ALL_DAY`. An all-day event's millis: settle from the
+    AOSP calendar's editor source (read over `curl`, as the memory notes say) which millis it
+    reads for an all-day insert (the date's midnight in the phone's zone, or in UTC), pin it with
+    a test in a zone west of UTC, east of it and at UTC, and leave the owner's apps to 11.7.
+    Robolectric tests: the extras present and absent; a description of 4,000 characters whole.
+  - §4.7's table gains the row; §6 names `DraftDay`.
+
+- [ ] **11.4 The sheet** (`:feature:fromtext`, `:core:data`).
+  - **The module**: `feature/fromtext`, `tempo.android.feature`, namespace
+    `com.callbackdev.tempo.feature.fromtext`, depending on `:core:calendar` (as `:feature:month`);
+    in `settings.gradle.kts`, §2 and CLAUDE.md's module table. It holds the sheet and its view
+    model; the activity is 11.5's, in `:app`.
+  - **The setting**: `UserSettings.attachMessage` (default true), stored only when false (§5's
+    rule), changed only by the sheet's switch; backed up with the settings file (§5 updated).
+  - **The view model** (`FromTextViewModel`, Hilt): takes the text, the subject, today, the zone
+    and the numeric order (`start(…)`, called once by the activity; the text kept in its
+    `SavedStateHandle`); reads it (`TextEvent.read`, off the main thread); reads the chosen date
+    (`CalendarSource.read(AgendaWindow.of(date, date, zone))`, the reader's filter from
+    `SettingsRepository`) into `DraftDay`; reads again on every correction of the date or the
+    times and on `CalendarChanges` while the sheet is started. Reading is a function of the text
+    that can be called again with another (Phase 12's field calls it as the reader types): the
+    state holds no assumption that the text came from outside. No permission: no read, the state
+    says so. State immutable: `Proposal(draft as corrected, which of n, day: DraftDay?,
+    dayUnknown: Boolean, attach, canOpen)`, `NoDate(title made, text)`; 11.5 adds `Done`.
+  - **The sheet** (`ModalBottomSheet`, as `MonthJump`), top to bottom: the title, editable in
+    place; the date and the times as chips (the M3 date picker and time picker in dialogs; an «All
+    day» switch); the place, editable, drawn only when there is one or the reader adds it; the
+    day's sentence (or, with no permission, "Tempo can't read your calendar, so it can't show
+    this day"); the notes, one quiet line each; «From the message», the text with what was read
+    underlined (the scheme's second colour); the «Attach the message» switch with its line
+    ("It goes in the event's notes, and wherever your calendar syncs"); the buttons, «Cancel» and
+    «Open in calendar» (`secondaryContainer`, as the new-event button). The sheet scrolls inside
+    itself; the buttons stay at its foot.
+  - **A touch on an underlined part**: a small menu, «Change» (the picker for it) and «Not this»
+    (the part is dropped: the next alternative takes its place, or none). Alternatives also as
+    chips under the date ("Or: Fri 13 Dec").
+  - **Several appointments**: "1 of 2" beside the title, and a way to the other.
+  - **No date**: "I couldn't find a date in this text." with the title made from it, «Choose date
+    and time» (the date picker, then the proposal as usual) and «Close».
+  - **No calendar app takes a new event** (`CalendarIntents.canOpen` on the insert, false): the
+    proposal stays readable, «Open in calendar» is not drawn, and the sheet says "No calendar app
+    on this phone can create the event."
+  - The words, in English and Italian (the step writes them all; these fix the voice): «Create
+    event» / «Crea evento»; «Open in calendar» / «Apri nel calendario»; «Attach the message» /
+    «Allega il messaggio»; "That day is free." / "Quel giorno sei libero."; "It overlaps
+    Meeting, 10:00–11:30." / "Si sovrappone a Riunione, 10:00–11:30."; "You're free from 9:30 to
+    12." / "Sei libero dalle 9:30 alle 12."; "12 December is a Friday." / "Il 12 dicembre è un
+    venerdì."; "This date has passed." / "Questa data è già passata."; "I couldn't find a date in
+    this text." / "Non ho trovato una data in questo testo." Plurals where a count appears ("and 2
+    more" / "e altri 2").
+  - **Tests**: the view model with a fake source (as Today's and the month's); `FromTextScreenTest`
+    from states: every state and every note drawn, `assertAccessible()`, `walkPage()` at twice the
+    text size, on an open foldable and on a phone on its side; screenshots in
+    `feature/fromtext/build/screenshots`, looked at, in both themes; `ContrastTest` gains the
+    underline's ink if it is a new pairing.
+
+- [ ] **11.5 The two doors and the way back** (`:app`).
+  - **The activity**: `FromTextActivity` (`@AndroidEntryPoint`), theme `Theme.Tempo.Sheet`
+    (translucent, no title, the reader's appearance applied as `MainActivity` applies it), label
+    «Create event» / «Crea evento» (`from_text_label`), exported, `excludeFromRecents`,
+    `taskAffinity=""`. Two filters: `android.intent.action.PROCESS_TEXT` and
+    `android.intent.action.SEND`, each with `category.DEFAULT` and `mimeType="text/plain"`. It
+    reads `Intent.EXTRA_PROCESS_TEXT` (a `CharSequence`) or `Intent.EXTRA_TEXT` with
+    `Intent.EXTRA_SUBJECT`; an empty or missing text finishes it at once. It returns no text to
+    the selection (`RESULT_CANCELED`). `setRecentsScreenshotEnabled(false)` in `onCreate`. Measure
+    and write in the entry which task each door opens it in (the selection's starts it for a
+    result, in the caller's task) and where Back goes: always to the app the text came from.
+  - **The hand-off**: «Open in calendar» builds the `FilledEvent` (the description the text when
+    the switch is on), records `NewEvents.keys` over every calendar (no filter: an event saved in
+    a calendar the reader hides on Today is still found) for the dates from the earlier of today
+    and the draft's date, less a day, to the later of them plus 31 days, and starts the insert.
+  - **The way back**: at the next `ON_RESUME`, and on `CalendarChanges` for `REVEAL_WINDOW` after
+    it (Today's window: a calendar app writes the provider a moment after its page closes), the
+    same dates are read again and `NewEvents.first` names the new event. Found: `Done`, drawn from
+    the provider's row (its title, date and times as saved, not as proposed): "Done: it's in your
+    calendar." / "Fatto: è nel tuo calendario.", «See in calendar» (`CalendarIntents.view`) and
+    «Done» / «Fine»; with another appointment left, "There's another appointment in the message"
+    and «Propose it». Not found: the proposal again, as it was, nothing said. `Done` stays until
+    Back or «Done».
+  - **Tests** (Robolectric, `FromTextActivityTest`): each door gives the view model its text (and
+    the subject); an empty text finishes; the label in both languages. `:app:assembleDebug`
+    installable.
+  - **Documents**: §8 gains the two doors; §10 a row ("the activity's two intent filters: not
+    permissions"); the merged manifest's `<uses-permission>` lines compared with `main`'s and
+    the result written in the entry. `docs/device-checks/from-text.md`, in the shape of
+    `calendar-intents.md`: 11.7's checks, each with what is expected.
+  - The cold start the doors cause runs `TempoApplication.onCreate` (`widgets.start()`, the
+    previews' check): look at what it does on that path, and write in the entry whether anything
+    there should wait (a measure on the phone joins 11.7).
+
+- [ ] **11.6 The guide, the README and the changelog.**
+  - **The guide**: a chapter after «handover»'s, «From a message» / «Da un messaggio»: the two
+    doors, what Tempo reads and that it reads nothing else, that nothing is kept, that the last
+    word is the calendar app's, that the attached message goes into the event and with it wherever
+    the calendar syncs. Its test and screenshots, in both languages.
+  - **The README** (no dashes, the house rule): a screenshot `docs/screenshots/from-text.png` by
+    a `ReadmeScreenshots` class in `:feature:fromtext` (the public health booking of the corpus,
+    in English, on a day with an event before it), a row in the table with its caption, and the
+    privacy paragraph saying that Tempo reads a text only when the reader hands it one.
+  - **The changelog**: `[Unreleased]`, Added, in the shape of the entries there.
+  - The first run gains nothing: the feature is found in the selection menu and in the guide.
+
+- [ ] **11.7 On the phone, before the merge** (owner; the APK of the branch from Android CI).
+  `docs/device-checks/from-text.md`, in short: (1) «Crea evento» in the selection menu of
+  Messages (Samsung's and Google's), WhatsApp, Gmail, Chrome; Share → Tempo from the same apps,
+  Gmail's with its subject as the title when the body has none. (2) The proposal on the corpus's
+  shapes in Italian and English, the phone in Italian and in English. (3) The hand-off to Samsung
+  Calendar and to Google Calendar (and any other calendar app on the phone): every field arrives;
+  an all-day event lands on its date. (4) Saved: «Done» with what was saved; left unsaved: the
+  proposal again; Back from the sheet returns to the app the text came from. (5) The recents show
+  no message in the sheet's thumbnail. (6) With the calendar permission off: the proposal, and the
+  line about the day. (7) TalkBack on the sheet: the order, the underlined parts, the switches. (8)
+  The cold start from the selection menu feels immediate. Then the pull request, the phase's
+  title, the owner's merge.
+
+### Phase 12 — An event written in Tempo (owner, 3 Dec 2026; after Phase 11)
+
+The third door of the brainstorm, kept for after Phase 11 (owner: "mi piace ma lasciamo per dopo
+in una fase successiva"; later the same day: "poter inserire un testo a mano o copiato in
+precedenza mi sembra una bella aggiunta… un fast insert direttamente da una casella di testo").
+Phase 11's sheet opened empty, with a field at its top: the reader writes "cena con Marco venerdì
+alle 20", or pastes what they copied, and the proposal forms under the words as they are typed,
+read by Phase 11's parser, with the day's sentence, the corrections, the hand-off and «Done» as
+Phase 11 built them. No new permission, nothing stored, the same rules as Phase 11's.
+
+Its steps are outlined here so the idea is not lost; **12.0 writes them in Phase 11's detail at
+Phase 11's close**, on the sheet and the parser as they were built (their API, their states).
+How a step is worked is Phase 11's preamble, on a branch of its own (`claude/typed-event`).
+
+- [ ] **12.0 The plan in detail, and the owner's answers** (a session at Phase 11's close).
+  The questions to ask, with their proposals:
+  1. *Where the field opens.* Proposed: a second launcher shortcut, «Scrivi un evento» / «Write
+     an event», beside «New event» (`NewEventShortcut`): the fastest, from the home screen, the
+     sheet over it without Tempo's pages; and on Today and the month, the new-event button's long
+     touch (its touch stays the calendar app's new event, as today), said by its label to
+     TalkBack. A widget's touch: weighed, not proposed (a card's touches are its doors to the day).
+  2. *The pasted text.* Proposed: a «Paste» chip in the empty field when the clipboard holds
+     text, the clipboard read only on that touch (Android then shows its own notice that Tempo
+     pasted, as it should); never read on opening.
+  3. *The attached message.* Proposed: not drawn for a typed text (what the reader wrote is the
+     title and the times already); drawn for a pasted one, as Phase 11's.
+- [ ] **12.1 The field in the sheet** (`:feature:fromtext`): the empty sheet, the field focused
+  with the keyboard up; the reading after a short pause in the typing (about 250 ms, only while
+  the sheet is visible: §9); the underlines drawn inside the field as it is typed; the proposal
+  under it, empty until a date is read ("Write when: «friday at 8»" as the field's hint); the
+  tests of Phase 11's sheet, the field's states added.
+- [ ] **12.2 The doors** (`:app`, `:feature:today`, `:feature:month`), as 12.0 decides.
+- [ ] **12.3 The guide, the README and the changelog**, in 11.6's shape.
+- [ ] **12.4 On the phone, before the merge** (owner).
+
 ### Phase 7 — Google Play (optional, later)
 
 - [ ] As Passo's Phase 9: the same key, the store listing, the data safety form ("no data collected, no data shared").
@@ -453,6 +809,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [ ] **The month opened the morning after** (§15, 26 Nov 2026, «The review's fixes checked on the phone»; the fix is finding 4 of «The review before Phase 10's merge: seven findings», in archive 03). Open the month from Today's button, go back, leave Tempo in the recents overnight, and the next day open the month again from the button: it opens on the new day's month, that day chosen, and the way-back icon is not shown. No test draws it (`MonthRoute` waits for a state of the clock's day; only the predicate is pinned).
 - [x] **A card's settings reaching the card, on the phone** (§15, 1 Dec 2026, «A card's settings: the process's work, and settled as they close»): a choice, then «Done» at once; a choice, then back; the opacity dragged, then the home gesture; several choices in a row. Each time the card on the home screen is the one the settings showed last, within a few seconds, with no screen off and on. Done by the owner on 1 Dec 2026 (§15, «A card's settings checked on the phone»).
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
+- [x] **The third door: a sentence typed in Tempo** (§15, 3 Dec 2026, «From a text to an event: the owner's answers»; owner: "mi piace ma lasciamo per dopo in una fase successiva"). A field in Tempo where the reader writes "cena con Marco venerdì alle 20", or pastes a text, and gets Phase 11's sheet, read by Phase 11's parser. Moved the same day to §11 as Phase 12, «An event written in Tempo», after Phase 11 (§15, 3 Dec 2026, «Labels in a template, and the third door a phase»): its steps outlined there, written in detail by its step 12.0 at Phase 11's close.
 
 Reread on 26 Nov 2026, at archive 03: six boxes open (a seventh, the month opened the morning after, was opened the same day, after it), the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone and TalkBack on Phase 10's new places (both carried from archive 03); the boxes closed since archive 02 keep their line, and the entries they name are in archive 03. The phases' open steps are in §11 (Phase 7, optional). No proposal undecided.
 
@@ -643,3 +1000,98 @@ same work "not instant, but better than before": what is left is the time a Glan
 takes to draw. The box in Open is ticked.
 
 With this entry the pull request is ready for the owner's merge.
+
+### From a text to an event: the owner's answers (owner, 3 Dec 2026)
+
+The owner asked whether Tempo could read the SMS that arrive and, when one is an appointment,
+offer to put it in the calendar. Answered in a brainstorm before any plan: reading messages by
+itself is left out (Google Play grants the SMS permissions to the default SMS app and a few
+exceptions, a calendar app not among them; every message, one-time codes and the bank's included,
+would be Tempo's to read; a receiver would run on each one; and WhatsApp and email would stay out
+anyway). The alternative proposed, and taken: the reader hands Tempo a text, and Tempo proposes
+the event. The reasons and the decisions are ADR 0006; the plan is §11, Phase 11.
+
+The owner's four answers, to the four questions of the brainstorm:
+
+1. **Both doors**: «Crea evento» in the text selection menu and Share → Tempo.
+2. **The message attached to the event's description: on** by default.
+3. **The menu's words: «Crea evento»** («Create event» in English).
+4. **The third door** (a sentence typed in Tempo): "mi piace ma lasciamo per dopo in una fase
+   successiva". A box in Open.
+
+And how to plan it: "the planning detailed, so that each step can be started in a new session by
+saying «implement 11.x»". So each step of Phase 11 names its module, its classes, its rules, its
+tests and its words; the preamble says what a session reads first and how it ends.
+
+**What the plan decided beyond the brainstorm**, each with its reason, for the owner to overturn:
+
+- **The menu entry is always there**; when no app takes a new event, the sheet says so. The
+  brainstorm said the entry would not appear: keeping it in step with apps being installed and
+  removed needs a receiver for package changes, background work for a case no phone of the owner
+  has. The sheet's sentence is as honest and costs nothing.
+- **«Attach the message» is remembered**, one key in the settings file, stored only when off: a
+  reader who never wants it should not turn it off every time.
+- **The way back looks in every calendar**, hidden ones included: the reader chooses the calendar
+  in the calendar app, and «Done» must not miss an event saved in a calendar hidden on Today.
+- **Nothing disappears on a timer**: «Done» stays until Back or «Done» (a timed close is
+  unreadable to a slow reader and to a screen reader).
+- **A bare hour 1 to 6 is the afternoon's** ("alle 3" is 15:00): how appointments are written in
+  Italian; a written "03:00" or "del mattino" keeps the morning.
+- **A date without a year within the last 30 days stays this year, and is said to be past**: a
+  message about something gone is not moved a year ahead.
+- **Android's `TextClassifier` and ML Kit are not used**: the first varies by maker and language
+  and cannot be pinned by tests; the second is a dependency that downloads models.
+- **No recurrence read from words** ("ogni lunedì"): the calendar app's editor sets it.
+
+**The apps looked at** (from what is known of them, not measured): Fantastical's natural language
+with its live preview (the third door's model, later); Todoist's underlined words that a touch
+undoes (the sheet's underlines and «Not this»); iOS's detected dates with the day's preview (the
+day's sentence, which Tempo says in words, as the family does); Gmail's events made by itself on
+the server (what Tempo does not do); Android's smart selection, a «Calendar» chip on a selected
+date that carries the date alone (the menu's place, with the title, the place and the day added).
+What none of them does together, and Tempo does: the day said in a sentence, overlaps included;
+never a guessed date; «Done» checked on the calendar itself; Italian read as well as English.
+
+Step 11.0 is done with this entry: ADR 0006, VISION (System surfaces, Key decisions, Out of scope,
+Possible post-1.0 ideas), §11's Phase 11, the State line, the box in Open. **What 11.1 finds**:
+no code of Phase 11 yet, no branch; `CalendarIntents.insert(begin, end)` and
+`NEW_EVENT_LENGTH` as they are; `NewEvents` (package `today`) and `FreeTime`, `AgendaBuilder.days`
+ready to be used by 11.3 to 11.5 as they stand.
+
+### Labels in a template, and the third door a phase (owner, 3 Dec 2026)
+
+**The labels.** The owner brought a kind of message they receive for medical visits, with
+invented data, as a general case and not one to fit the parser to: a booking confirmed by a
+hospital, its date and time after 🗓️ and ⏰ on one line, the place after 📍 on the next ("via …
+20, Milano"), a booking number, two toll-free numbers written with dots after 📞, "*20 minuti*" of
+early arrival in WhatsApp's bold, "48h prima", a link, the documents to bring, the hospital's name
+as the signature; no word saying which visit. Asked: had emoji been foreseen, and is it better to
+foresee them.
+
+Read with the plan as it stood: the date and the time right (a date followed by its time), the
+booking number set aside (rule 10). Three gaps: the place lost (the rule wanted "in via …", and
+the line starts with "via" after the emoji), the title poor (no word of the lexicon: the first
+sentence, "La prenotazione n. … è confermata"), and traps a careless parser falls in ("20 minuti
+di anticipo" as a length, "800.123.123" read in pieces, "48h" as an hour, a date inside a link).
+
+The answer given, and taken: an emoji is one kind of **label**, as "Data:" or "Indirizzo:" is;
+messages written from a template put one before a value. Labels confirm and rank a value, never
+make one (a decorative emoji changes nothing), let a place be any words after its label, and
+silence a line (📞, "Tel"). An emoji the table lacks is a space: the plain rules still read the
+date and the time. Written into the plan: 11.1, rules 4, 6, 10 and 11 extended and rule 13 new,
+three cases added to the corpus (templates of their own, none copied from the owner's message);
+11.2, the place after its label or a street at a line's start, and the title from a weak word
+with the place of care or business that sent it ("Appuntamento · Ospedale …": the message does
+not say which visit, so Tempo does not invent it). What follows a place on other lines
+("Accettazione: Palazzina B") is not read into it: with «Attach the message» on, it travels with
+the text. ADR 0006, decision 2, names the labels.
+
+**The third door, a phase.** The owner asked whether the typed sentence had been planned as a
+phase or a step, not to lose it: "poter inserire un testo a mano o copiato in precedenza mi sembra
+una bella aggiunta… un fast insert direttamente da una casella di testo". It was a box in Open; it
+is now §11's Phase 12, «An event written in Tempo», after Phase 11: outlined, with the three
+questions its step 12.0 asks (where the field opens, the pasted text, the attached message) and
+their proposals, and written in Phase 11's detail by 12.0 at Phase 11's close, on the sheet as
+built. 11.4 gained one line so Phase 11 keeps it possible (the sheet reads whatever text it is
+given, as often as given). The box in Open is ticked; VISION's idea and ADR 0006 point to the
+phase.
