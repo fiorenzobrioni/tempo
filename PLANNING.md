@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; step 11.0 done, 11.1 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 and 11.1 done, 11.2 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: a question on step 11.1's rule 5 (an hour from 1 to 6 with its minutes in figures), 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -60,7 +60,7 @@ tempo/
 ├── build-logic/            # Convention plugins (android-application, library, compose, feature, hilt, jvm)
 ├── core/
 │   ├── model/              # Pure Kotlin data classes (no Android deps)
-│   ├── domain/             # Pure Kotlin: the agenda, the day's sentence, the widget's fit, the next boundary
+│   ├── domain/             # Pure Kotlin: the agenda, the day's sentence, the widget's fit, the next boundary, a text read
 │   ├── data/               # DataStore: settings, widget looks; repositories exposing Flow
 │   ├── calendar/           # The Calendar Provider's Android half: queries, change observer, intents
 │   ├── designsystem/       # M3 theme, typography, shared components, icons
@@ -223,6 +223,33 @@ The riskiest part of the app: wrong days, missing occurrences and stale cards ar
 
 From the widget the same intents travel as `PendingIntent`s (immutable). A "No app can open this" state replaces a button that would do nothing.
 
+### 4.8 Reading a text
+
+Phase 11 (ADR 0006): the reader hands Tempo a text, and Tempo proposes the event it reads in it. `TextEvent.read(text, subject, today, zone, order)` (`:core:domain`, package `text`) is pure: today, the zone and how a date of figures alone is read (`NumericDateOrder`, the caller's, from the reader's language) are given; no `Locale` and no clock is asked inside, and the text is held nowhere: in no field, in no log line, in no exception's message. It reads Italian and English together whatever the phone's language, case and accents ignored. It gives a `TextReading`: no draft for a blank text, otherwise one `EventDraft` (the title, the place and a second appointment are step 11.2's; `subject` is not read yet), each value a `Found` with the `TextSpan` it was read at, character offsets into the text as received, so the sheet can underline what was read. **Never a guessed date**: what the text does not say is null, and a `DraftNote` says what the reader is told or asked.
+
+**How it is made.** No regular expression. `TextTokens` cuts the text once into words (lower case, accents dropped), figures, symbols, line breaks, labels and «asides» (what nothing is read in), each with its place in the text; `TextDates` goes over them once, left to right, trying at each token the forms that can start there, the longest first, and stepping over what it read (`Days` reads the dates, `Clocks` the times; `TextWords` is their vocabulary, `TextLabels` rule 13's table); three passes over what was found then settle the labels, the deadlines and which time is written beside which date; `TextEvent` chooses among them. All of it but `TextEvent` is `internal` to the module.
+
+**What it reads.**
+
+- Dates: `12/12`, `12/12/2026`, `12-12-26`, `12.12.2026`, `2026-12-12`; "12 dicembre", "12 dic", "12 dicembre 2026", "1° gennaio", "primo gennaio", "giovedì 12 dicembre", "gio 12/12", "12/12 (sabato)", "mercoledì prossimo, 9 dicembre"; "il 12", "giorno 12", "l'8", "the 12th"; "December 12", "Dec 12th", "12th December", "12th of December", "Thursday, December 12"; "oggi", "domani", "dopodomani", "stasera", "stamattina", "today", "tomorrow", "tonight", "this evening"; a weekday alone ("giovedì", "lunedì prossimo", "on Monday", "next Monday"); "tra/fra 3 giorni", "tra una settimana", "tra un mese", "in 3 days", "in two weeks". A span of days ("15-16 dicembre", "dal 15 al 18 dicembre") is read as its first day.
+- Times: `10:30`, `10.30`, `10,30`, `ore 9`, `h 10`, "alle 9", "alle ore 9", "alle otto", "verso le 11", "verso l'una", "alle 9 e mezza", "alle 9 e un quarto", "alle 10 meno un quarto", "alle 3 del pomeriggio", "alle 9 di sera", "a mezzogiorno", "mezzogiorno e mezzo", "mezzanotte"; `3pm`, `3:30 pm`, `10 a.m.`, "at 3", "3 o'clock", "half past 3", "a quarter to 4", "at 9 in the evening", "noon", "midnight"; ranges "dalle 15 alle 16", "ore 15-16", "10:30-11:30", "dalle 9.30 alle 11", "tra le 9 e le 13", "alle 15 fino alle 16", "from 3 to 4pm", "3-4pm", "between 9 and 11"; a length: "durata 30 minuti", "per un'ora", "durata un'ora e mezza", "for 45 minutes", "lasting 1 hour".
+
+**The rules** (the numbers are the plan's, §11, step 11.1; each has its tests in `TextDatesTest` or `TextEventTest`, and the corpus of invented messages, `TextCorpus`, reads them together).
+
+1. **No year**: the first time that day and month come from thirty days before today on. So a date just gone stays where it was and is `Past` (a receipt, a reminder of something gone: "il 2/12" read on 3 Dec), never moved a year ahead, and any other is the next one ("2 gennaio" read on 31 Dec is next year's). A year given is kept (two figures are 20xx), and a date before today with it is `Past`. A date no calendar has (31/11; 29/02 in a year without it) is not a date.
+2. **Figures**: the day first, unless `order` is `MONTH_DAY`; when both readings are dates, the other one is the first alternative, at the same span. A figure over 12 decides; so does a weekday written beside them that is the day of one reading (the other is dropped). A reading already past is not offered beside one to come. Four figures first are a year (`2026-12-12`). Two figures with a dash are never a date ("9-12" is hours, where hours are expected); two with a dot are a date after "il", "del", "giorno", "on" or a date label, and a time otherwise.
+3. **A weekday alone**: the first one after today; when today is that weekday, today is an alternative; "next Monday" has the Monday after as an alternative (to some it is next week's). "ogni lunedì", "every Monday", "lunedì scorso" are no date. A short one ("gio", "Thu") is read only beside a date; "mar" is Tuesday beside a Tuesday and March otherwise. A weekday with a date that disagrees: the date first, `WeekdayMismatch`, the nearest date with that weekday (not before today when the one after is as near) an alternative. After a comma, a weekday that is not the date's starts something else ("il 12/12, lunedì chiuso"); in brackets it is the date's whatever it says. Opening hours ("dal lunedì al venerdì dalle 9 alle 13", "lun-ven 9-18") are neither a date nor a time.
+4. **Several dates**, the likeliest first: a deadline's gives way to every other (a date a few words after "entro", "disdetta", "disdire", "annullare", "scadenza", "scade", "cancel", "deadline", or right after "by", "before", in the same sentence); then one after a date label (rule 13); then one with its time written beside it; then the earliest from today on; the past ones last, the nearest first. The alternatives are the chosen date's other readings, then up to three of the other dates in that order. **The time** is the one after a time label; or the one written beside the chosen date (after it with only an hour's words between, "12/12 alle 10:30", "📅 12/12/2026 ⏰ 10:30"; or before it, "alle 10:30 del 12/12", "at 10:30 on 12 December"); or the first that is beside no other date and after no deadline's words.
+5. **An hour as it is said**, from 1 to 6 ("alle 3", "alle 3 e mezza"), is the afternoon's; 7 to 12 is as written. An hour as a clock shows it, with its minutes in figures ("alle 3:30" is 03:30), or with a leading zero ("03:00"), is as written (open question, §15: 1 to 6 with minutes in figures). "di/del pomeriggio", "di sera", "pm" add 12 to a morning hour; "di mattina", "am" keep it. The part of the day said right before an hour is its own: "stasera alle 8" is 20:00, "domani mattina alle 6" is 6:00. A range's end is the first such hour after its start ("dalle 9 alle 5" ends at 17:00; "3-4pm" starts at 15:00); an end before its start is a time past midnight ("dalle 22 alle 2").
+6. **A range** sets `end`; **a length** sets `length`, a `Found<Duration>`; neither leaves both null (the door adds an hour). A length needs its word ("durata", "dura", "per", "for", "lasting", "length", "duration"): "20 minuti di anticipo", "15 minuti prima", "arrive 10 minutes early", "48h before" are never a length, nor a time.
+7. **Vague words** ("mattina", "mattinata", "pomeriggio", "sera", "serata", "in giornata", "morning", "afternoon", "evening") are never an hour: with no time read, `VagueTime` with the span of the date's own word ("stasera"), or of the one right after the date ("domani pomeriggio"), or of the text's first. "buona serata", "good evening" are not one.
+8. **A date and no time**: a whole day, `NoTime`. A time and no date: `TimeWithoutDate`. Neither: `NoDate`.
+9. **A time the clocks skip** on that date in `zone` (the night daylight saving starts): `SkippedByClocks`, for the start or the end. The hour that happens twice in autumn is a time like any other.
+10. **Not dates, not times**: a number after "n.", "nr", "n°", "numero", "prot", "pratica", "codice", "code", "ref", "rif", "id", "pin", "otp", "#"; a phone number (seven digits or more, in one group or several split by spaces, dots, dashes, slashes or brackets: "800.123.123", "02-1234567", "+39 333 123 4567"), except a group of it that reads as a date or a time by itself ("il 12/12/2026 3331234567" keeps its date, "3331234567 10:30" its time); an amount ("12,50 €", "€ 12", "$12.50", "ore 12 euro"); four digits alone ("1030"); an hour over 23 ("48h", "72 ore"); a figure that counts something ("il 12% dei casi", "the 12 apostles", "at 3 times the price"); a street's name ("via XX Settembre 20", "piazza 4 Novembre"); anything after a «not a date» label (rule 13). A run of figures joined by `/ - . , :` with no space is read whole or not at all, never a piece of it ("800.123.123" holds no "23.12"). Figures that are as easily something else need a word that says they are hours ("alle", "ore", "orario", a time label, a date right before): "10,30", "3-4", and "10.42" where "10.30" is one by itself (minutes that are a multiple of five). A day alone ("il 12") needs what follows it to let it be one: the end of a sentence, an hour's words, a part of the day, a few plain words ("il 12 c'è la recita", "il 14 c.m.").
+11. **The text** is read up to 4,000 characters (`TextEvent.MAX_LENGTH`; `Cut` past them, never half of a character of two). Non-breaking and thin spaces are spaces; typographic apostrophes and dashes are the plain ones ("l’11"); the chat apps' markup around words (`*bold*`, `_italic_`, `~struck~`, backticks), combining marks, the emoji variation selector, skin tones and joiners are stepped over; links, email addresses and keycap digits are set aside before anything is looked for (a link's "/2027/04/19/" is not a date). The text itself is never rewritten: every token keeps its offsets, so every span points into the text as received.
+12. **The time it takes** grows with the text's length: one pass, no backtracking, no regular expression. A test reads 4,000 characters of mixed words and figures, and the worst shapes it could think of, in well under 100 ms on the JVM: a guard, not a benchmark. Another reads 4,000 texts of random pieces in both orders: none makes the reading fail, and every span is inside its text.
+13. **Labels** (`TextLabels`: small and general, no sender's template in it). An emoji, or one to three words with a colon after them. Date: 📅 🗓 📆, "Data:", "Giorno:", "Quando:", "Data e ora:", "Date:", "When:", "Date and time:". Time: ⏰ ⌚ ⏱ ⏲ and the clock faces 🕐 to 🕧 (never read as the hour they draw), "Ora:", "Ore:", "Orario:", "Alle ore:", "Time:". Place (11.2's): 📍 📌 🏥 🏢 🏠, "Luogo:", "Dove:", "Sede:", "Indirizzo:", "Presso:", "Location:", "Where:", "Address:", "Venue:". Not a date: 📞 ☎ 📱 📲 🆔 💶 💳, "Tel", "Telefono", "Cell", "Cellulare", "Fax", "Numero verde", "Phone", "Mobile", "Codice", "Code", "Importo", "Amount" (with a colon, or at their line's start without one: inside a sentence they are words, and "al numero verde 800 123 123" keeps its date). A label speaks for what follows it on its line, up to the next label; alone on its line, for the next line. A date or a time after its label wins over one found without (rule 4), and a figure alone after its label is read as the label says ("Giorno: 12", "⏰ 10"). A «not a date» label silences what follows it, to the next label, the line's end or its sentence's end, whichever is first (a message of one line keeps the date that comes after the phone number). A label never makes a value: what follows must still read as a date or a time by itself, or the label is nothing ("🎉 ci vediamo sabato 🥳 alle 21! 🍷" reads as if the emoji were not there). An unknown emoji is a space.
+
 ---
 
 ## 5. Data model
@@ -235,6 +262,7 @@ Tempo has no database. The Calendar Provider is the only truth for events; Tempo
 - `EventInstance(eventId, calendarId, title, location, begin: Instant, end: Instant, allDay, color, status, selfStatus, availability, timeZone, isOrganizer)`, with `awaitsAnswer` (invited, and not by themselves): as stored; an all-day event's dates are derived in the domain (`allDayDates()`, UTC), never stored beside it
 - `EventStatus`, `AttendeeStatus`, `Availability`, `CalendarPermission`
 - `Agenda(now, today, days, underWay, next)`, `AgendaDay(date, allDay: List<AllDayEntry>, timed: List<TimedEntry>, free: List<FreeGap>)`, `AllDayEntry(event, dayNumber, dayCount)`, `TimedEntry(event, startsOnDate, endsOnDate, state)`, `FreeGap(start, end)`. The day's sentence is computed from an `AgendaDay` by `DaySentence` (Phase 3), not stored in it
+- `EventDraft(date, start, end, length, dateAlternatives, notes, title, place)`, the event a text proposes (Phase 11, §4.8): every value a `Found<T>(value, span)` with the `TextSpan(start, end)` it was read at in the text, `notes` a set of `DraftNote` (`NoDate`, `NoTime`, `TimeWithoutDate`, `VagueTime(span)`, `WeekdayMismatch(said)`, `Past`, `SkippedByClocks`, `Cut`); `TextReading(drafts)`; `NumericDateOrder` (`DAY_MONTH`, `MONTH_DAY`). Held in memory while the sheet is open, never stored: the text is the reader's
 - `UserSettings`, `WidgetLook` (below)
 
 ### DataStore (Preferences), file `settings`
@@ -274,6 +302,7 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 - **`EventZone`** and **`SecondZone`** (step 8.5): whether an event's own zone reads another clock than the phone's at its start, and which zone the second clock shows (none where it would repeat the phone's own) and on which day there. The cities' names are the presentation's (`ZoneCities`, `:core:designsystem`, from ICU).
 - **`MonthGrid`, `MonthPages`, `MonthMarks`** (Phase 9, ADR 0005): a month as whole weeks from the reader's first day; the months as pages and the dates to read for one (itself and the two beside it); and what each date says of itself in its cell, as marks and never titles: a dot for an event with a time (three at most, then a plus), a bar for an event of whole dates, on one lane across all its dates (two lanes, given out over the whole run of dates read). The dates themselves are `AgendaBuilder.days(from, to)`: the agenda's own, for any span.
 - **`TodayMonth`** (step 10.4): the current month for Today on a large screen: the dates to read for one month (`MonthGrid.span`, every date its grid can hold whatever the week's first day), the one span that holds them and the agenda's (`AgendaWindow.covering`), and the month's marks from that read, built as the month's page builds them.
+- **`TextEvent`** (Phase 11, step 11.1; §4.8): a text → the event it proposes, `TextEvent.read(text, subject, today, zone, order)` → `TextReading`. Its date, its time, its end or its length, each with where it was read, the other dates it could mean, and as notes what could not be read: never a guessed date. Italian and English together, whatever the phone's language. Under it, `internal` to the module: `TextTokens` (the text cut once, every token with its place), `TextDates` (every date and time of a text), `Days` and `Clocks` (the forms), `TextWords` (the vocabulary), `TextLabels` (the emoji and the words with a colon a template puts before a value).
 - **`AgendaSections`**: the agenda's days as Today lays them out: today, tomorrow in full, the days after it compact, and every run of empty days folded into one row (§15, 9 Oct 2026).
 - **`AgendaFit`** (pure arithmetic, as Passo's `GlanceLayout`): given a card's granted size in dp, the header's choice and the text sizes measured in the system face, how many event rows fit, which form the card takes, and what the "N more" line says. Pinned by tests at the family's reference grants (one row ≈ 85 dp tall, two ≈ 189; widths 2 cells ≈ 159 dp, 3 ≈ 250, 4 ≈ 340).
 - **Calendar colours are data, not roles.** They are chosen in the calendar app with no thought for Tempo's grounds, so they mark an event (a dot, a bar at the start of its row, a quiet arc on Today's dial) and never colour its text or its ground. A mark keeps a 3:1 contrast with its ground by stepping its lightness when it must (`markColor`), and a mark drawn quieter fades only as far as that ratio allows (`markAlpha`): pure functions with their tests.
@@ -425,7 +454,9 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
   of scope, Possible post-1.0 ideas); this plan; §15's entry; the third door (a typed sentence) a
   box in Open.
 
-- [ ] **11.1 Reading dates and times** (`:core:model`, `:core:domain`; no Android, no screen).
+- [x] **11.1 Reading dates and times** (`:core:model`, `:core:domain`; no Android, no screen).
+  Built on 3 Dec 2026: the model, the reader and its 111 tests; the rules as built are §4.8, what
+  changed from this plan and what 11.2 finds in §15, «Step 11.1 built».
   - **The model** (`:core:model`, `TextDraft.kt`; the shape is the plan's, a better one found while
     building is written in the entry): `TextSpan(start, end)`, character offsets into the text as
     received, end exclusive; `Found<T>(value, span)`; `EventDraft(date: Found<LocalDate>?, start:
@@ -810,6 +841,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **A card's settings reaching the card, on the phone** (§15, 1 Dec 2026, «A card's settings: the process's work, and settled as they close»): a choice, then «Done» at once; a choice, then back; the opacity dragged, then the home gesture; several choices in a row. Each time the card on the home screen is the one the settings showed last, within a few seconds, with no screen off and on. Done by the owner on 1 Dec 2026 (§15, «A card's settings checked on the phone»).
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
 - [x] **The third door: a sentence typed in Tempo** (§15, 3 Dec 2026, «From a text to an event: the owner's answers»; owner: "mi piace ma lasciamo per dopo in una fase successiva"). A field in Tempo where the reader writes "cena con Marco venerdì alle 20", or pastes a text, and gets Phase 11's sheet, read by Phase 11's parser. Moved the same day to §11 as Phase 12, «An event written in Tempo», after Phase 11 (§15, 3 Dec 2026, «Labels in a template, and the third door a phase»): its steps outlined there, written in detail by its step 12.0 at Phase 11's close.
+- [ ] **An hour from 1 to 6 with its minutes in figures: the afternoon's?** (§15, 3 Dec 2026, «Step 11.1 built»; §4.8, rule 5.) The plan's rule 5 moves to the afternoon a bare hour only ("alle 3" is 15:00, and as built "alle 3 e mezza" 15:30, the minutes said); with its minutes in figures the hour is read as a clock shows it, so "ci vediamo alle 4.30" and "at 3:30" are 04:30 and 03:30, in the night, beside "alle 4" at 16:00. Options: (a) as built, the plan's letter; (b) an hour from 1 to 6 with no leading zero, no "am" and no "del mattino" is the afternoon's with or without minutes ("alle 4.30" 16:30, "3:30" 15:30; "04:30", "4:30 am" and "alle 4.30 del mattino" stay in the morning). Proposed: (b). Messages from a template write the leading zero ("ore 08:30"), people write "alle 4.30" and mean the afternoon, an appointment between one and six at night is rare, and the sheet shows the time to correct either way. Beside it, to weigh and not built: 7 to 12 stay as written, so "cena alle 8" and "dinner at 7" are in the morning; step 11.2's lexicon could say an evening's word ("cena", "dinner", "aperitivo") moves such an hour. Asked of the owner; (a) is built.
 
 Reread on 26 Nov 2026, at archive 03: six boxes open (a seventh, the month opened the morning after, was opened the same day, after it), the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone and TalkBack on Phase 10's new places (both carried from archive 03); the boxes closed since archive 02 keep their line, and the entries they name are in archive 03. The phases' open steps are in §11 (Phase 7, optional). No proposal undecided.
 
@@ -1095,3 +1127,113 @@ their proposals, and written in Phase 11's detail by 12.0 at Phase 11's close, o
 built. 11.4 gained one line so Phase 11 keeps it possible (the sheet reads whatever text it is
 given, as often as given). The box in Open is ticked; VISION's idea and ADR 0006 point to the
 phase.
+
+### Step 11.1 built (owner, 3 Dec 2026)
+
+Asked: "Implementa il punto 11.1". Built on `claude/from-text`, created from `main` by this step
+as the plan says. No Android, no screen, no string: nothing the reader sees changes yet.
+
+**What was built.** In `:core:model`, `TextDraft.kt`: `TextSpan`, `Found<T>`, `NumericDateOrder`,
+`EventDraft`, `DraftNote`, `TextReading`. In `:core:domain`, package `text`, seven files and about
+two thousand lines: `TextEvent` (the one public door, `read`), and `internal` under it
+`TextTokens` (the text cut into tokens that keep their place), `TextDates` (the pass that finds
+every date, time, length and vague word, then the labels, the deadlines and the pairs), `Days` and
+`Clocks` (`TextDays.kt`, `TextClocks.kt`: the forms), `TextWords` (the vocabulary of both
+languages) and `TextLabels` (rule 13's table, with the place's labels ready for 11.2). The parser
+is written by hand, with no regular expression at all: rule 12 holds by construction, and every
+token carries its offsets, so rule 11's "every span points back into the text as received" needs
+no map from a normalized copy (there is no copy: the text is never rewritten, the tokens fold
+what they read). The rules as built are §4.8, the living specification from now on; §5, §6 and
+CLAUDE.md's module table name the new types.
+
+**What was measured.** 111 tests of the reader: `TextDatesTest` (61: every form and every rule on
+what is found, each span checked by the words it covers), `TextEventTest` (30: which date and time
+are the event's, the notes, the three zones on Rome's two nights, the cap, the spans) and the
+corpus (`TextCorpus`, 20 invented messages, one test each by name: the eleven the plan lists, the
+three with no appointment, the four for the labels, the word labels once in each language, and
+two more: a message of one line with the phone number before the date, a visit said in words).
+The guard of rule 12 reads 4,000 characters of mixed pieces, and five worst shapes ("1/" two
+thousand times, "alle " eight hundred, brackets), each under 100 ms on the JVM. A second guard
+reads 4,000 texts of random pieces in both orders: none makes the reading fail, and every span is
+inside its text. Beside the tests, about seventy-five messages in the real shapes were read while
+building, which is where most of the refinements below come from. `test`, `spotlessCheck`,
+`:app:lintDebug` and `:app:checkForbiddenPermissions` green; no permission, no dependency.
+
+**What changed from the plan, and why.**
+
+- `EventDraft.length` is a `Found<Duration>?`, not a `Duration?`: the sheet underlines what was
+  read, and a length is read as a date is. `NumericDateOrder`'s constants are `DAY_MONTH` and
+  `MONTH_DAY`, as every enum of the model.
+- A blank text gives no draft; any other gives one, a draft with `NoDate` when nothing was read.
+  The sheet has one thing to ask either way.
+- Rule 1 is written once for every day of the year: the first time the day and month come from
+  thirty days ago on. It is the plan's rule where the plan spoke ("this year if no more than 30
+  days behind, otherwise next year") and it is right in January too, where "31 dicembre" read on
+  2 Jan is two days gone and `Past`, not a date twelve months ahead.
+- Rule 2: a weekday beside two figures says which reading they are, and the other is dropped
+  ("sabato 5/12" asks nothing); a reading already past is not offered beside one to come. Two figures
+  with a dash are never a date ("9-12" is hours); two with a dot are a date only after "il",
+  "del", "giorno", "on" or a date label ("il 12.12"), a time otherwise ("alle 10.30", "9.30").
+- Rule 3: "next Monday" keeps the Monday after as an alternative; "ogni lunedì" and "lunedì
+  scorso" are no date; a short weekday is read only beside a date ("mar 12" is the 12th of March
+  when that 12th is no Tuesday); opening hours ("dal lunedì al venerdì dalle 9 alle 13") are
+  stepped over, weekdays and hours together.
+- Rule 4, the order as built: a deadline's date last of all (the plan had it below the others but
+  did not say where a labelled deadline stands: last); then the label; then a time beside it;
+  then the earliest from today on, the past ones after every date to come. And the time's own
+  choice, which the plan left unsaid: after a time label; or beside the chosen date; or the first
+  that is beside no other date and after no deadline's words ("Disdire entro le ore 12 del giorno
+  prima" gives no hour to the appointment).
+- Rule 5: the minutes said after an hour keep it an hour as it is said ("alle 3 e mezza" is
+  15:30); the minutes in figures make it a clock's reading, as written, which is the plan's letter
+  and the question below. The part of the day said before an hour is its own ("stasera alle 8" is
+  20:00, "domani mattina alle 6" 6:00): rule 7 said "unless a time comes with them" and no more.
+  A range's end is the first such hour after its start.
+- Rule 10 grew by what the messages held: a street's name ("via XX Settembre 20", "piazza 4
+  Novembre"), a figure that counts something after "il" or "at" ("il 12% dei casi", "at 3 times
+  the price"), "ore 12 euro"; a date or a time beside a phone number keeps its figures; figures
+  as easily something else ("10,30", "3-4", "10.42") need a word that says they are hours, and
+  "10.30" does not. A day alone ("il 12") is a day only when what follows lets it be one.
+- Rule 11: no NFC and no normalized copy. Words are folded token by token (lower case, accents
+  dropped, so "lunedì", "lunedi" and "LUNEDÌ" are one word), which does what the normalization
+  was for and leaves the offsets alone.
+- Rule 13: a word label is one to three words with a colon ("Data e ora:", "Date and time:");
+  the «not a date» ones also at their line's start with none ("Tel 02 1234567"), and inside a
+  sentence they are words. A label alone on its line speaks for the next line. A «not a date»
+  label's silence ends at the next label, at the line's end, or at its sentence's end: a message
+  of one line ("Tel: 02 1234567. Vi aspettiamo il 12/12") keeps its date, where "to the end of
+  its line" would have lost it. A figure alone after its label is read as the label says
+  ("Giorno: 12", "⏰ 10"), which is the label ranking a reading, not making a value: the figure
+  is a day or an hour by itself after "il" or "alle". The table gained "Ore:", "Cellulare",
+  "Fax", "Mobile".
+- A span of days ("15-16 dicembre", "dal 15 al 18 dicembre") is read as its first day; the event
+  of several days is not this phase's.
+
+**The question** (Open, above): rule 5 on an hour from 1 to 6 with its minutes in figures. Built
+as the plan says; proposed to move it to the afternoon. Not built before it is answered.
+
+**What step 11.2 finds.**
+
+- The door: `TextEvent.read(text, subject, today, zone, order): TextReading`, in
+  `core/domain/.../text/TextEvent.kt`. `subject` is taken and not read (`@Suppress` on it, to
+  remove); `title` and `place` are null; the reading holds at most one draft, built at the end
+  of `read` from `TextDates.find(...)`: `TextFound(dates, times, lengths, vague)`, each list in
+  the text's order, each piece with the tokens it covers (`from`, `to`) and, for a date,
+  `labelled`, `deadline`, `time` (the time beside it), `alternatives`, `said`, `daypart`.
+  More than one appointment starts there: `likeliest` ranks the dates today, and a second draft
+  is a second date with a time of its own.
+- The tokens: `Tokens(TextLabels.mark(TextTokens.of(text)))`, private to `TextDates`'s `Scan`
+  today; 11.2 reads the same tokens for the title and the place, so they move where both can
+  reach them. A token knows its kind (word, number, symbol, break, label, aside), its folded
+  text, its offsets, whether a space came before it (`spaced`) and whether it began with a
+  capital (`capital`, kept for the title and the place). `Tokens.span(from, to)` gives the
+  `TextSpan` of a run of tokens.
+- The labels: `LabelRole.PLACE` is in the table and marked on the tokens; nothing reads it yet
+  (`labels()` passes over it). What a date, a time or a length covers is known by its `from` and
+  `to`: the title and the place are looked for in what is left.
+- The corpus: `TextCase(name, text, today, order, date, start, end, length, alternatives,
+  notes)` in `TextCorpus.kt`, read by `TextCorpusTest` (one test a case, by its name). 11.2 adds
+  the `title` and `place` columns to the same twenty cases; the fixtures (`find`, `read`,
+  `dates`, `times`, `Found.said(text)`, today on Thursday 3 Dec 2026) are in `TextFixtures.kt`.
+- The memory notes' build commands hold as they are; the reader's tests alone run in seconds
+  (`:core:domain:test --tests "com.callbackdev.tempo.core.domain.text.*"`).

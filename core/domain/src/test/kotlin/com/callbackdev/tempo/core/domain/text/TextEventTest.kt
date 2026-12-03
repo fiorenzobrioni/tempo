@@ -1,0 +1,397 @@
+package com.callbackdev.tempo.core.domain.text
+
+import com.callbackdev.tempo.core.domain.agenda.NewYork
+import com.callbackdev.tempo.core.domain.agenda.Rome
+import com.callbackdev.tempo.core.domain.agenda.Utc
+import com.callbackdev.tempo.core.model.DraftNote
+import com.callbackdev.tempo.core.model.NumericDateOrder
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import kotlin.random.Random
+
+/**
+ * The draft a text gives (PLANNING.md §4.8): which of its dates and times are the event's, and what
+ * the reader is told or asked. Read on Thursday 3 December 2026, in Rome.
+ */
+class TextEventTest {
+    // Rule 8: what there is and what is missing
+
+    @Test
+    fun `a text with nothing in it gives no draft`() {
+        assertThat(TextEvent.read("", null, Today, Rome, NumericDateOrder.DAY_MONTH).drafts).isEmpty()
+        assertThat(TextEvent.read(" \n\t ", null, Today, Rome, NumericDateOrder.DAY_MONTH).drafts).isEmpty()
+    }
+
+    @Test
+    fun `a date and a time`() {
+        val text = "Visita il 12/12 alle 10:30"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("12/12=2026-12-12")
+        assertThat(draft.start?.said(text)).isEqualTo("10:30=10:30")
+        assertThat(draft.end).isNull()
+        assertThat(draft.length).isNull()
+        assertThat(draft.allDay).isFalse()
+        assertThat(draft.notes).isEmpty()
+        assertThat(draft.title).isNull()
+        assertThat(draft.place).isNull()
+    }
+
+    @Test
+    fun `a date and no time is a whole day`() {
+        val draft = read("Visita il 12/12")
+        assertThat(draft.date?.value).isEqualTo(LocalDate.of(2026, 12, 12))
+        assertThat(draft.start).isNull()
+        assertThat(draft.allDay).isTrue()
+        assertThat(draft.notes).containsExactly(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `a time and no date is asked its day`() {
+        val draft = read("ci vediamo alle 10")
+        assertThat(draft.date).isNull()
+        assertThat(draft.start?.value).isEqualTo(LocalTime.of(10, 0))
+        assertThat(draft.allDay).isFalse()
+        assertThat(draft.notes).containsExactly(DraftNote.TimeWithoutDate)
+    }
+
+    @Test
+    fun `neither a date nor a time is said, never guessed`() {
+        val draft = read("ciao, come stai? ci sentiamo presto")
+        assertThat(draft.date).isNull()
+        assertThat(draft.start).isNull()
+        assertThat(draft.dateAlternatives).isEmpty()
+        assertThat(draft.notes).containsExactly(DraftNote.NoDate)
+    }
+
+    @Test
+    fun `a range gives the end and a length its length`() {
+        val range = "domani dalle 15 alle 16"
+        assertThat(read(range).start?.said(range)).isEqualTo("15=15:00")
+        assertThat(read(range).end?.said(range)).isEqualTo("16=16:00")
+        assertThat(read(range).length).isNull()
+
+        val length = "Riunione domani alle 15, durata 45 minuti"
+        assertThat(read(length).end).isNull()
+        assertThat(read(length).length?.said(length)).isEqualTo("45 minuti=PT45M")
+        assertThat(read(length).length?.value).isEqualTo(Duration.ofMinutes(45))
+    }
+
+    // Rule 4: which date
+
+    @Test
+    fun `of several dates the earliest from today on, the others alternatives`() {
+        val text = "il 14/12 oppure il 13/12"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("13/12=2026-12-13")
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("14/12=2026-12-14")
+    }
+
+    @Test
+    fun `a date with its time beats one alone`() {
+        val text = "Il 13/12 chiudiamo. La visita è il 14/12 alle 9"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("14/12=2026-12-14")
+        assertThat(draft.start?.value).isEqualTo(LocalTime.of(9, 0))
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("13/12=2026-12-13")
+    }
+
+    @Test
+    fun `a date after its label beats every other`() {
+        val text = "Prenotata il 13/12 alle 10.\n📅 15/12/2026"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("15/12/2026=2026-12-15")
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("13/12=2026-12-13")
+        // The time written beside the other date is that date's
+        assertThat(draft.start).isNull()
+    }
+
+    @Test
+    fun `a deadline's date gives way to any other`() {
+        val text = "Disdire entro il 13/12 alle 12. Appuntamento il 15/12."
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("15/12=2026-12-15")
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("13/12=2026-12-13")
+        assertThat(draft.start).isNull()
+        assertThat(draft.notes).containsExactly(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `a deadline's date alone is still the text's date`() {
+        val text = "Per disdire l'appuntamento del 12/12 alle 10:30 chiami lo 02 1234567"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("12/12=2026-12-12")
+        assertThat(draft.start?.said(text)).isEqualTo("10:30=10:30")
+    }
+
+    @Test
+    fun `a deadline's hour is not the event's`() {
+        val draft = read("Appuntamento il 12/12. Disdire entro le ore 12 del giorno prima.")
+        assertThat(draft.date?.value).isEqualTo(LocalDate.of(2026, 12, 12))
+        assertThat(draft.start).isNull()
+        assertThat(draft.notes).containsExactly(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `a past date comes after the ones to come`() {
+        val text = "Nato il 12/03/1985, visita il 12/12"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("12/12=2026-12-12")
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("12/03/1985=1985-03-12")
+        assertThat(draft.notes).containsExactly(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `up to three other dates are alternatives, each once`() {
+        val text = "15/12, 16/12, 17/12, il 16/12, 18/12, 19/12"
+        val draft = read(text)
+        assertThat(draft.date?.value).isEqualTo(LocalDate.of(2026, 12, 15))
+        assertThat(draft.dateAlternatives.map { it.value.dayOfMonth }).containsExactly(16, 17, 18).inOrder()
+    }
+
+    @Test
+    fun `the time written apart from the date is still the event's`() {
+        val text = "Giovedì 10 dicembre c'è la recita. Si comincia alle 18"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("Giovedì 10 dicembre=2026-12-10")
+        assertThat(draft.start?.said(text)).isEqualTo("18=18:00")
+    }
+
+    @Test
+    fun `a time after its label beats the others`() {
+        val text = "Accettazione dalle 9:00. Visita il 12/12\n⏰ 10:30"
+        assertThat(read(text).start?.said(text)).isEqualTo("10:30=10:30")
+    }
+
+    // Rules 2 and 3: the other readings
+
+    @Test
+    fun `the other reading of two figures is the first alternative, at the same place`() {
+        val text = "il 3/4 o il 13/4"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("3/4=2027-04-03")
+        assertThat(draft.dateAlternatives.map { it.said(text) })
+            .containsExactly("3/4=2027-03-04", "13/4=2027-04-13").inOrder()
+
+        val american = read("on 3/4", order = NumericDateOrder.MONTH_DAY)
+        assertThat(american.date?.value).isEqualTo(LocalDate.of(2027, 3, 4))
+        assertThat(american.dateAlternatives.map { it.value }).containsExactly(LocalDate.of(2027, 4, 3))
+    }
+
+    @Test
+    fun `today is an alternative to its own weekday`() {
+        val draft = read("ci vediamo giovedì")
+        assertThat(draft.date?.value).isEqualTo(LocalDate.of(2026, 12, 10))
+        assertThat(draft.dateAlternatives.map { it.value }).containsExactly(Today)
+    }
+
+    @Test
+    fun `a weekday that disagrees with its date is told`() {
+        val text = "giovedì 12 dicembre alle 10"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("giovedì 12 dicembre=2026-12-12")
+        assertThat(draft.dateAlternatives.map { it.said(text) }).containsExactly("giovedì 12 dicembre=2026-12-10")
+        assertThat(draft.notes).containsExactly(DraftNote.WeekdayMismatch(DayOfWeek.THURSDAY))
+        assertThat(read("sabato 12 dicembre alle 10").notes).isEmpty()
+    }
+
+    // Rule 1: the past
+
+    @Test
+    fun `a date before today is said past`() {
+        assertThat(read("il 2/12 alle 10").date?.value).isEqualTo(LocalDate.of(2026, 12, 2))
+        assertThat(read("il 2/12 alle 10").notes).containsExactly(DraftNote.Past)
+        assertThat(read("il 12/12/2025").notes).containsExactly(DraftNote.Past, DraftNote.NoTime)
+        assertThat(read("oggi alle 10").notes).isEmpty()
+    }
+
+    // Rule 7: vague words
+
+    @Test
+    fun `a part of the day is shown as found, never turned into an hour`() {
+        val text = "ci vediamo domani pomeriggio"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("domani=2026-12-04")
+        assertThat(draft.start).isNull()
+        assertThat(vagueTimes(text)).containsExactly("pomeriggio")
+        assertThat(draft.notes).contains(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `stasera is today with no hour, unless one comes with it`() {
+        val alone = read("ci vediamo stasera")
+        assertThat(alone.date?.value).isEqualTo(Today)
+        assertThat(alone.start).isNull()
+        assertThat(vagueTimes("ci vediamo stasera")).containsExactly("stasera")
+
+        val timed = read("ci vediamo stasera alle 8")
+        assertThat(timed.date?.value).isEqualTo(Today)
+        assertThat(timed.start?.value).isEqualTo(LocalTime.of(20, 0))
+        assertThat(timed.notes).isEmpty()
+
+        assertThat(vagueTimes("see you tonight")).containsExactly("tonight")
+        assertThat(read("tonight at 9").start?.value).isEqualTo(LocalTime.of(21, 0))
+    }
+
+    @Test
+    fun `the part of the day beside the date is the one told`() {
+        assertThat(vagueTimes("Buona sera! In mattinata la chiamo, ci vediamo sabato pomeriggio"))
+            .containsExactly("pomeriggio")
+        assertThat(vagueTimes("ci sentiamo nel pomeriggio")).containsExactly("pomeriggio")
+        assertThat(read("ci sentiamo nel pomeriggio").notes).contains(DraftNote.NoDate)
+    }
+
+    @Test
+    fun `a part of the day beside a time says nothing more`() {
+        assertThat(read("Buon pomeriggio, la aspettiamo il 12/12 alle 10:30").notes).isEmpty()
+        assertThat(read("nel pomeriggio del 12/12, alle 15").notes).isEmpty()
+    }
+
+    // Rule 9: the clocks
+
+    @Test
+    fun `a time the clocks skip that night is told`() {
+        // In Rome the clocks go from 02:00 to 03:00 on 28 March 2027, and back on 31 October
+        assertThat(read("il 28/03/2027 alle 2:30").notes).containsExactly(DraftNote.SkippedByClocks)
+        assertThat(read("il 28/03/2027 alle 03:00").notes).isEmpty()
+        assertThat(read("il 28/03/2027 alle 01:59").notes).isEmpty()
+        assertThat(read("il 31/10/2027 alle 2:30").notes).isEmpty()
+        assertThat(read("il 28/03/2027 alle 2:30", zone = Utc).notes).isEmpty()
+        // New York's night is another: 14 March 2027
+        assertThat(read("3/14/2027 at 2:30am", zone = NewYork, order = NumericDateOrder.MONTH_DAY).notes)
+            .containsExactly(DraftNote.SkippedByClocks)
+        assertThat(read("il 28/03/2027 dalle 1:30 alle 2:15").notes).containsExactly(DraftNote.SkippedByClocks)
+    }
+
+    // Rule 11: the text as received
+
+    @Test
+    fun `every span points into the text as received`() {
+        val cases = mapOf(
+            "l’11 dicembre alle 10:30" to ("11 dicembre" to "10:30"),
+            "il 12${NBSP}dicembre alle${NARROW_NBSP}10:30" to ("12${NBSP}dicembre" to "10:30"),
+            "*12/12* alle *10:30*" to ("12/12" to "10:30"),
+            "_sabato 12 dicembre_ ~alle 9~ alle 10:30" to ("sabato 12 dicembre" to "9"),
+            "```12/12 10:30```" to ("12/12" to "10:30"),
+            "GIOVEDÌ 10 DICEMBRE ORE 10.30" to ("GIOVEDÌ 10 DICEMBRE" to "10.30"),
+            // "ì" written as an "i" and a combining accent
+            "giovedi$GRAVE 10 dicembre alle 10:30" to ("giovedi$GRAVE 10 dicembre" to "10:30"),
+            "🗓️ 12/12/2026 ⏰ 10:30" to ("12/12/2026" to "10:30"),
+            "👩🏽‍⚕️ visita il 12/12 alle 10:30 1️⃣" to ("12/12" to "10:30"),
+            "${BYTE_ORDER_MARK}Domani, ore 10:30" to ("Domani" to "10:30"),
+        )
+        for ((text, expected) in cases) {
+            val draft = read(text)
+            assertThat(draft.date?.span?.of(text)).isEqualTo(expected.first)
+            assertThat(draft.start?.span?.of(text)).isEqualTo(expected.second)
+        }
+    }
+
+    @Test
+    fun `the text is read up to its cap, and said cut past it`() {
+        val filler = "parole ".repeat(TextEvent.MAX_LENGTH / 7 + 1)
+        val late = read("$filler il 12/12 alle 10:30")
+        assertThat(late.date).isNull()
+        assertThat(late.notes).containsExactly(DraftNote.NoDate, DraftNote.Cut)
+
+        val early = read("il 12/12 alle 10:30 $filler")
+        assertThat(early.date?.value).isEqualTo(LocalDate.of(2026, 12, 12))
+        assertThat(early.notes).containsExactly(DraftNote.Cut)
+
+        val exact = "il 12/12 ".padEnd(TextEvent.MAX_LENGTH, 'x')
+        assertThat(read(exact).notes).containsExactly(DraftNote.NoTime)
+    }
+
+    @Test
+    fun `the cap never cuts a character in two`() {
+        // The 4,000th character is the first half of an emoji
+        val text = "il 12/12 ".padEnd(TextEvent.MAX_LENGTH - 1, 'x') + "📅 13/12"
+        assertThat(read(text).date?.value).isEqualTo(LocalDate.of(2026, 12, 12))
+        assertThat(read(text).notes).contains(DraftNote.Cut)
+    }
+
+    @Test
+    fun `no text makes the reading fail, and every span is inside its text`() {
+        val pieces = listOf(
+            "12", "3", "30", "00", "2026", "/", "-", ".", ",", ":", "'", "°", "(", ")", "€",
+            "#", "*", "\n", "il", "l'", "dal", "al",
+            "alle", "ore", "h", "dalle", "tra", "le", "e", "mezza", "per", "un'", "ora", "minuti", "dicembre",
+            "gio", "lunedì",
+            "stasera", "domani", "pm", "am", "th", "at", "from", "to", "next", "Monday", "Tel", "Data", "n.",
+            "📅", "⏰", "📞", "🕐",
+            "http://x.it/1/2", "a@b.it", GRAVE, VARIATION_SELECTOR, HALF_AN_EMOJI,
+        )
+        val random = Random(11)
+        repeat(4_000) {
+            val text = buildString {
+                repeat(1 + random.nextInt(14)) {
+                    append(pieces[random.nextInt(pieces.size)])
+                    if (random.nextBoolean()) append(' ')
+                }
+            }
+            for (order in NumericDateOrder.entries) {
+                for (draft in TextEvent.read(text, null, Today, Rome, order).drafts) {
+                    val found = listOfNotNull(draft.date, draft.start, draft.end, draft.length) + draft.dateAlternatives
+                    val vague = draft.notes.filterIsInstance<DraftNote.VagueTime>()
+                    val spans = found.map { it.span } + vague.map { it.span }
+                    for (span in spans) {
+                        assertThat(span.end).isAtMost(text.length)
+                        assertThat(span.of(text)).isNotEmpty()
+                    }
+                }
+            }
+        }
+    }
+
+    // Rule 12: the time it takes
+
+    @Test
+    fun `four thousand characters of words and figures are read at once`() {
+        val pieces = listOf(
+            "12/12/2026 ", "alle 10:30 ", "800.123.123 ", "dalle 9 alle ", "giovedì ", "12.12.12.12.12 ", "tra le ",
+            "1-2-3-4-5-6 ",
+            "https://example.com/1/2/3 ", "((((((( ", "il 12 dicembre ", "per per per ", "📅 ",
+            "e e e e ", "3/4/5/6/7 ", "\n",
+        )
+        val text = buildString {
+            var i = 0
+            while (length < TextEvent.MAX_LENGTH) append(pieces[i++ % pieces.size])
+        }
+        val worst = listOf(
+            text,
+            "1/".repeat(2_000),
+            "alle ".repeat(800),
+            "12 ".repeat(1_333),
+            "a.".repeat(2_000),
+            "((".repeat(2_000),
+        )
+        // Once for the classes to load, then the best of a few: a guard against a reading that
+        // grows faster than its text, not a measure.
+        worst.forEach { read(it) }
+        for (case in worst) {
+            val best = (1..5).minOf {
+                val start = System.nanoTime()
+                read(case)
+                System.nanoTime() - start
+            }
+            assertThat(Duration.ofNanos(best).toMillis()).isLessThan(100)
+        }
+    }
+
+    /** The words of [text] its draft says are a part of the day and no hour. */
+    private fun vagueTimes(text: String): List<String> =
+        read(text).notes.filterIsInstance<DraftNote.VagueTime>().map { it.span.of(text) }
+
+    private companion object {
+        // Written by their code, so the source shows what a reader of it could not see.
+        val NBSP = Char(0x00A0).toString()
+        val NARROW_NBSP = Char(0x202F).toString()
+        val GRAVE = Char(0x0300).toString()
+        val BYTE_ORDER_MARK = Char(0xFEFF).toString()
+        val VARIATION_SELECTOR = Char(0xFE0F).toString()
+        val HALF_AN_EMOJI = Char(0xD83D).toString()
+    }
+}
