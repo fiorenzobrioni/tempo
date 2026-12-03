@@ -1,0 +1,636 @@
+package com.callbackdev.tempo.feature.fromtext
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.callbackdev.tempo.core.designsystem.components.SwitchRow
+import com.callbackdev.tempo.core.designsystem.format.uses24Hour
+import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
+import com.callbackdev.tempo.core.designsystem.theme.ScreenMargin
+import com.callbackdev.tempo.core.designsystem.theme.tabular
+import com.callbackdev.tempo.core.domain.text.DraftDay
+import com.callbackdev.tempo.core.domain.text.DraftEdit
+import com.callbackdev.tempo.core.domain.text.DraftPart
+import com.callbackdev.tempo.core.model.FilledEvent
+import java.time.LocalDate
+import java.time.LocalTime
+import com.callbackdev.tempo.core.designsystem.R as DesignR
+
+/** What the sheet's touches do: the view model's corrections, and the two ways out. */
+data class FromTextActions(
+    val title: (String) -> Unit = {},
+    val place: (String) -> Unit = {},
+    val date: (LocalDate) -> Unit = {},
+    val alternative: (Int) -> Unit = {},
+    val start: (LocalTime) -> Unit = {},
+    val end: (LocalTime) -> Unit = {},
+    val wholeDay: (Boolean) -> Unit = {},
+    val drop: (DraftPart) -> Unit = {},
+    val attach: (Boolean) -> Unit = {},
+    val show: (Int) -> Unit = {},
+    val open: (FilledEvent) -> Unit = {},
+    val close: () -> Unit = {},
+)
+
+internal object FromTextTags {
+    const val LIST = "from_text_list"
+    const val WHICH = "from_text_which"
+    const val PREVIOUS = "from_text_previous"
+    const val NEXT = "from_text_next"
+    const val TITLE = "from_text_title"
+    const val PLACE = "from_text_place"
+    const val DATE = "from_text_date"
+    const val START = "from_text_start"
+    const val END = "from_text_end"
+    const val ADD_TIME = "from_text_add_time"
+    const val ADD_PLACE = "from_text_add_place"
+    const val ALL_DAY = "from_text_all_day"
+    const val DAY = "from_text_day"
+    const val NOTES = "from_text_notes"
+    const val ASK = "from_text_ask"
+    const val TODAY = "from_text_today"
+    const val TOMORROW = "from_text_tomorrow"
+    const val CHOOSE_DATE = "from_text_choose_date"
+    const val ATTACH = "from_text_attach"
+    const val MESSAGE = "from_text_message"
+    const val CHANGE = "from_text_change"
+    const val NOT_THIS = "from_text_not_this"
+    const val NO_APP = "from_text_no_app"
+    const val OPEN = "from_text_open"
+    const val CANCEL = "from_text_cancel"
+    const val CLOSE = "from_text_close"
+    const val PICKER_OK = "from_text_picker_ok"
+
+    fun alternative(index: Int) = "from_text_alternative_$index"
+
+    fun part(part: DraftPart) = "from_text_part_${part.name}"
+}
+
+/**
+ * The sheet with its view model: live while it is on screen, read again each time the reader
+ * comes back to it, and gone with nothing left running (PLANNING.md §9).
+ *
+ * @param onOpen «Open in calendar»: the event as proposed and corrected, for the calendar app's
+ *   new-event page.
+ * @param onClose «Cancel», «Close», or the sheet swiped away.
+ */
+@Composable
+fun FromTextRoute(onOpen: (FilledEvent) -> Unit, onClose: () -> Unit, viewModel: FromTextViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.reread()
+        onPauseOrDispose { }
+    }
+    val actions = remember(viewModel, onOpen, onClose) {
+        FromTextActions(
+            title = viewModel::setTitle,
+            place = viewModel::setPlace,
+            date = viewModel::setDate,
+            alternative = viewModel::chooseAlternative,
+            start = viewModel::setStart,
+            end = viewModel::setEnd,
+            wholeDay = viewModel::setWholeDay,
+            drop = viewModel::drop,
+            attach = viewModel::setAttach,
+            show = viewModel::show,
+            open = onOpen,
+            close = onClose,
+        )
+    }
+    // Nothing until the text is read: the sheet comes up whole, at its height.
+    state?.let { FromTextSheet(it, actions) }
+}
+
+/**
+ * The proposal, in a sheet from the bottom over the app the text came from (ADR 0006, decision
+ * 1): never taller than its content, never wider than a page's column.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FromTextSheet(state: FromTextUiState, actions: FromTextActions) {
+    ModalBottomSheet(
+        onDismissRequest = actions.close,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        FromTextContent(state, actions)
+    }
+}
+
+/** Which picker is open over the sheet. */
+private enum class Picking {
+    DATE,
+    START,
+    END,
+}
+
+/**
+ * The sheet's content, top to bottom (PLANNING.md §11 step 11.4): what it is for; the title; the
+ * date and the times as chips; the place; what the day already holds, in a sentence; what the
+ * reader is told of the reading, a quiet line each; whether the message goes with the event; the
+ * message, with what was read underlined. It scrolls inside itself, and the two buttons stay at
+ * its foot.
+ *
+ * The title and the place are typed here and told to the view model as they change: what is on
+ * screen while the reader types is the field's own, never a state on its way back.
+ */
+@Composable
+internal fun FromTextContent(state: FromTextUiState, actions: FromTextActions, modifier: Modifier = Modifier) {
+    val words = rememberFromTextWords(state)
+    val focus = LocalFocusManager.current
+    val titleFocus = remember { FocusRequester() }
+    val placeFocus = remember { FocusRequester() }
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    var title by remember(state.text, state.which) {
+        mutableStateOf(TextFieldValue(state.draft.title?.value.orEmpty()))
+    }
+    var place by remember(state.text, state.which) {
+        mutableStateOf(TextFieldValue(state.draft.place?.value.orEmpty()))
+    }
+    var placeShown by remember(state.text, state.which) { mutableStateOf(state.draft.place != null) }
+    val done = KeyboardActions(onDone = { focus.clearFocus() })
+    val keys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)
+
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .testTag(FromTextTags.LIST),
+        ) {
+            val placeField = @Composable {
+                OutlinedTextField(
+                    value = place,
+                    onValueChange = {
+                        place = it
+                        actions.place(it.text)
+                    },
+                    label = { Text(stringResource(R.string.from_text_place)) },
+                    maxLines = 2,
+                    keyboardOptions = keys,
+                    keyboardActions = done,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenMargin)
+                        .padding(bottom = 8.dp)
+                        .focusRequester(placeFocus)
+                        .testTag(FromTextTags.PLACE),
+                )
+            }
+            Header(state, actions)
+            OutlinedTextField(
+                value = title,
+                onValueChange = {
+                    title = it
+                    actions.title(it.text)
+                },
+                label = { Text(stringResource(R.string.from_text_title)) },
+                textStyle = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                keyboardOptions = keys,
+                keyboardActions = done,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ScreenMargin)
+                    .focusRequester(titleFocus)
+                    .testTag(FromTextTags.TITLE),
+            )
+            when (state) {
+                is FromTextUiState.Proposal -> {
+                    DateAndTimes(
+                        state = state,
+                        words = words,
+                        actions = actions,
+                        placeShown = placeShown,
+                        pick = { picking = it },
+                        addPlace = { placeShown = true },
+                    )
+                    if (placeShown) placeField()
+                    Day(state, words)
+                    if (state.canOpen) {
+                        SwitchRow(
+                            label = stringResource(R.string.from_text_attach),
+                            checked = state.attach,
+                            onChange = actions.attach,
+                            note = stringResource(R.string.from_text_attach_note),
+                            modifier = Modifier.testTag(FromTextTags.ATTACH),
+                        )
+                    }
+                }
+
+                is FromTextUiState.NoDate -> {
+                    Ask(state, words, actions, pick = { picking = Picking.DATE })
+                    // A place read where no date was is still what the text says: shown, and kept.
+                    if (placeShown) placeField()
+                }
+            }
+            Text(
+                text = stringResource(R.string.from_text_message),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(horizontal = ScreenMargin)
+                    .padding(top = 8.dp, bottom = 4.dp)
+                    .semantics { heading() },
+            )
+            MessageText(
+                text = state.text,
+                marks = state.marks,
+                words = words,
+                onChange = { part ->
+                    when (part) {
+                        DraftPart.DATE -> picking = Picking.DATE
+
+                        DraftPart.START -> picking = Picking.START
+
+                        DraftPart.END, DraftPart.LENGTH -> picking = Picking.END
+
+                        DraftPart.TITLE -> titleFocus.requestFocus()
+
+                        // Underlined, so read in the text, so its field is drawn.
+                        DraftPart.PLACE -> if (placeShown) placeFocus.requestFocus()
+                    }
+                },
+                onDrop = { part ->
+                    // The fields are the sheet's own: emptied here, as the draft is there.
+                    if (part == DraftPart.TITLE) title = TextFieldValue("")
+                    if (part == DraftPart.PLACE) {
+                        place = TextFieldValue("")
+                        placeShown = false
+                    }
+                    actions.drop(part)
+                },
+                modifier = Modifier.padding(horizontal = ScreenMargin).padding(bottom = 12.dp),
+            )
+        }
+        Foot(state, actions)
+    }
+
+    val start = state.draft.start?.value
+    when (picking) {
+        Picking.DATE -> DateDialog(
+            shown = state.draft.date?.value ?: state.today,
+            onPick = actions.date,
+            onDismiss = { picking = null },
+        )
+
+        Picking.START -> TimeDialog(
+            title = stringResource(R.string.from_text_part_start),
+            shown = start ?: FIRST_TIME,
+            uses24Hour = uses24Hour(state.clockFormat),
+            onPick = actions.start,
+            onDismiss = { picking = null },
+        )
+
+        Picking.END -> TimeDialog(
+            title = stringResource(R.string.from_text_part_end),
+            shown = state.draft.shownEnd() ?: FIRST_TIME,
+            uses24Hour = uses24Hour(state.clockFormat),
+            onPick = actions.end,
+            onDismiss = { picking = null },
+        )
+
+        null -> Unit
+    }
+}
+
+/**
+ * What the sheet is for; and, of several appointments in one text, which one this is and the way
+ * to the others.
+ */
+@Composable
+private fun Header(state: FromTextUiState, actions: FromTextActions) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = ScreenMargin, end = 4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.from_text_label),
+            style = MaterialTheme.typography.titleSmall,
+            color = quiet,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (state.count > 1) {
+            IconButton(
+                onClick = { actions.show(state.which - 1) },
+                enabled = state.which > 0,
+                modifier = Modifier.testTag(FromTextTags.PREVIOUS),
+            ) { Icon(TempoIcons.ChevronLeft, stringResource(R.string.from_text_previous), tint = quiet) }
+            Text(
+                text = stringResource(R.string.from_text_which, state.which + 1, state.count),
+                style = MaterialTheme.typography.labelLarge.tabular(),
+                modifier = Modifier
+                    // Said again as the arrows step it.
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag(FromTextTags.WHICH),
+            )
+            IconButton(
+                onClick = { actions.show(state.which + 1) },
+                enabled = state.which < state.count - 1,
+                modifier = Modifier.testTag(FromTextTags.NEXT),
+            ) { Icon(TempoIcons.ChevronRight, stringResource(R.string.from_text_next), tint = quiet) }
+        }
+    }
+}
+
+/**
+ * When the event is: its date and its times as chips, each a touch away from its picker; the
+ * other dates the text could mean, offered under them; and the whole day, a switch.
+ */
+@Composable
+private fun DateAndTimes(
+    state: FromTextUiState.Proposal,
+    words: FromTextWords,
+    actions: FromTextActions,
+    placeShown: Boolean,
+    pick: (Picking) -> Unit,
+    addPlace: () -> Unit,
+) {
+    val draft = state.draft
+    val start = draft.start?.value
+    // A whole day by the reader's word has its time kept: taken back, it is there again.
+    val addTime = { if (start != null) actions.wholeDay(false) else pick(Picking.START) }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 4.dp),
+    ) {
+        Chip(
+            text = words.chip(state.date, state.today),
+            said = stringResource(R.string.from_text_date_is, words.full(state.date, state.today)),
+            icon = TempoIcons.Calendar,
+            tag = FromTextTags.DATE,
+            onClick = { pick(Picking.DATE) },
+        )
+        val end = draft.shownEnd()
+        if (!draft.allDay && start != null && end != null) {
+            Chip(
+                text = words.time(start),
+                said = stringResource(R.string.from_text_start_is, words.time(start)),
+                icon = TempoIcons.Clock,
+                tag = FromTextTags.START,
+                onClick = { pick(Picking.START) },
+            )
+            Chip(
+                text = words.until(end),
+                said = stringResource(R.string.from_text_end_is, words.time(end)),
+                icon = null,
+                tag = FromTextTags.END,
+                onClick = { pick(Picking.END) },
+            )
+        } else {
+            Chip(
+                text = stringResource(R.string.from_text_add_time),
+                said = null,
+                icon = TempoIcons.Plus,
+                tag = FromTextTags.ADD_TIME,
+                onClick = addTime,
+            )
+        }
+        if (!placeShown) {
+            Chip(
+                text = stringResource(R.string.from_text_add_place),
+                said = null,
+                icon = TempoIcons.Plus,
+                tag = FromTextTags.ADD_PLACE,
+                onClick = addPlace,
+            )
+        }
+        draft.alternatives.forEachIndexed { index, other ->
+            Chip(
+                text = stringResource(R.string.from_text_or, words.chip(other.value, state.today)),
+                said = stringResource(R.string.from_text_or, words.full(other.value, state.today)),
+                icon = null,
+                tag = FromTextTags.alternative(index),
+                onClick = { actions.alternative(index) },
+            )
+        }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = draft.allDay,
+                role = Role.Switch,
+                onValueChange = { on -> if (on) actions.wholeDay(true) else addTime() },
+            )
+            .heightIn(min = 48.dp)
+            .padding(horizontal = ScreenMargin)
+            .testTag(FromTextTags.ALL_DAY),
+    ) {
+        Text(
+            text = stringResource(R.string.from_text_all_day),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = draft.allDay, onCheckedChange = null)
+    }
+}
+
+/**
+ * A value as a chip: what it says to the eye, and to a screen reader what it is first ([said]:
+ * "Date: Saturday 12 December"); null where the words already say it ("Add a time").
+ */
+@Composable
+private fun Chip(text: String, said: String?, icon: ImageVector?, tag: String, onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(text, maxLines = 1) },
+        leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) } },
+        modifier = Modifier
+            .then(if (said != null) Modifier.semantics { contentDescription = said } else Modifier)
+            .testTag(tag),
+    )
+}
+
+/**
+ * The day as it already is, in one sentence (ADR 0006, decision 5), said again by a screen reader
+ * when a correction changes it; then what the reader is told about the reading, a quiet line each.
+ */
+@Composable
+private fun Day(state: FromTextUiState.Proposal, words: FromTextWords) {
+    val day: DraftDay? = state.day
+    val sentence = when {
+        state.dayUnknown -> stringResource(R.string.from_text_day_unknown)
+        day != null -> words.day(day, state.date)
+        else -> null
+    }
+    val notes = state.notes.mapNotNull { words.note(it, state) }
+    if (sentence == null && notes.isEmpty()) return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 4.dp, bottom = 8.dp),
+    ) {
+        if (sentence != null) {
+            val scheme = MaterialTheme.colorScheme
+            Text(
+                text = sentence,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (state.dayUnknown) scheme.onSurfaceVariant else scheme.onSurface,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag(FromTextTags.DAY),
+            )
+        }
+        if (notes.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag(FromTextTags.NOTES)) {
+                notes.forEach {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * No date: said, and asked, never guessed (ADR 0006, decision 4). With a time read, the day is
+ * today or tomorrow more often than not, and both are a touch; any other is the picker's.
+ */
+@Composable
+private fun Ask(state: FromTextUiState.NoDate, words: FromTextWords, actions: FromTextActions, pick: () -> Unit) {
+    val start = state.draft.start?.value
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 12.dp, bottom = 8.dp),
+    ) {
+        Text(
+            text = if (start != null) {
+                stringResource(R.string.from_text_time_no_date, words.time(start))
+            } else {
+                stringResource(R.string.from_text_no_date)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.testTag(FromTextTags.ASK),
+        )
+        if (state.cut) {
+            Text(
+                text = stringResource(R.string.from_text_note_cut),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (start != null) {
+                FilledTonalButton(
+                    onClick = { actions.date(state.today) },
+                    modifier = Modifier.testTag(FromTextTags.TODAY),
+                ) { Text(stringResource(R.string.from_text_today)) }
+                FilledTonalButton(
+                    onClick = { actions.date(state.today.plusDays(1)) },
+                    modifier = Modifier.testTag(FromTextTags.TOMORROW),
+                ) { Text(stringResource(R.string.from_text_tomorrow)) }
+            }
+            FilledTonalButton(onClick = pick, modifier = Modifier.testTag(FromTextTags.CHOOSE_DATE)) {
+                Text(stringResource(R.string.from_text_choose_date))
+            }
+        }
+    }
+}
+
+/**
+ * The sheet's foot, which does not scroll: «Cancel» and «Open in calendar», in the scheme's second
+ * colour as the new-event button is everywhere. Where no app takes a new event the button is not
+ * drawn and the sheet says why; with no date there is nothing to open yet.
+ */
+@Composable
+private fun Foot(state: FromTextUiState, actions: FromTextActions) {
+    val filled = (state as? FromTextUiState.Proposal)?.filled
+    Column(Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 4.dp, bottom = 8.dp)) {
+        if (!state.canOpen) {
+            Text(
+                text = stringResource(R.string.from_text_no_calendar_app),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp).testTag(FromTextTags.NO_APP),
+            )
+        }
+        // The two wrap onto two lines where the text is large: neither is ever cut.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (state.canOpen && filled != null) {
+                TextButton(onClick = actions.close, modifier = Modifier.testTag(FromTextTags.CANCEL)) {
+                    Text(stringResource(DesignR.string.action_cancel))
+                }
+                Button(
+                    onClick = { actions.open(filled) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                    modifier = Modifier.testTag(FromTextTags.OPEN),
+                ) { Text(stringResource(R.string.from_text_open)) }
+            } else {
+                TextButton(onClick = actions.close, modifier = Modifier.testTag(FromTextTags.CLOSE)) {
+                    Text(stringResource(R.string.from_text_close))
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+/**
+ * The end a chip shows and a picker opens on: the one said, or an hour after the start, which is
+ * what the calendar app is handed when the text says no end.
+ */
+private fun DraftEdit.shownEnd(): LocalTime? = endTime ?: start?.value?.plus(DraftDay.UNSAID_LENGTH)
+
+/** Where the time picker opens when the draft has no time yet: a place to start from, not a proposal. */
+private val FIRST_TIME: LocalTime = LocalTime.of(9, 0)

@@ -85,6 +85,7 @@ class SettingsRepositoryTest {
             onboardingCompleted = true,
             todayTipSeen = true,
             askedCalendarPermission = true,
+            attachMessage = false,
         )
         withRepository { repository -> repository.update { chosen } }
         withRepository { repository -> assertThat(repository.settings.first()).isEqualTo(chosen) }
@@ -157,6 +158,27 @@ class SettingsRepositoryTest {
         withRepository { repository -> assertThat(repository.settings.first().todayTipSeen).isTrue() }
         val raw = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file }).data.first()
         assertThat(raw[booleanPreferencesKey("today_tip_seen")]).isTrue()
+    }
+
+    /** On unless the reader turned it off on the sheet (owner, §15, 3 Dec 2026): stored only then. */
+    @Test
+    fun `the message is attached until the reader says not to, and only that is stored`() = runTest {
+        val key = booleanPreferencesKey("attach_message")
+        withRepository { repository ->
+            assertThat(repository.settings.first().attachMessage).isTrue()
+            repository.update { it.copy(attachMessage = false) }
+        }
+        withRepository { repository -> assertThat(repository.settings.first().attachMessage).isFalse() }
+        val job = Job()
+        val raw = PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + job),
+            produceFile = { file },
+        )
+        assertThat(raw.data.first()[key]).isFalse()
+        job.cancelAndJoin()
+        withRepository { repository -> repository.update { it.copy(attachMessage = true) } }
+        val after = PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file }).data.first()
+        assertThat(after.asMap()).isEmpty()
     }
 
     @Test

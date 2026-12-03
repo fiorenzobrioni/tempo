@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="from_text_label">Crea evento</string>
+
+    <string name="from_text_which">%1$d di %2$d</string>
+    <string name="from_text_previous">Appuntamento precedente</string>
+    <string name="from_text_next">Appuntamento successivo</string>
+
+    <string name="from_text_title">Titolo</string>
+    <string name="from_text_place">Luogo</string>
+    <string name="from_text_add_place">Aggiungi un luogo</string>
+    <string name="from_text_all_day">Tutto il giorno</string>
+    <string name="from_text_add_time">Aggiungi un orario</string>
+    <string name="from_text_date_is">Data: %1$s</string>
+    <string name="from_text_start_is">Inizio: %1$s</string>
+    <string name="from_text_end_is">Fine: %1$s</string>
+    <string name="from_text_or">Oppure: %1$s</string>
+
+    <string name="from_text_day_free">Quel giorno sei libero.</string>
+    <string name="from_text_day_fits">A quell’ora sei libero.</string>
+    <string name="from_text_day_fits_between">Sei libero dalle %1$s alle %2$s.</string>
+    <string name="from_text_day_fits_until">Sei libero fino alle %1$s.</string>
+    <string name="from_text_day_fits_from">Sei libero dalle %1$s.</string>
+    <string name="from_text_day_overlaps">Si sovrappone a %1$s, %2$s.</string>
+    <plurals name="from_text_day_overlaps_more">
+        <item quantity="one">Si sovrappone a %1$s, %2$s, e a un altro.</item>
+        <item quantity="many">Si sovrappone a %1$s, %2$s, e ad altri %3$d.</item>
+        <item quantity="other">Si sovrappone a %1$s, %2$s, e ad altri %3$d.</item>
+    </plurals>
+    <plurals name="from_text_day_holds">
+        <item quantity="one">Quel giorno hai un impegno, alle %2$s.</item>
+        <item quantity="many">Quel giorno hai %1$d impegni, il primo alle %2$s.</item>
+        <item quantity="other">Quel giorno hai %1$d impegni, il primo alle %2$s.</item>
+    </plurals>
+    <plurals name="from_text_day_holds_count">
+        <item quantity="one">Quel giorno hai un impegno.</item>
+        <item quantity="many">Quel giorno hai %1$d impegni.</item>
+        <item quantity="other">Quel giorno hai %1$d impegni.</item>
+    </plurals>
+    <string name="from_text_day_all_day">Tutto il giorno: %1$s.</string>
+    <plurals name="from_text_day_all_day_more">
+        <item quantity="one">Tutto il giorno: %1$s e un altro.</item>
+        <item quantity="many">Tutto il giorno: %1$s e altri %2$d.</item>
+        <item quantity="other">Tutto il giorno: %1$s e altri %2$d.</item>
+    </plurals>
+    <string name="from_text_day_unknown">Tempo non può leggere il tuo calendario, quindi non può mostrarti questo giorno.</string>
+
+    <string name="from_text_note_past">Questa data è già passata.</string>
+    <string name="from_text_note_weekday">La data è %1$s, non %2$s.</string>
+    <string name="from_text_note_no_time">Non ho trovato un orario: è tutto il giorno.</string>
+    <string name="from_text_note_vague">«%1$s» non è un orario: è tutto il giorno.</string>
+    <string name="from_text_note_skipped">Quella notte scatta l’ora legale: %1$s non esiste, diventa %2$s.</string>
+    <string name="from_text_note_cut">Il testo è lungo: ne ho letto solo l’inizio.</string>
+
+    <string name="from_text_message">Dal messaggio</string>
+    <string name="from_text_attach">Allega il messaggio</string>
+    <string name="from_text_attach_note">Finisce nelle note dell’evento, e ovunque si sincronizzi il tuo calendario.</string>
+
+    <string name="from_text_change">Cambia</string>
+    <string name="from_text_not_this">Non questo</string>
+    <string name="from_text_part">%1$s: %2$s</string>
+    <string name="from_text_part_date">Data</string>
+    <string name="from_text_part_start">Inizio</string>
+    <string name="from_text_part_end">Fine</string>
+    <string name="from_text_part_length">Durata</string>
+
+    <string name="from_text_no_date">Non ho trovato una data in questo testo.</string>
+    <string name="from_text_time_no_date">Ho trovato un orario, %1$s, ma non il giorno.</string>
+    <string name="from_text_today">Oggi</string>
+    <string name="from_text_tomorrow">Domani</string>
+    <string name="from_text_choose_date">Scegli una data</string>
+
+    <string name="from_text_open">Apri nel calendario</string>
+    <string name="from_text_no_calendar_app">Nessuna app calendario su questo telefono può creare l’evento.</string>
+    <string name="from_text_close">Chiudi</string>
+    <string name="from_text_ok">OK</string>
+</resources>

@@ -79,6 +79,20 @@ class ContrastTest {
         }
     }
 
+    /**
+     * The sheet that proposes an event read in a text (PLANNING.md §11 step 11.4) stands on a
+     * sheet's ground, and underlines in the handed text what it read there, in the scheme's
+     * second colour: the new event's, never now's accent.
+     */
+    @Test
+    fun `what was read in a text reads on the sheet's ground`() {
+        for (dress in dresses) {
+            val s = dress.scheme
+            expect(dress, "secondary on a sheet's ground", s.secondary, s.surfaceContainerLow)
+            expect(dress, "onSurfaceVariant on a sheet's ground", s.onSurfaceVariant, s.surfaceContainerLow)
+        }
+    }
+
     @Test
     fun `a calendar's mark reads on every ground a mark stands on`() {
         for (dress in dresses) {

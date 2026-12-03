@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What the sheet is for: its heading, and the name of the door that opens it (the text
+         selection menu's entry, the share sheet's). -->
+    <string name="from_text_label">Create event</string>
+
+    <!-- Several appointments in one text: %1$d which one is shown, %2$d how many. -->
+    <string name="from_text_which">%1$d of %2$d</string>
+    <string name="from_text_previous">Previous appointment</string>
+    <string name="from_text_next">Next appointment</string>
+
+    <string name="from_text_title">Title</string>
+    <string name="from_text_place">Place</string>
+    <string name="from_text_add_place">Add a place</string>
+    <string name="from_text_all_day">All day</string>
+    <string name="from_text_add_time">Add a time</string>
+    <!-- What a chip holds, said by a screen reader before its value. -->
+    <string name="from_text_date_is">Date: %1$s</string>
+    <string name="from_text_start_is">Start: %1$s</string>
+    <string name="from_text_end_is">End: %1$s</string>
+    <!-- Another date the text could mean: %1$s the date, short ("Fri 13 Dec"). -->
+    <string name="from_text_or">Or: %1$s</string>
+
+    <!-- The day's sentence: what the event's day already holds. -->
+    <string name="from_text_day_free">That day is free.</string>
+    <string name="from_text_day_fits">You’re free at that time.</string>
+    <string name="from_text_day_fits_between">You’re free from %1$s to %2$s.</string>
+    <string name="from_text_day_fits_until">You’re free until %1$s.</string>
+    <string name="from_text_day_fits_from">You’re free from %1$s.</string>
+    <!-- %1$s the event's title, %2$s its times ("10:00 – 11:30"). -->
+    <string name="from_text_day_overlaps">It overlaps %1$s, %2$s.</string>
+    <!-- %3$d how many more events it overlaps. -->
+    <plurals name="from_text_day_overlaps_more">
+        <item quantity="one">It overlaps %1$s, %2$s, and one more.</item>
+        <item quantity="other">It overlaps %1$s, %2$s, and %3$d more.</item>
+    </plurals>
+    <!-- A whole-day event on a day that has events with a time: %1$d how many, %2$s when the first starts. -->
+    <plurals name="from_text_day_holds">
+        <item quantity="one">That day has one event, at %2$s.</item>
+        <item quantity="other">That day has %1$d events, the first at %2$s.</item>
+    </plurals>
+    <plurals name="from_text_day_holds_count">
+        <item quantity="one">That day has one event.</item>
+        <item quantity="other">That day has %1$d events.</item>
+    </plurals>
+    <!-- Said after the day's sentence: %1$s the first all-day event's title. -->
+    <string name="from_text_day_all_day">All day: %1$s.</string>
+    <plurals name="from_text_day_all_day_more">
+        <item quantity="one">All day: %1$s and one more.</item>
+        <item quantity="other">All day: %1$s and %2$d more.</item>
+    </plurals>
+    <string name="from_text_day_unknown">Tempo can’t read your calendar, so it can’t show this day.</string>
+
+    <!-- What the reader is told about the event read: one quiet line each. -->
+    <string name="from_text_note_past">This date has passed.</string>
+    <!-- %1$s the date with its weekday ("Saturday 12 December"), %2$s the weekday the text says. -->
+    <string name="from_text_note_weekday">The date is %1$s, not a %2$s.</string>
+    <string name="from_text_note_no_time">I found no time: it’s the whole day.</string>
+    <!-- %1$s the text's own words ("pomeriggio", "evening"). -->
+    <string name="from_text_note_vague">“%1$s” is not an hour: it’s the whole day.</string>
+    <!-- %1$s the time written, %2$s the time the clocks show in its place. -->
+    <string name="from_text_note_skipped">The clocks go forward that night: there is no %1$s, it will be %2$s.</string>
+    <string name="from_text_note_cut">The text is long: I read only its start.</string>
+
+    <string name="from_text_message">From the message</string>
+    <string name="from_text_attach">Attach the message</string>
+    <string name="from_text_attach_note">It goes in the event’s notes, and wherever your calendar syncs.</string>
+
+    <!-- A touch on an underlined part of the message. -->
+    <string name="from_text_change">Change</string>
+    <string name="from_text_not_this">Not this</string>
+    <!-- An underlined part, to a screen reader: %1$s what it is, %2$s the text's words. -->
+    <string name="from_text_part">%1$s: %2$s</string>
+    <string name="from_text_part_date">Date</string>
+    <string name="from_text_part_start">Start</string>
+    <string name="from_text_part_end">End</string>
+    <string name="from_text_part_length">Length</string>
+
+    <string name="from_text_no_date">I couldn’t find a date in this text.</string>
+    <!-- %1$s the time read. -->
+    <string name="from_text_time_no_date">I found a time, %1$s, and no day.</string>
+    <string name="from_text_today">Today</string>
+    <string name="from_text_tomorrow">Tomorrow</string>
+    <string name="from_text_choose_date">Choose a date</string>
+
+    <string name="from_text_open">Open in calendar</string>
+    <string name="from_text_no_calendar_app">No calendar app on this phone can create the event.</string>
+    <string name="from_text_close">Close</string>
+    <string name="from_text_ok">OK</string>
+</resources>

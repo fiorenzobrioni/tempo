@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -124,7 +125,10 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** A switch: the row is the touch target, the switch only shows the state. */
+/**
+ * A switch: the row is the touch target and says the state, on or off, to a screen reader; the
+ * switch only shows it.
+ */
 @Composable
 fun SwitchRow(
     label: String,
@@ -139,7 +143,7 @@ fun SwitchRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = { onChange(!checked) }, role = Role.Switch)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = ScreenMargin, vertical = 14.dp),
     ) {
         if (icon != null) RowIcon(icon)

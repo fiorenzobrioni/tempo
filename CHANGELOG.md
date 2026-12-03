@@ -101,6 +101,9 @@ All notable changes to Tempo are documented here. The format follows
 - **«AM» and «PM» whole beside the clock face.** On the 12-hour clock, on a narrower phone, the
   day marker lost its last letter beside the clock face on Today.
 
+- **The settings' switches say whether they are on.** A screen reader read each switch in the
+  settings by its name and as a switch, and never said on or off.
+
 ## [1.1.0] - 2026-11-02
 
 **A second clock, your events' own time zones, two weeks ahead, and Today on a tablet**, with

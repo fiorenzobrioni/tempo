@@ -33,6 +33,10 @@ import kotlin.math.roundToInt
  * A bar drawn over a scrolling page ([COVER_TAG]) cuts the rows that pass under it as a list's
  * edge does: a row partly under it is measured when it is scrolled clear, and one wholly under it
  * is not on screen. The bar's own controls are measured as any other.
+ *
+ * A sheet over the page (a pane with a title: Material's bottom sheet) covers what is under it the
+ * same way. What is under it is its scrim, a control as large as the window that closes the sheet:
+ * a finger has for it what the sheet leaves, never what each of the sheet's controls leaves in turn.
  */
 fun SemanticsNodeInteractionsProvider.assertAccessible() {
     val problems = mutableListOf<String>()
@@ -43,7 +47,7 @@ fun SemanticsNodeInteractionsProvider.assertAccessible() {
         fun visit(node: SemanticsNode, dense: Boolean, inCover: Boolean, ancestors: List<Int>) {
             val tag = node.config.getOrNull(SemanticsProperties.TestTag)
             val inDense = dense || tag == DENSE_TARGETS_TAG
-            val onCover = inCover || tag == COVER_TAG
+            val onCover = inCover || node.isCover()
             // A cover's own controls are on top of it: nothing of them is under it.
             val over = if (onCover) emptyList() else covers
             controlOf(node, inDense, over, ancestors, order = controls.size)?.let { controls += it }
@@ -70,11 +74,15 @@ private class Control(
     fun apartFrom(other: Control) = id != other.id && id !in other.ancestors && other.id !in ancestors
 }
 
-/** Where the bars drawn over the page stand ([COVER_TAG]), in the window of [root]. */
+/** Drawn over what is not its own: a bar over the page ([COVER_TAG]), a sheet over its scrim. */
+private fun SemanticsNode.isCover(): Boolean =
+    config.getOrNull(SemanticsProperties.TestTag) == COVER_TAG || SemanticsProperties.PaneTitle in config
+
+/** Where the bars and the sheets drawn over the page stand, in the window of [root]. */
 private fun coversIn(root: SemanticsNode): List<Rect> {
     val covers = mutableListOf<Rect>()
     fun visit(node: SemanticsNode) {
-        if (node.config.getOrNull(SemanticsProperties.TestTag) == COVER_TAG && node.layoutInfo.isPlaced) {
+        if (node.isCover() && node.layoutInfo.isPlaced) {
             covers += node.boundsInRoot
         }
         node.children.forEach(::visit)

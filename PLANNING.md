@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.3 done, 11.4 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.4 done, 11.5 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -68,6 +68,7 @@ tempo/
 ├── feature/
 │   ├── today/              # the clock, the sentence, the agenda, the new-event button
 │   ├── month/              # the month at a glance, the chosen day under it (Phase 9)
+│   ├── fromtext/           # the sheet that proposes the event read in a text (Phase 11)
 │   ├── settings/           # settings, the calendars, about, credits
 │   ├── onboarding/         # welcome, the calendar permission, the widget
 │   └── guide/              # the guide, in Chiaro's shape (Phase 5)
@@ -291,6 +292,7 @@ Tempo has no database. The Calendar Provider is the only truth for events; Tempo
 | `onboarding_completed` | false | |
 | `today_tip_seen` | false | Today's first tip ("How to read the dial") dismissed or followed to the guide (step 8.6) |
 | `asked_calendar_permission` | false | Whether the permission was ever asked: what tells "askable" from "denied for good" (§15) |
+| `attach_message` | true | Whether the text an event was read in goes into the event's notes when it is handed to the calendar app; changed only by the switch on the sheet that proposes the event (step 11.4) |
 
 ### DataStore, file `widgets` (not backed up)
 
@@ -313,6 +315,7 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 - **`TodayMonth`** (step 10.4): the current month for Today on a large screen: the dates to read for one month (`MonthGrid.span`, every date its grid can hold whatever the week's first day), the one span that holds them and the agenda's (`AgendaWindow.covering`), and the month's marks from that read, built as the month's page builds them.
 - **`TextEvent`** (Phase 11, steps 11.1 and 11.2; §4.8): a text → the events it proposes, `TextEvent.read(text, subject, today, zone, order)` → `TextReading`. For each its date, its time, its end or its length, its title and its place, each with where it was read, the other dates it could mean, and as notes what could not be read: never a guessed date, and a title and a place that are the text's own words (or, for a title, «Appuntamento · X» and the email's subject). One draft, or one for each appointment named with a date and a time of its own, five at most. Italian and English together, whatever the phone's language. Under it, `internal` to the module: `TextTokens` (the text cut once, every token with its place), `TextDates` (every date and time of a text), `Days` and `Clocks` (the forms), `TextWords` (the vocabulary), `TextLabels` (the emoji and the words with a colon a template puts before a value), `TextRest` (what the dates left unread, said as it is written), `Places` and `Titles` (`TextPlaces.kt`, `TextTitles.kt`), `TextLexicon` (their words: appointments, trades, places of care, greetings and formulas).
 - **`DraftDay`** (step 11.3; package `text`): what a draft's date already holds, for the one sentence said before the event is handed over (ADR 0006, decision 5). `DraftDay.of(begin, end, allDay, day, now, zone)`, the date an `AgendaDay` of `AgendaBuilder.days` with the reader's choices, so hidden calendars and declined invitations count as on Today. A structure, never a string: `Free` (no event with a time on the date); `Overlaps(first, others)` (the events that take the draft's time, the first to start named and the rest counted); `Fits(previous, next)` (the draft's time is free: from the end of the last event before it to the start of the first after it, either null where nothing stands; on today an event already over is not where the free time starts); for a draft of the whole day, `Holds(count, first)` (the date's events with a time). Beside any of them, `allDay`: the date's all-day row as Today lists it. Null for a date before today: the draft's `Past` says it. What takes time is `FreeTime`'s rule (`EventInstance.takesTime`: not an event that leaves the reader free, not a declined invitation; a moment takes none), so a date whose events take no time is `Fits(null, null)` and not `Free`: it is not empty. A draft with no end is weighed as an hour (`UNSAID_LENGTH`, the hour the door adds), and one that runs past midnight against its own date alone.
+- **`DraftEdit`** (step 11.4; package `text`): the draft as the reader corrects it on the sheet, from `DraftEdit.of(draft)`. Every value is a `Chosen(value, span)`: the span where it was read in the text, null once the value is the reader's own, so what is underlined is always what the proposal still says (`marks()`: the date, the start, the end or the length, the place, the title, never two over the same characters, and no time under a whole day). The corrections return a new draft: `withTitle`, `withPlace`, `withDate` (an alternative is swapped with the date shown; a date of the reader's own keeps the read one offered, `OFFERED` at most), `choose(index)`, `withStart` (an end read as a clock time moves with it, the length kept), `withEnd`, `withWholeDay`, `without(part)` («Not this»: the date gives way to its next alternative or to none, the start takes the end and the length with it). `times(zone)` is the draft's two instants, for `DraftDay.of` and the door: a whole day as its date's midnights UTC (§4.2), an end before its start on the next day, a length added to the start, an end equal to its start or unsaid null (weighed as an hour, handed over as one). `notes(today, zone)` is what the reader is told of the draft as it stands, in the order said (`Past`, `WeekdayMismatch`, then `SkippedByClocks`, `VagueTime` or `NoTime`, `Cut`; with no date `NoDate` or `TimeWithoutDate`): a note goes when its reason goes. `skipped(zone)` gives the time no clock shows that night and the one shown in its place. `filled(description, zone)` is the `FilledEvent`, null without a date. Pure, never a string.
 - **`AgendaSections`**: the agenda's days as Today lays them out: today, tomorrow in full, the days after it compact, and every run of empty days folded into one row (§15, 9 Oct 2026).
 - **`AgendaFit`** (pure arithmetic, as Passo's `GlanceLayout`): given a card's granted size in dp, the header's choice and the text sizes measured in the system face, how many event rows fit, which form the card takes, and what the "N more" line says. Pinned by tests at the family's reference grants (one row ≈ 85 dp tall, two ≈ 189; widths 2 cells ≈ 159 dp, 3 ≈ 250, 4 ≈ 340).
 - **Calendar colours are data, not roles.** They are chosen in the calendar app with no thought for Tempo's grounds, so they mark an event (a dot, a bar at the start of its row, a quiet arc on Today's dial) and never colour its text or its ground. A mark keeps a 3:1 contrast with its ground by stepping its lightness when it must (`markColor`), and a mark drawn quieter fades only as far as that ratio allows (`markAlpha`): pure functions with their tests.
@@ -650,7 +653,11 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
     Robolectric tests: the extras present and absent; a description of 4,000 characters whole.
   - §4.7's table gains the row; §6 names `DraftDay`.
 
-- [ ] **11.4 The sheet** (`:feature:fromtext`, `:core:data`).
+- [x] **11.4 The sheet** (`:feature:fromtext`, `:core:data`).
+  Built on 3 Dec 2026: the module, `attachMessage`, `DraftEdit` (the draft as corrected and its
+  two instants, in `:core:domain`), the view model, the sheet and their tests; what changed from
+  this plan (the view model's `start`, a wrong weekday's words, where the switch stands, «Choose a
+  date», two shared pieces) and what 11.5 finds in §15, «Step 11.4 built».
   - **The module**: `feature/fromtext`, `tempo.android.feature`, namespace
     `com.callbackdev.tempo.feature.fromtext`, depending on `:core:calendar` (as `:feature:month`);
     in `settings.gradle.kts`, §2 and CLAUDE.md's module table. It holds the sheet and its view
@@ -1581,3 +1588,140 @@ permission, no dependency.
   door.
 - 11.5 writes `docs/device-checks/from-text.md`: its check 3 has the all-day case as above (the
   date, one day long, on both of the owner's calendar apps), with what to change if not.
+
+### Step 11.4 built (owner, 3 Dec 2026)
+
+Asked: "Implementa il punto 11.4". Built on `claude/from-text`, after 11.3. The sheet exists and
+its tests draw it; no door opens it yet (11.5), so nothing the reader sees changes.
+
+**What was built.**
+
+- `:core:domain`, `text/DraftEdit.kt`: the draft as the reader corrects it, the piece «Step 11.3
+  built» left to this step because it decides a time. `DraftEdit.of(draft)`; every value a
+  `Chosen(value, span)`, its span where it stands in the text, null once it is the reader's own;
+  the corrections (`withTitle`, `withPlace`, `withDate`, `choose`, `withStart`, `withEnd`,
+  `withWholeDay`, `without(part)`); `marks()`, what is still underlined; `times(zone)`, the two
+  instants; `notes(today, zone)`, what is still said; `skipped(zone)`; `filled(description,
+  zone)`, the `FilledEvent`. §6 has it.
+- `:core:model`, `:core:data`: `UserSettings.attachMessage`, key `attach_message`, stored only
+  when false. §5 has the row.
+- `:feature:fromtext`, new: `FromTextViewModel`; `FromTextUiState` (`Proposal`, `NoDate`) and the
+  pure `fromTextState(…)` that builds it; the sheet (`FromTextRoute`, `FromTextSheet`,
+  `FromTextContent`), its words (`FromTextWords`), the text with its underlined parts
+  (`MessageText`), the two pickers' dialogs; 50 strings in each language. In
+  `settings.gradle.kts`, §2 and CLAUDE.md's table. `:app` depends on it already, so
+  `:app:lintDebug` reads it (a string with no use, one with no translation); the activity is
+  11.5's.
+- `:core:designsystem`: `DateTimeText.date(…, withYear)`, for a date that is not this year's (a
+  chip says "Fri, 15 Jan 2027"). `ContrastTest` pins the underline's ink, `secondary` on a
+  sheet's ground (`surfaceContainerLow`): a new pairing, and it reads at 4.5:1 in every dress.
+
+**The sheet, as drawn**, top to bottom: «Create event», small, with "1 of 2" and its two arrows
+beside it when the text names more than one; the title, a field; the date, the start and "until
+11:30" as chips, with «Add a time» in place of the times for a whole day, «Add a place» where
+there is none, and "Or: Thu, 10 Dec" for each other date the text could mean; «All day», a
+switch; the place, a field; the day's sentence, a polite live region, and the notes under it,
+quiet; «Attach the message» with its line; «From the message» and the text; and at the foot,
+outside the scroll, «Cancel» and «Open in calendar» in the scheme's second colour. With no date:
+the sentence that says so, «Today» and «Tomorrow» when a time was read, «Choose a date», the
+place if one was read, and «Close».
+
+**What was measured.** `DraftEditTest`, 28: each correction and what it leaves underlined; the
+alternatives (chosen, swapped back, the reader's own date with the read one still offered, four
+at most); «Not this» on each part (the date to its next alternative or to none, the start taking
+the end and the length with it); the two instants (a whole day as UTC midnights, an end before
+its start on the next day, an end equal to its start as none, a length added, no end as null);
+the notes in their order and each one going when its reason goes; the time the clocks skip on 28
+Mar 2027, with the time shown in its place; the `FilledEvent` (blank fields as null, the
+description only when given). `FromTextViewModelTest`, 19, with the real source and the real
+observer over a provider of the test's own, the settings in their file and real time: the
+proposal and its one read; the day weighed; a hidden calendar not counted; a corrected time
+weighed with no new query; a corrected date read, and the other date's read never shown for it;
+the calendar changing under the sheet; the observer there while the sheet is, gone with the view
+model; no permission, then granted; the door looked for at each return; the switch remembered;
+no date, with no read at all until the reader says one; an empty text; two appointments, each
+with its corrections; the text given twice, and another read in its place; the numeric order;
+the saved state, its restore, and a text too long for it. `FromTextScreenTest`, 50, from states:
+every sentence of `DraftDay`, every note, the two no-date shapes, no permission, no calendar app,
+several appointments, each chip and its picker, each underlined part and its menu, the fields,
+the switches, what «Open in calendar» hands over with the message and without, Italian, the
+12-hour clock, the dark theme, the real `ModalBottomSheet`; `assertAccessible()` on each;
+`walkPage()` at twice the text size (two texts), on an open foldable and on a phone on its side.
+Its screenshots looked at, in both themes. `test`, `spotlessCheck`, `:app:lintDebug` and
+`:app:checkForbiddenPermissions` green; no permission, no dependency. One thing seen and not this
+step's: in the first full run `AppLaunchTest`'s "a tablet upright, granted" failed once, a frame
+applied from a worker thread (`CalledFromWrongThreadException`); it passed run again alone, from
+scratch, and in the full run after.
+
+**What changed from the plan, and why.**
+
+- **`start(text, subject, order)`**, without today and the zone: the view model reads both from
+  its clock at each read, so a sheet left open over midnight is not told yesterday's date by the
+  activity that made it.
+- **The state is built by a pure function**, `fromTextState(text, drafts, which, settings, read,
+  canOpen, now)`, which the view model and the sheet's tests both call: the tests draw the states
+  the view model makes, not states written by hand. `Proposal` carries what the sheet says and
+  nothing to compute (`date`, `day`, `dayUnknown`, `notes`, `skipped`, `attach`), and `filled`,
+  the event as it would be handed over now. `NoDate` carries the draft too: a time with no date
+  is asked with «Today» and «Tomorrow» a touch away.
+- **A corrected time is not read from the calendar again.** The plan read on every correction of
+  the date or the times; the read is of a date, so a new time weighs the same read (`DraftDay.of`
+  on it), with no query. A new date reads.
+- **«Choose a date»**, not «Choose date and time»: it opens the date picker, and the proposal
+  that follows offers «Add a time» as any whole day does. One button, one thing.
+- **A wrong weekday is said the other way round**: "The date is Saturday 12 December, not a
+  Thursday." / "La data è sabato 12 dicembre, non giovedì.", not "12 December is a Friday." The
+  plan's sentence names neither the weekday the text wrote nor that the two disagree, and its
+  Italian needs an article that changes with the number (l'8, l'11, il 1).
+- **The switch stands before the text**, not after it: under a long email it would be screens
+  down, and it decides what the button under it does. It is not drawn where no app can take the
+  event.
+- **The underlined parts are targets laid over the text**, where its layout puts each, one node
+  each with its label ("Date: 12/12/2026"), tagged as packed targets: words stand as near one
+  another as the text writes them. Every part is also a chip or a field above, with a finger's
+  room, so no correction needs the small target.
+- **A new start keeps the length** of a start and an end read as clock times: "from 10 to 11"
+  moved to 15 ends at 16.
+- **Corrections live in memory.** After the process is put away the text is read again from the
+  saved state, as the first time; a text over 50,000 characters is not kept there (the saved
+  state travels in a transaction with the task's), and the door that brought it gives it again.
+- **The view model's tests have no fake source**: `CalendarSource` is a class, and Today's and
+  the month's view models have no tests to follow. They run the real source and the real observer
+  over a provider registered under the calendar's authority, as `:core:calendar`'s own tests do.
+- **Two shared pieces changed, both found by the sheet's tests.** `SwitchRow` said "switch" and
+  never whether it was on (a `clickable` row around a `Switch` with no callback has no state):
+  it is `toggleable` now, so «Attach the message» and Settings' switches say on or off to a screen
+  reader (read in the semantics tree, not heard yet: 11.7's TalkBack check; `CHANGELOG.md`, Fixed).
+  And `assertAccessible()` cut a sheet's scrim, a control as large as the window, by each
+  of the sheet's controls in turn, and found 42dp of it under a tall sheet (the month's sheet is
+  short, and never showed it): a pane with a title covers what is under it as a bar over a page
+  does.
+
+**What it does not do.**
+
+- No hand-off and no way back: the route gives the `FilledEvent` to its caller, and `Done` is
+  11.5's.
+- A text longer than what is read (4,000 characters) is shown up to there, with the note.
+- No picture for the README: 11.6's.
+
+**For the phone, in 11.7**: the keyboard over the sheet with the title's field in it; Material's
+date picker at a large text size; TalkBack on the underlined parts and on the two switches; the
+sheet on a small phone.
+
+**What step 11.5 finds.**
+
+- `FromTextRoute(onOpen: (FilledEvent) -> Unit, onClose: () -> Unit)` in `:feature:fromtext`: the
+  activity sets it as its content, in the theme, and calls `viewModel.start(text, subject,
+  order)` once (`NumericDateOrder` from the phone's language, as 11.1 says). `start` again, on a
+  rotation, is ignored; after a restore the view model has read its saved text already, and
+  ignores it too. `read(…)` replaces the text (Phase 12's field).
+- `onOpen` is given `Proposal.filled`: 11.5 records `NewEvents.keys`, then starts
+  `CalendarIntents.insert(event)`. The route calls `viewModel.reread()` at every `ON_RESUME`
+  already: the way back starts there.
+- `Done` is a third `FromTextUiState`, with its branch in `FromTextContent`; `show(which)` is
+  «Propose it».
+- The label is `from_text_label` in the module's strings, in both languages.
+- Nothing runs before `start`; the flows stop five seconds after the sheet's collection ends,
+  and the observer goes with them (§9).
+- In the module's tests: `FromTextSample` (texts, days, states), `SheetFrame`, and a
+  `FakeCalendarProvider` that answers by window and counts what it was asked.

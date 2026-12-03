@@ -16,6 +16,9 @@ package com.callbackdev.tempo.core.model
  *   opened the guide from it: shown under the hero until then (step 8.6).
  * @property askedCalendarPermission whether Tempo ever asked for the calendar: what tells a
  *   refusal Android lets the app repeat from one it does not (`calendarPermission`).
+ * @property attachMessage whether the text an event was read in goes into the event's notes when
+ *   it is handed to the calendar app (owner, PLANNING.md §15, 3 Dec 2026): on, and changed only
+ *   by the switch on the sheet that proposes the event.
  */
 data class UserSettings(
     val theme: ThemeMode = ThemeMode.SYSTEM,
@@ -34,6 +37,7 @@ data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val todayTipSeen: Boolean = false,
     val askedCalendarPermission: Boolean = false,
+    val attachMessage: Boolean = true,
 ) {
     companion object {
         /** Today only, today and tomorrow, a week, two weeks (step 8.6). */
