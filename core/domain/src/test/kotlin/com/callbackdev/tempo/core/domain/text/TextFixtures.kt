@@ -1,6 +1,7 @@
 package com.callbackdev.tempo.core.domain.text
 
 import com.callbackdev.tempo.core.domain.agenda.Rome
+import com.callbackdev.tempo.core.model.DraftTitle
 import com.callbackdev.tempo.core.model.EventDraft
 import com.callbackdev.tempo.core.model.Found
 import com.callbackdev.tempo.core.model.NumericDateOrder
@@ -14,7 +15,7 @@ internal fun find(
     text: String,
     today: LocalDate = Today,
     order: NumericDateOrder = NumericDateOrder.DAY_MONTH,
-): TextFound = TextDates.find(text, today, order)
+): TextFound = TextDates.find(Tokens.of(text), today, order)
 
 /** The one draft of [text]. */
 internal fun read(
@@ -22,10 +23,27 @@ internal fun read(
     today: LocalDate = Today,
     zone: ZoneId = Rome,
     order: NumericDateOrder = NumericDateOrder.DAY_MONTH,
-): EventDraft = TextEvent.read(text, null, today, zone, order).drafts.single()
+    subject: String? = null,
+): EventDraft = TextEvent.read(text, subject, today, zone, order).drafts.single()
+
+/** Every draft of [text]. */
+internal fun drafts(text: String, today: LocalDate = Today): List<EventDraft> =
+    TextEvent.read(text, null, today, Rome, NumericDateOrder.DAY_MONTH).drafts
+
+/** The title of [text]'s one draft. */
+internal fun title(text: String, subject: String? = null): String? = read(text, subject = subject).title?.value
+
+/** The place of [text]'s one draft. */
+internal fun place(text: String): String? = read(text).place?.value
 
 /** What was read and what it is, "12 dicembre=2026-12-12": a span is checked by the words it covers. */
 internal fun Found<*>.said(text: String): String = "${span.of(text)}=$value"
+
+/**
+ * A title as [said] writes a value: the words it was read at, then what it is, "VISITA
+ * CARDIOLOGICA=Visita cardiologica"; nothing before the "=" for a title that is no one run of the text.
+ */
+internal fun DraftTitle.said(text: String): String = "${span?.of(text).orEmpty()}=$value"
 
 /** The dates of [text], each as [said]. */
 internal fun dates(

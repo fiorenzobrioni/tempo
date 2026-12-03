@@ -52,12 +52,19 @@ internal class LengthFound(override val from: Int, override val to: Int, val len
 internal class VagueFound(override val from: Int, override val to: Int, val span: TextSpan, val daypart: Daypart?) :
     Piece
 
+/**
+ * Figures that are neither a date nor a time and are nobody's to read into a field (rule 10): a
+ * phone number, the number of a booking or of a parcel.
+ */
+internal class CodeFound(override val from: Int, override val to: Int) : Piece
+
 /** Everything read in a text, each list in the text's order. */
 internal class TextFound(
     val dates: List<DateFound>,
     val times: List<TimeFound>,
     val lengths: List<LengthFound>,
     val vague: List<VagueFound>,
+    val codes: List<CodeFound>,
 )
 
 /**
@@ -66,7 +73,7 @@ internal class TextFound(
  * given, and no locale or clock is asked. Which of the dates is the event's is [TextEvent]'s.
  */
 internal object TextDates {
-    fun find(text: String, today: LocalDate, order: NumericDateOrder): TextFound = Scan(text, today, order).find()
+    fun find(tokens: Tokens, today: LocalDate, order: NumericDateOrder): TextFound = Scan(tokens, today, order).find()
 }
 
 /**
@@ -74,14 +81,14 @@ internal object TextDates {
  * longest first, and what is read is stepped over. Then the labels, the deadlines and the pairs of
  * a date with its time are settled over the whole.
  */
-private class Scan(text: String, private val today: LocalDate, order: NumericDateOrder) {
-    private val tokens = Tokens(TextLabels.mark(TextTokens.of(text)))
+private class Scan(private val tokens: Tokens, private val today: LocalDate, order: NumericDateOrder) {
     private val clocks = Clocks(tokens)
     private val days = Days(tokens, today, order)
     private val dates = ArrayList<DateFound>()
     private val times = ArrayList<TimeFound>()
     private val lengths = ArrayList<LengthFound>()
     private val vague = ArrayList<VagueFound>()
+    private val codes = ArrayList<CodeFound>()
     private var last: Piece? = null
 
     fun find(): TextFound {
@@ -96,16 +103,17 @@ private class Scan(text: String, private val today: LocalDate, order: NumericDat
         labels()
         deadlines()
         pairs()
-        return TextFound(dates, times, lengths, vague)
+        return TextFound(dates, times, lengths, vague, codes)
     }
 
     // Figures
 
     private fun number(i: Int): Int {
         val run = tokens.runAt(i)
-        if (isNamedNumber(i) || tokens.isAmount(run)) return run.to
-        if (run.numbers.size > 1) return figures(run) ?: phone(run) ?: run.to
-        phone(run)?.let { return it }
+        if (isNamedNumber(i)) return code(i, run.to)
+        if (tokens.isAmount(run)) return run.to
+        if (run.numbers.size > 1) return figures(run) ?: phone(run)?.let { code(i, it) } ?: run.to
+        phone(run)?.let { return code(i, it) }
         days.dayAndMonth(i)?.let { return foundDate(i, it) }
         // "Giorno: 12": a day by itself after its label, as after "il"
         if (tokens.at(i - 1)?.role == LabelRole.DATE) {
@@ -186,6 +194,12 @@ private class Scan(text: String, private val today: LocalDate, order: NumericDat
             end = group.to
         }
         return end.takeIf { digits >= PHONE_DIGITS }
+    }
+
+    /** Kept apart from what is read: it is not [last], so nothing that follows it changes its meaning. */
+    private fun code(from: Int, to: Int): Int {
+        codes += CodeFound(from, to)
+        return to
     }
 
     // Words
@@ -482,6 +496,7 @@ private class Scan(text: String, private val today: LocalDate, order: NumericDat
             is TimeFound -> times += piece
             is LengthFound -> lengths += piece
             is VagueFound -> vague += piece
+            is CodeFound -> codes += piece
         }
         last = piece
         return piece.to

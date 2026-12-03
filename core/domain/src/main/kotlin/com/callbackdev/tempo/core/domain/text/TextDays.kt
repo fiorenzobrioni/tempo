@@ -94,7 +94,9 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
         val day = day(j) ?: return null
         val to = afterOrdinal(j)
         // "Thu 3pm", "sabato 20 persone": an hour, a count
-        if (tokens.word(to)?.let { it in TextWords.units || it == "am" || it == "pm" } == true) return null
+        if (tokens.word(to)?.let { it in TextWords.units || it == "am" || it == "pm" } == true && !isHourWord(to)) {
+            return null
+        }
         var month = YearMonth.from(today)
         repeat(MONTHS_AHEAD) {
             if (month.isValidDay(day) && month.atDay(day) >= today) return DateAt(DateRead(month.atDay(day)), to)
@@ -102,6 +104,9 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
         }
         return null
     }
+
+    /** "giovedì 10 ore 9": with a figure after it, "ore" brings in the hour and counts no hours. */
+    private fun isHourWord(j: Int): Boolean = tokens.isWord(j, "ore", "h") && tokens.isNumber(j + 1)
 
     /** The month's name at [j] with [day], and the year after it when there is one. */
     private fun monthFrom(j: Int, day: Int): DateAt? {

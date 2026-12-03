@@ -1,0 +1,626 @@
+package com.callbackdev.tempo.core.domain.text
+
+import com.callbackdev.tempo.core.model.DraftTitle
+
+/** A title read where the text names an appointment, from one token until another. */
+internal class TitleFound(val from: Int, val to: Int, val title: DraftTitle)
+
+/**
+ * Reads the title a text gives its event (PLANNING.md §4.8, «The title»), the surest first:
+ *
+ * 1. [named]: a word of the lexicon with what is said of it ("Visita cardiologica", "Cena con
+ *    Marco", "Team meeting"), a person by their trade ("Dentista"), or who an appointment is with
+ *    ("appuntamento con il Dott. Verdi");
+ * 2. [sender]: a word that says there is an appointment and not which, with the place of care or
+ *    business that sent it ("Appuntamento · Centro Medico Aurora"): what the message does not say
+ *    is not made up;
+ * 3. [sentence]: the first sentence without its greeting, its date, its time and its place.
+ *
+ * An email's subject stands between the last two, and is the caller's to place.
+ */
+internal class Titles(private val rest: TextRest, private val places: List<PlaceFound>) {
+    private val tokens = rest.tokens
+
+    /** The tokens of a place, with the words that bring it in. */
+    private val inPlace = BooleanArray(tokens.size).also { marks ->
+        places.forEach { marks.fill(true, it.intro, it.to) }
+    }
+
+    /** The names of who sent the message, each from one token until another, in the text's order. */
+    private val senders: List<IntRange> = senders()
+    private val inSender = BooleanArray(tokens.size).also { marks ->
+        senders.forEach { marks.fill(true, it.first, it.last + 1) }
+    }
+
+    /** The first word that says there is an appointment and not which, by its language. */
+    private var weak: Tongue? = null
+
+    /** Every title the text names, in its order. */
+    val named: List<TitleFound> = named()
+
+    // 1. The lexicon
+
+    private fun named(): List<TitleFound> {
+        val found = ArrayList<TitleFound>()
+        var k = 0
+        while (k < tokens.size) {
+            val title = if (tokens[k].kind == TokenKind.WORD && !isOthers(k)) titleAt(k) else null
+            if (title == null) {
+                k++
+            } else {
+                found += title
+                k = maxOf(title.to, k + 1)
+            }
+        }
+        return found
+    }
+
+    /** Whether the token at [k] is read already, or part of a place or of a sender's name. */
+    private fun isOthers(k: Int): Boolean =
+        rest.isTaken(k) || inPlace.getOrElse(k) { false } || inSender.getOrElse(k) { false }
+
+    private fun titleAt(k: Int): TitleFound? {
+        val word = tokens[k].text
+        val tongue = TextLexicon.appointments[word]
+        val two = twoWords(k)
+        return when {
+            tongue != null -> if (isVerb(k + 1)) null else appointment(k, k + 1, tongue)
+
+            two != null -> if (isVerb(two)) null else appointment(k, two, Tongue.ENGLISH)
+
+            word in TextLexicon.trades -> if (isPerson(k)) found(k, k + 1) else null
+
+            word in TextLexicon.weak -> {
+                val language = TextLexicon.weak.getValue(word)
+                val title = if (word in TextLexicon.meetings) whom(k) ?: described(k, language) else null
+                if (title == null && weak == null) weak = language
+                title
+            }
+
+            else -> null
+        }
+    }
+
+    /** The token after "check-up", "check up" or "pick-up" at [k], written in two words. */
+    private fun twoWords(k: Int): Int? {
+        val first = tokens[k].text
+        val second = TextLexicon.twoWords[first] ?: return null
+        val dash = tokens.isSymbol(k + 1, "-") && !tokens[k + 1].spaced
+        if (!dash && first !in TextLexicon.spacedTwoWords) return null
+        val at = if (dash) k + 2 else k + 1
+        if (!tokens.isWord(at, second) || isOthers(at)) return null
+        return if (dash && tokens[at].spaced) null else at + 1
+    }
+
+    /**
+     * Whether the appointment's word that ends before [end] is a verb there: an article and a thing
+     * follow it, "visita il sito", "consegna il pacco". With a date after the article it is the
+     * appointment ("visita il 12/12", "visita il giorno 12"), and what the verb says is the
+     * sentence's to say.
+     */
+    private fun isVerb(end: Int): Boolean {
+        if (tokens.word(end) !in TextLexicon.beforeObject) return false
+        var k = end + 1
+        if (tokens.isSymbol(k, "'") && !tokens[k].spaced) k++
+        val thing = tokens.at(k) ?: return false
+        if (thing.kind != TokenKind.WORD || rest.isRead(k)) return false
+        return thing.text !in TextLexicon.glue && thing.text !in TextWords.coming
+    }
+
+    /**
+     * An appointment's word from [head] until [end], with what is said of it. In Italian that comes
+     * after ("visita cardiologica", "esame del sangue", "cena con Marco"), an ordinal before ("prima
+     * visita"); in English before ("dental check-up", "team meeting"), and "with" or "of" after.
+     */
+    private fun appointment(head: Int, end: Int, tongue: Tongue): TitleFound {
+        val from = when (tongue) {
+            Tongue.ITALIAN -> if (isBefore(head - 1, head) &&
+                tokens[head - 1].text in TextLexicon.ordinals
+            ) {
+                head - 1
+            } else {
+                head
+            }
+
+            Tongue.ENGLISH -> described(head)
+        }
+        return found(from, said(end, plain = tongue == Tongue.ITALIAN))
+    }
+
+    /** "dental appointment": the weak word with what says which, a title as any other. */
+    private fun described(k: Int, tongue: Tongue): TitleFound? {
+        if (tongue != Tongue.ENGLISH) return null
+        val from = described(k)
+        return if (from < k) found(from, k + 1) else null
+    }
+
+    /**
+     * Where the words said before the English word at [head] start: one or two, after "your", "the"
+     * or the like, at a sentence's start or after a date. [head] itself when what stands before it
+     * is the sentence going on ("we have lunch", "let's grab dinner").
+     */
+    private fun described(head: Int): Int {
+        var from = head
+        while (head - from < BEFORE_WORDS && isBefore(from - 1, from)) {
+            val word = tokens[from - 1].text
+            if (word in TextLexicon.determiners || word in TextLexicon.articles) return from
+            if (word in TextLexicon.beforeTitle || word in TextLexicon.glue ||
+                word in TextLexicon.afterTitle
+            ) {
+                return head
+            }
+            from--
+        }
+        // "parent-teacher meeting": the two halves of one word
+        if (from < head && isHyphenated(from)) from -= 2
+        val before = tokens.at(from - 1) ?: return from
+        val opens = when (before.kind) {
+            TokenKind.BREAK, TokenKind.LABEL -> true
+            TokenKind.SYMBOL -> before.isSymbol(",:;.!?(\"") || (before.isSymbol("-") && before.spaced)
+            TokenKind.WORD -> before.text in TextLexicon.determiners || before.text in TextLexicon.articles
+            else -> false
+        }
+        return if (opens) from else head
+    }
+
+    /** Whether the word at [k] is the second half of one written with a dash: "parent-teacher". */
+    private fun isHyphenated(k: Int): Boolean {
+        val dash = tokens.at(k - 1) ?: return false
+        val first = tokens.at(k - 2) ?: return false
+        return dash.isSymbol("-") && !dash.spaced && !tokens[k].spaced && first.kind == TokenKind.WORD &&
+            !isOthers(k - 2) && first.text !in TextLexicon.beforeTitle
+    }
+
+    /** Whether the token at [k] is a word of the same run as the one at [next]: its own, with a space between. */
+    private fun isBefore(k: Int, next: Int): Boolean {
+        val token = tokens.at(k) ?: return false
+        return token.kind == TokenKind.WORD && !isOthers(k) && tokens[next].spaced && !rest.gap(next)
+    }
+
+    /**
+     * The token after what is said of an appointment from [start]: up to [SAID_WORDS] words. A
+     * linker with the word it brings in ("del sangue", "con i docenti", "with Sarah") in either
+     * language; [plain] words too in Italian, an adjective or a noun ("cardiologica", "caldaia").
+     * It ends where the sentence goes on: at a date, at a verb, at the words that bring in a place.
+     */
+    private fun said(start: Int, plain: Boolean): Int {
+        var to = start
+        var words = 0
+        var plainWords = 0
+        while (words < SAID_WORDS) {
+            if (!isSaid(to)) break
+            if (tokens[to].text in TextLexicon.linkers) {
+                val next = linked(to + 1) ?: break
+                if (words + 2 > SAID_WORDS) break
+                words += 2
+                to = next
+            } else {
+                if (!plain || plainWords == PLAIN_WORDS || ends(to)) break
+                plainWords++
+                words++
+                to++
+            }
+        }
+        return to
+    }
+
+    /** Whether the token at [k] can be said of the appointment before it: a word of the same run. */
+    private fun isSaid(k: Int): Boolean {
+        val token = tokens.at(k) ?: return false
+        return token.kind == TokenKind.WORD && token.spaced && !isOthers(k) && !rest.gap(k)
+    }
+
+    private fun ends(k: Int): Boolean = tokens[k].text.let {
+        it in TextLexicon.afterTitle || it in TextLexicon.glue || it in TextWords.numberNames
+    }
+
+    /** The token after the word a linker brings in from [start], past its article: "della sua Panda", "dell'auto". */
+    private fun linked(start: Int): Int? {
+        var k = start
+        if (tokens.isSymbol(k, "'") && !tokens[k].spaced) k++
+        var articles = 0
+        while (articles < ARTICLES && tokens.word(k) in TextLexicon.articles && !isOthers(k)) {
+            k++
+            if (tokens.isSymbol(k, "'") && !tokens[k].spaced) k++
+            articles++
+        }
+        val word = tokens.at(k) ?: return null
+        if (word.kind != TokenKind.WORD || isOthers(k) || rest.gap(k) || ends(k)) return null
+        k++
+        // "con il Dott. Neri", "con la Dott.ssa Neri": a title's full stop, and what is written against it
+        val titled = word.text in TextLexicon.honorifics && tokens.isSymbol(k, ".") && !tokens[k].spaced
+        if (titled) {
+            k++
+            if (tokens.at(k)?.let { it.kind == TokenKind.WORD && !it.spaced && !it.capital } == true) k++
+        }
+        // "con Marco Rossi", "with Acme Ltd": a name goes on in capitals
+        var names = 0
+        while ((word.capital || titled) && names < NAME_WORDS && isSaid(k) && tokens[k].capital && !ends(k)) {
+            k++
+            names++
+        }
+        return k
+    }
+
+    /** Whether the trade's word at [k] is the person: after "dal", "the", a date, or nothing ("dentista domani"). */
+    private fun isPerson(k: Int): Boolean {
+        val before = tokens.at(k - 1) ?: return true
+        if (before.kind != TokenKind.WORD || rest.isRead(k - 1)) return true
+        return before.text in TextLexicon.beforeTrade || before.text in TextLexicon.glue
+    }
+
+    /**
+     * Who the appointment at [k] is with: "appuntamento con il Dott. Verdi", "appointment with Dr.
+     * Lee", "appuntamento dal dentista". The date and the time may be said between ("appuntamento
+     * di giovedì 10 dicembre alle ore 15.30 con il Dott. Verdi").
+     */
+    private fun whom(k: Int): TitleFound? {
+        var j = k + 1
+        var steps = 0
+        while (steps++ < WHOM_REACH && tokens.word(j) !in TextLexicon.withWhom) {
+            val token = tokens.at(j) ?: return null
+            val between = rest.isRead(j) || token.isSymbol(",'") ||
+                (token.kind == TokenKind.WORD && token.text in TextLexicon.glue)
+            if (!between) return null
+            j++
+        }
+        if (tokens.word(j) !in TextLexicon.withWhom) return null
+        j++
+        if (tokens.isSymbol(j, "'") && !tokens[j].spaced) j++
+        if (tokens.word(j) in TextLexicon.articles && !isOthers(j)) {
+            j++
+            if (tokens.isSymbol(j, "'") && !tokens[j].spaced) j++
+        }
+        val to = person(j) ?: return null
+        return TitleFound(k, to, DraftTitle(TextRest.capitalized(rest.said(j, to)), rest.span(j, to)))
+    }
+
+    /** The token after the person named at [j]: a trade, a name in capitals with its title, or one plain word. */
+    private fun person(j: Int): Int? {
+        val first = tokens.at(j) ?: return null
+        if (first.kind != TokenKind.WORD || isOthers(j) || first.text in TextLexicon.pronouns) return null
+        if (first.text in TextLexicon.trades) return j + 1
+        if (!first.capital && first.text !in TextLexicon.honorifics) {
+            return if (ends(j) || first.text in TextLexicon.glue) null else j + 1
+        }
+        var k = j
+        var words = 0
+        while (words < PERSON_WORDS) {
+            val token = tokens.at(k) ?: break
+            val titled = token.text in TextLexicon.honorifics
+            if (token.kind != TokenKind.WORD || isOthers(k) || !(token.capital || titled)) break
+            if (words > 0 && (!token.spaced || rest.gap(k))) break
+            k++
+            words++
+            // "Dott. Verdi", "Dott.ssa Rossi"
+            if (titled && tokens.isSymbol(k, ".") && !tokens[k].spaced) {
+                k++
+                if (tokens.at(k)?.let { it.kind == TokenKind.WORD && !it.spaced && !it.capital } == true) k++
+            }
+        }
+        return k.takeIf { words > 0 }
+    }
+
+    private fun found(from: Int, to: Int): TitleFound =
+        TitleFound(from, to, DraftTitle(TextRest.cut(rest.sentence(from until to), MAX_LENGTH), rest.span(from, to)))
+
+    /**
+     * The title of the appointment nearest to the date at [date] in its own sentence, the one before
+     * it first ("la visita del 12/12", then "il 12/12 la visita"); with no date, or none in its
+     * sentence, the text's first.
+     */
+    fun near(date: Piece?): TitleFound? {
+        if (date != null) {
+            named.lastOrNull { it.to <= date.from && rest.sameSentence(it.to, date.from) }?.let { return it }
+            named.firstOrNull { it.from >= date.to && rest.sameSentence(date.to, it.from) }?.let { return it }
+        }
+        return named.firstOrNull()
+    }
+
+    // 2. A weak word and who sent it
+
+    /**
+     * «Appuntamento · X», «Appointment · X» when the word read was English: X the place said after
+     * "presso", "at" or a place label when it is a name, or else the name of a place of care or
+     * business written in the text. Null with no weak word, or no such name.
+     */
+    fun sender(): DraftTitle? {
+        val tongue = weak ?: return null
+        val name = places.firstNotNullOfOrNull(::nameOf) ?: senders.firstOrNull() ?: return null
+        val to = name.last + 1
+        val said = "${TextLexicon.appointment(tongue)} · ${TextRest.capitalized(rest.said(name.first, to))}"
+        return DraftTitle(TextRest.cut(said, MAX_LENGTH), rest.span(name.first, to))
+    }
+
+    /** The name a place starts with, up to its first comma: "Poliambulatorio San Luca" of "…, Via Roma 3". */
+    private fun nameOf(place: PlaceFound): IntRange? {
+        if (place.form == PlaceForm.STREET || place.form == PlaceForm.ROOM) return null
+        val first = tokens[place.from]
+        if (first.kind != TokenKind.WORD || !first.capital || first.text in TextWords.streets) return null
+        var to = place.from
+        var words = 0
+        while (to < place.to && !tokens.isSymbol(to, ",(-") && words < SENDER_WORDS) {
+            if (tokens[to].kind == TokenKind.WORD) words++
+            to++
+        }
+        return place.from until to
+    }
+
+    /**
+     * The names of places of care or business: a run of words in capitals that holds one of their
+     * words, "Centro Medico Aurora", "Studio dentistico Bianchi", "Elm Road Surgery". Two words at
+     * least: "Studio" alone names no one.
+     */
+    private fun senders(): List<IntRange> {
+        val names = ArrayList<IntRange>()
+        var k = 0
+        while (k < tokens.size) {
+            val name = if (isCare(k)) senderAt(k) else null
+            if (name == null) {
+                k++
+            } else {
+                names += name
+                k = name.last + 1
+            }
+        }
+        return names
+    }
+
+    private fun isCare(k: Int): Boolean {
+        val token = tokens[k]
+        if (token.kind != TokenKind.WORD || !token.capital || rest.isTaken(k)) return false
+        // "Casa di Cura"
+        return token.text in TextLexicon.care ||
+            (token.text == "casa" && tokens.isWord(k + 1, "di") && tokens.isWord(k + 2, "cura"))
+    }
+
+    private fun senderAt(k: Int): IntRange? {
+        var from = k
+        // in English the name comes first: "Elm Road Surgery", "St Mary's Hospital"
+        repeat(SENDER_BEFORE) {
+            var before = from - 1
+            if (tokens.isWord(before, "s") && tokens.isSymbol(before - 1, "'")) before -= 2
+            if (!isNamePart(before) || !tokens[from].spaced || isWording(before)) return@repeat
+            from = before
+        }
+        var to = if (tokens[k].text == "casa") k + CASA_DI_CURA else k + 1
+        // "Studio dentistico Bianchi", "Centro medico Aurora": one plain word, then the name
+        if (isQualifier(to) && isNamePart(to + 1)) to++
+        var words = to - from
+        while (words < SENDER_WORDS) {
+            var next = to
+            while (tokens.word(next) in TextLexicon.particles && isJoined(next) && !tokens[next].capital) {
+                next++
+                if (tokens.isSymbol(next, "'") && !tokens[next].spaced) next++
+            }
+            // "dell'Angelo": the name is joined to its small word
+            val joined = isJoined(next) || (next > to && tokens.isSymbol(next - 1, "'"))
+            if (!isNamePart(next) || !joined) break
+            to = next + 1
+            words++
+            // "S. Luca"
+            if (tokens.isSymbol(to, ".") && !tokens[to].spaced && tokens[next].text.length == 1 &&
+                isNamePart(to + 1)
+            ) {
+                to++
+            }
+        }
+        return if (to - from < 2) null else from until to
+    }
+
+    private fun isNamePart(k: Int): Boolean = rest.isName(k) && !inPlace.getOrElse(k) { false }
+
+    /** Whether the token at [k] goes on the run before it: a space between them, and no picture. */
+    private fun isJoined(k: Int): Boolean = tokens.at(k)?.spaced == true && !rest.gap(k)
+
+    private fun isQualifier(k: Int): Boolean {
+        val token = tokens.at(k) ?: return false
+        return token.kind == TokenKind.WORD && !token.capital && isJoined(k) && !rest.isTaken(k) && !isWording(k)
+    }
+
+    /** A word of the message's own wording, whatever its capital: no part of a name ("Appuntamento Studio Bianchi"). */
+    private fun isWording(k: Int): Boolean {
+        val word = tokens.word(k) ?: return false
+        return word in TextLexicon.glue || word in TextLexicon.afterTitle || word in TextLexicon.beforeTitle ||
+            word in TextLexicon.afterPlace || word in TextLexicon.greetings || word in TextLexicon.weak ||
+            word in TextLexicon.appointments || word in TextLexicon.determiners || word in TextLexicon.linkers ||
+            word in TextLexicon.articles || word in TextLexicon.beforeTrade || word == "presso" ||
+            TextLexicon.formulas.any { word in it }
+    }
+
+    // 3. The first sentence
+
+    /**
+     * The first sentence that leaves something to say, without its greeting, its formula, its date,
+     * its time and its place, no longer than [MAX_LENGTH] and cut at a word. Its span when the words
+     * kept are one run of the text. Null for a text with no words of its own ("12/12 alle 10").
+     *
+     * The first, not the date's own: a message says what it is about before it says when.
+     */
+    fun sentence(): DraftTitle? {
+        var k = 0
+        while (k < tokens.size) {
+            val start = opening(k)
+            val kept = ArrayList<Int>()
+            val end = clause(start, kept)
+            title(kept)?.let { return it }
+            k = maxOf(end, k + 1)
+        }
+        return null
+    }
+
+    /** Past what a message opens with from [start]: signs, a greeting and its name, a reminder's formula. */
+    private fun opening(start: Int): Int {
+        var k = start
+        while (k < tokens.size) {
+            val token = tokens[k]
+            val next = when {
+                token.kind == TokenKind.SYMBOL || token.kind == TokenKind.BREAK || token.kind == TokenKind.LABEL ->
+                    k +
+                        1
+
+                token.kind != TokenKind.WORD || rest.isTaken(k) -> k
+
+                isGreeting(k) -> afterGreeting(k)
+
+                else -> afterFormula(k)
+            }
+            if (next == k) break
+            k = next
+        }
+        return k
+    }
+
+    private fun isGreeting(k: Int): Boolean {
+        val word = tokens[k].text
+        // "Good morning", "Good evening"
+        return word in TextLexicon.greetings || (word == "good" && tokens.word(k + 1) in TextWords.vague)
+    }
+
+    /**
+     * Past the greeting at [k] and who it is to: a name in capitals, a title, the few words a
+     * message calls its reader by ("Gentile assistito,", "Hi team,", "Dear Mr. Smith,"), and the
+     * sign after them. Any other word is the message starting ("Ciao ci vediamo domani").
+     */
+    private fun afterGreeting(k: Int): Int {
+        var j = if (tokens[k].text == "good") k + 2 else k + 1
+        val names = j
+        while (j - names < GREETING_REACH) {
+            val token = tokens.at(j) ?: break
+            val called = when (token.kind) {
+                TokenKind.WORD -> !rest.isTaken(j) && (
+                    rest.isName(j) || token.text in TextLexicon.honorifics || token.text in TextLexicon.addressees
+                    )
+
+                // "Mr. Smith": the full stop of a title
+                TokenKind.SYMBOL -> token.isSymbol(".") && !token.spaced && tokens.word(j - 1) in TextLexicon.honorifics
+
+                else -> false
+            }
+            if (!called) break
+            j++
+        }
+        return if (tokens.isSymbol(j, ",:!.")) j + 1 else j
+    }
+
+    /** Past the formula at [k], when one starts there: "Le ricordiamo", "Si comunica che", "Reminder:". */
+    private fun afterFormula(k: Int): Int {
+        val formula = TextLexicon.formulas.firstOrNull { words ->
+            words.indices.all { tokens.isWord(k + it, words[it]) && !rest.isTaken(k + it) }
+        } ?: return k
+        var j = k + formula.size
+        if (tokens.word(j) in TextLexicon.afterFormula) j++
+        return j
+    }
+
+    /**
+     * The tokens of the clause that starts at [start], into [kept], and the token after it. A date,
+     * a time and a place are left out with the words that bring them in ("è fissato per", "is on");
+     * once one is, the next comma or bracket ends what the event is called ("…dopodomani nel
+     * pomeriggio, mi faccia sapere"). A code, a phone number and a link end it too: they are never
+     * in a title.
+     */
+    private fun clause(start: Int, kept: MutableList<Int>): Int {
+        var passed = false
+        var before = 0
+        var k = start
+        while (k < tokens.size) {
+            val token = tokens[k]
+            val left = rest.isRead(k) || inPlace[k]
+            when {
+                token.kind == TokenKind.BREAK || token.kind == TokenKind.LABEL || rest.endsSentence(k) -> return k + 1
+
+                k > start && rest.gap(k) && kept.isNotEmpty() -> return k
+
+                rest.isCode(k) || rest.isLongNumber(k) || token.kind == TokenKind.ASIDE -> return k + 1
+
+                left -> {
+                    unhang(kept)
+                    // words between two dates are about the second one:
+                    // "…il 14/12 alle 18 e in seconda convocazione il 15/12"
+                    if (passed && kept.size > before) {
+                        while (kept.size > before) kept.removeAt(kept.size - 1)
+                        return k
+                    }
+                    passed = true
+                    before = kept.size
+                }
+
+                passed && token.isSymbol(",(") -> return k + 1
+
+                // a capital right after a date starts something else ("TAC torace 12/01 h 7:45 Ospedale…"),
+                // unless the text is written all in capitals
+                kept.isNotEmpty() && token.kind == TokenKind.WORD && token.capital && !tokens[kept.last()].capital &&
+                    (rest.isRead(k - 1) || inPlace[k - 1]) -> return k
+
+                // more than a title holds is never said: the clause is still read to its end
+                kept.size < KEPT_TOKENS -> kept += k
+            }
+            k++
+        }
+        return k
+    }
+
+    /** Takes from the end of [kept] the words that brought in what was just left out: "alle ore", "is on". */
+    private fun unhang(kept: MutableList<Int>) {
+        while (kept.isNotEmpty()) {
+            val last = tokens[kept.last()]
+            val hangs = when (last.kind) {
+                TokenKind.SYMBOL -> last.isSymbol("',-(:.°#")
+                TokenKind.WORD -> last.text in TextLexicon.glue || last.text in BEFORE_NUMBER
+                else -> false
+            }
+            if (!hangs) break
+            kept.removeAt(kept.size - 1)
+        }
+    }
+
+    private fun title(kept: MutableList<Int>): DraftTitle? {
+        unhang(kept)
+        while (kept.isNotEmpty() && tokens[kept.first()].isSymbol(LEADING)) kept.removeAt(0)
+        while (kept.isNotEmpty() && rest.said(kept).length > MAX_LENGTH) {
+            kept.removeAt(kept.size - 1)
+            unhang(kept)
+        }
+        // something to call it by: a word, not a figure or a sign alone
+        if (kept.none { tokens[it].kind == TokenKind.WORD && tokens[it].text.length > 1 }) return null
+        val run = kept.last() - kept.first() + 1 == kept.size
+        return DraftTitle(rest.sentence(kept), if (run) rest.span(kept.first(), kept.last() + 1) else null)
+    }
+
+    companion object {
+        /** A title is no longer than this: what a calendar shows of one. */
+        const val MAX_LENGTH = 60
+
+        /**
+         * An email's subject as a title: without what a reply or a forward put before it ("Re:",
+         * "Fwd:", "I:"), its spaces single, no longer than [MAX_LENGTH]. Null when nothing is left.
+         */
+        fun ofSubject(subject: String?): DraftTitle? {
+            var words = subject?.split(' ', '\t', '\n', '\r', ' ')?.filter { it.isNotEmpty() } ?: return null
+            while (words.isNotEmpty() && isPrefix(words.first())) words = words.drop(1)
+            val title = TextRest.cut(words.joinToString(" "), MAX_LENGTH)
+            return if (title.any { it.isLetterOrDigit() }) DraftTitle(TextRest.capitalized(title), null) else null
+        }
+
+        private fun isPrefix(word: String): Boolean =
+            word.endsWith(':') && word.dropLast(1).lowercase() in TextLexicon.subjectPrefixes
+
+        private const val BEFORE_WORDS = 2
+        private const val SAID_WORDS = 3
+        private const val PLAIN_WORDS = 2
+        private const val ARTICLES = 2
+        private const val WHOM_REACH = 14
+        private const val PERSON_WORDS = 4
+        private const val SENDER_WORDS = 6
+        private const val SENDER_BEFORE = 3
+        private const val GREETING_REACH = 4
+        private const val CASA_DI_CURA = 3
+        private const val NAME_WORDS = 2
+        private const val KEPT_TOKENS = 2 * MAX_LENGTH
+        private const val LEADING = ",.;:-)!?'\""
+
+        /** At a title's end, what brought in the number that ended it: "Prenotazione n.", "chiami il numero". */
+        private val BEFORE_NUMBER = setOf("n", "nr", "num", "numero", "tel")
+    }
+}

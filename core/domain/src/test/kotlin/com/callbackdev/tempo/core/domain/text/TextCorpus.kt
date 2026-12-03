@@ -5,7 +5,9 @@ import com.callbackdev.tempo.core.model.NumericDateOrder
 /**
  * A message and what its reading must give. [date], [start], [end] and [length] are written as
  * [said] writes them, "12/12/2026=2026-12-12": the words read and their value. [alternatives] are
- * the other dates' values, in order; [notes] the notes' names.
+ * the other dates' values, in order; [notes] the notes' names. [title] is written the same way,
+ * with nothing before the "=" when the title is no single run of the text; [place] is its words,
+ * which are the text's own.
  */
 class TextCase(
     val name: String,
@@ -18,6 +20,8 @@ class TextCase(
     val length: String? = null,
     val alternatives: List<String> = emptyList(),
     val notes: Set<String> = emptySet(),
+    val title: String? = null,
+    val place: String? = null,
 ) {
     override fun toString(): String = name
 }
@@ -25,7 +29,7 @@ class TextCase(
 /**
  * Messages in the shapes real ones have (PLANNING.md §4.8), every one invented: no real person's,
  * clinic's or company's name, no template copied. Read on Thursday 3 December 2026 unless a case
- * says another day. Step 11.2 adds the title and the place each must give.
+ * says another day.
  */
 val TextCorpus: List<TextCase> = listOf(
     TextCase(
@@ -35,6 +39,8 @@ val TextCorpus: List<TextCase> = listOf(
             "dall'appuntamento chiamare il numero verde 800.123.123. Codice prenotazione 2026/004512.",
         date = "12/12/2026=2026-12-12",
         start = "10:30=10:30",
+        title = "VISITA CARDIOLOGICA=Visita cardiologica",
+        place = "Poliambulatorio San Luca, Via Roma 3",
     ),
     TextCase(
         name = "a dentist's reminder",
@@ -42,6 +48,8 @@ val TextCorpus: List<TextCase> = listOf(
             "Dott. Verdi. Per spostare l'appuntamento chiami lo 02 1234567.",
         date = "giovedì 10 dicembre=2026-12-10",
         start = "15.30=15:30",
+        // who the appointment is with, said after its date and its time
+        title = "Dott. Verdi=Dott. Verdi",
     ),
     TextCase(
         name = "a hairdresser's confirmation",
@@ -50,6 +58,8 @@ val TextCorpus: List<TextCase> = listOf(
         date = "sabato=2026-12-05",
         start = "11=11:00",
         alternatives = listOf("2026-12-04"),
+        // no word of the lexicon: the first sentence, without its greeting, its formula and its date
+        title = "taglio e piega=Taglio e piega",
     ),
     TextCase(
         name = "a car service",
@@ -58,12 +68,15 @@ val TextCorpus: List<TextCase> = listOf(
         date = "martedì 15/12=2026-12-15",
         start = "8:30=08:30",
         end = "12:00=12:00",
+        title = "tagliando della sua Panda=Tagliando della sua Panda",
     ),
     TextCase(
         name = "a restaurant's booking",
         text = "Trattoria Da Pino: confermiamo il tavolo per 4 persone domani sera alle 20:30. A presto!",
         date = "domani=2026-12-04",
         start = "20:30=20:30",
+        title = "Trattoria Da Pino: confermiamo il tavolo per 4 persone=" +
+            "Trattoria Da Pino: confermiamo il tavolo per 4 persone",
     ),
     TextCase(
         name = "a school meeting",
@@ -75,6 +88,8 @@ val TextCorpus: List<TextCase> = listOf(
         start = "16.00=16:00",
         end = "18.30=18:30",
         alternatives = listOf("2026-12-11"),
+        title = "colloqui con i docenti=Colloqui con i docenti",
+        place = "aula magna",
     ),
     TextCase(
         name = "a courier's window",
@@ -84,6 +99,7 @@ val TextCorpus: List<TextCase> = listOf(
         date = "4 dicembre=2026-12-04",
         start = "9=09:00",
         end = "13=13:00",
+        title = "consegna=Consegna",
     ),
     TextCase(
         name = "a friend on WhatsApp",
@@ -91,6 +107,8 @@ val TextCorpus: List<TextCase> = listOf(
         today = "2026-11-30",
         date = "giovedì=2026-12-03",
         start = "8=08:00",
+        // the sentence around its date and its time: no one run of the text
+        title = "=Ci vediamo da Marco",
     ),
     TextCase(
         name = "a UK surgery",
@@ -99,6 +117,8 @@ val TextCorpus: List<TextCase> = listOf(
         today = "2024-12-02",
         date = "Thu 12 Dec=2024-12-12",
         start = "10:30=10:30",
+        title = "Elm Road Surgery=Appointment · Elm Road Surgery",
+        place = "Elm Road Surgery",
     ),
     TextCase(
         name = "a US dentist",
@@ -108,6 +128,7 @@ val TextCorpus: List<TextCase> = listOf(
         date = "12/5=2026-12-05",
         start = "3pm=15:00",
         alternatives = listOf("2027-05-12"),
+        title = "your cleaning with Dr. Lee=Your cleaning with Dr. Lee",
     ),
     TextCase(
         name = "a meeting email",
@@ -118,11 +139,15 @@ val TextCorpus: List<TextCase> = listOf(
         start = "2:30pm=14:30",
         end = "4pm=16:00",
         alternatives = listOf("2026-12-07"),
+        title = "our quarterly review=Our quarterly review",
+        place = "room 4B",
     ),
     TextCase(
         name = "a one-time code",
         text = "Il tuo codice è 482913, valido 10 minuti. Non condividerlo con nessuno.",
         notes = setOf("NoDate"),
+        // the code is never in a title
+        title = "Il tuo codice=Il tuo codice",
     ),
     TextCase(
         name = "a bank's movement",
@@ -133,12 +158,16 @@ val TextCorpus: List<TextCase> = listOf(
         // the figures' other reading, the 12th of February
         alternatives = listOf("2027-02-12"),
         notes = setOf("Past"),
+        title = "Banca Esempio: addebito carta di 45,90 EUR=Banca Esempio: addebito carta di 45,90 EUR",
+        place = "SUPERMERCATO ROSSI",
     ),
     TextCase(
         name = "an offer with no date",
         text = "Solo per te: 20% di sconto su tutta la collezione inverno! Passa in negozio o ordina al 333 1234567. " +
             "Offerta valida fino a esaurimento scorte.",
         notes = setOf("NoDate"),
+        title = "Solo per te: 20% di sconto su tutta la collezione inverno=" +
+            "Solo per te: 20% di sconto su tutta la collezione inverno",
     ),
     TextCase(
         name = "a booking with emoji labels",
@@ -151,6 +180,9 @@ val TextCorpus: List<TextCase> = listOf(
             "Centro Medico Aurora",
         date = "14/01/2027=2027-01-14",
         start = "09:15=09:15",
+        // which visit the message does not say: the weak word, with who signed it
+        title = "Centro Medico Aurora=Appuntamento · Centro Medico Aurora",
+        place = "via Garibaldi 12, Torino",
     ),
     TextCase(
         name = "a workshop's with word labels",
@@ -163,6 +195,8 @@ val TextCorpus: List<TextCase> = listOf(
         date = "18/12/2026=2026-12-18",
         start = "8:00=08:00",
         end = "9:00=09:00",
+        title = "Officina Bianchi=Officina Bianchi",
+        place = "corso Italia 45, Bergamo",
     ),
     TextCase(
         name = "a courier's with word labels",
@@ -175,12 +209,15 @@ val TextCorpus: List<TextCase> = listOf(
         date = "Monday, December 7=2026-12-07",
         start = "9am=09:00",
         end = "1pm=13:00",
+        title = "Parcel update=Parcel update",
+        place = "22 Mill Lane, Leeds",
     ),
     TextCase(
         name = "a chat with decorative emoji",
         text = "🎉🎂 Sabato festa a sorpresa per Giulia!! 🥳 alle 21 da noi, porta da bere 🍷",
         date = "Sabato=2026-12-05",
         start = "21=21:00",
+        title = "festa a sorpresa per Giulia=Festa a sorpresa per Giulia",
     ),
     TextCase(
         name = "a message of one line with its phone number first",
@@ -189,11 +226,13 @@ val TextCorpus: List<TextCase> = listOf(
         date = "9 dicembre=2026-12-09",
         start = "8.45=08:45",
         length = "15 minuti=PT15M",
+        title = "vaccinazione=Vaccinazione",
     ),
     TextCase(
         name = "a visit said in words",
         text = "Buongiorno signora, la dottoressa la aspetta dopodomani nel pomeriggio, mi faccia sapere se va bene",
         date = "dopodomani=2026-12-05",
         notes = setOf("NoTime", "VagueTime"),
+        title = "la dottoressa la aspetta=La dottoressa la aspetta",
     ),
 )

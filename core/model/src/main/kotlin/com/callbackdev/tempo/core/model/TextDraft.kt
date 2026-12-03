@@ -35,6 +35,10 @@ enum class NumericDateOrder {
  * guess: what the text does not say is null, and [notes] says what the reader must be asked or
  * told. A [date] and no [start] is a whole day.
  *
+ * [title] is read or made, and null only where the text has no words to make one from (a date and
+ * nothing else). [place] is the text's own words, and null when it names none: never a sender's
+ * name, never a city alone.
+ *
  * [end] before [start] is a time past midnight ("dalle 22 alle 2"). [dateAlternatives] are the
  * other dates the text could mean, the likeliest first: another reading of the same figures (their
  * span is the date's own), or another date written in the text.
@@ -46,11 +50,19 @@ data class EventDraft(
     val length: Found<Duration>? = null,
     val dateAlternatives: List<Found<LocalDate>> = emptyList(),
     val notes: Set<DraftNote> = emptySet(),
-    val title: Found<String>? = null,
+    val title: DraftTitle? = null,
     val place: Found<String>? = null,
 ) {
     val allDay: Boolean get() = date != null && start == null
 }
+
+/**
+ * The title a draft proposes. [span] is where its words stand in the text when they are one run of
+ * it ("VISITA CARDIOLOGICA" for "Visita cardiologica"; the name after the dot of "Appuntamento ·
+ * Centro Medico Aurora"); null for a title put together from parts of a sentence, or taken from
+ * outside the text (an email's subject).
+ */
+data class DraftTitle(val value: String, val span: TextSpan?)
 
 /** What a draft cannot say by itself: the page says it in a line, or asks. */
 sealed interface DraftNote {

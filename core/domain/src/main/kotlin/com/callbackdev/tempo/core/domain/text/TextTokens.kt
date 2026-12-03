@@ -97,9 +97,12 @@ internal class Tokens(private val list: List<Token>) {
             (after?.kind == TokenKind.WORD && after.text in TextWords.currencies)
     }
 
-    private companion object {
-        const val SEPARATORS = "/-.,:"
-        const val MONEY = "€\$£"
+    companion object {
+        private const val SEPARATORS = "/-.,:"
+        private const val MONEY = "€\$£"
+
+        /** [text] cut once, its labels marked: what every reading of it starts from. */
+        fun of(text: String): Tokens = Tokens(TextLabels.mark(TextTokens.of(text)))
     }
 }
 

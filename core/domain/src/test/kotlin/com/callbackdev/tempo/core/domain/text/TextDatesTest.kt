@@ -11,6 +11,15 @@ import java.time.LocalDate
  * English, each with the words its span covers. Read on Thursday 3 December 2026.
  */
 class TextDatesTest {
+    @Test
+    fun `after a day, ore with a figure brings in the hour and counts no hours`() {
+        val text = "riunione giovedì 10 ore 9-13"
+        assertThat(dates(text)).containsExactly("giovedì 10=2026-12-10")
+        assertThat(times(text)).containsExactly("9=09:00 - 13=13:00")
+        // so many hours, still
+        assertThat(dates("sabato 20 ore di lavoro")).containsExactly("sabato=2026-12-05")
+    }
+
     // Dates in figures
 
     @Test

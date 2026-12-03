@@ -36,7 +36,7 @@ class TextEventTest {
         assertThat(draft.length).isNull()
         assertThat(draft.allDay).isFalse()
         assertThat(draft.notes).isEmpty()
-        assertThat(draft.title).isNull()
+        assertThat(draft.title?.said(text)).isEqualTo("Visita=Visita")
         assertThat(draft.place).isNull()
     }
 
@@ -321,7 +321,9 @@ class TextEventTest {
             "alle", "ore", "h", "dalle", "tra", "le", "e", "mezza", "per", "un'", "ora", "minuti", "dicembre",
             "gio", "lunedì",
             "stasera", "domani", "pm", "am", "th", "at", "from", "to", "next", "Monday", "Tel", "Data", "n.",
-            "📅", "⏰", "📞", "🕐",
+            "📅", "⏰", "📞", "🕐", "📍", "🎉", "visita", "appuntamento", "con", "presso", "via", "in",
+            "Studio", "Rossi",
+            "Dott.", "ciao", "check", "up", "meeting", "room", "c/o", "Luogo:", "!", "…", "\"", "di",
             "http://x.it/1/2", "a@b.it", GRAVE, VARIATION_SELECTOR, HALF_AN_EMOJI,
         )
         val random = Random(11)
@@ -334,9 +336,10 @@ class TextEventTest {
             }
             for (order in NumericDateOrder.entries) {
                 for (draft in TextEvent.read(text, null, Today, Rome, order).drafts) {
-                    val found = listOfNotNull(draft.date, draft.start, draft.end, draft.length) + draft.dateAlternatives
+                    val found = listOfNotNull(draft.date, draft.start, draft.end, draft.length, draft.place) +
+                        draft.dateAlternatives
                     val vague = draft.notes.filterIsInstance<DraftNote.VagueTime>()
-                    val spans = found.map { it.span } + vague.map { it.span }
+                    val spans = found.map { it.span } + vague.map { it.span } + listOfNotNull(draft.title?.span)
                     for (span in spans) {
                         assertThat(span.end).isAtMost(text.length)
                         assertThat(span.of(text)).isNotEmpty()
@@ -367,6 +370,14 @@ class TextEventTest {
             "12 ".repeat(1_333),
             "a.".repeat(2_000),
             "((".repeat(2_000),
+            "visita ".repeat(570),
+            "visita il 12/12 alle 10 ".repeat(166),
+            "presso ".repeat(570),
+            "Studio ".repeat(570),
+            "ciao ".repeat(800),
+            "via di ".repeat(570),
+            "📍 " + "parola, ".repeat(499),
+            "x ".repeat(2_000),
         )
         // Once for the classes to load, then the best of a few: a guard against a reading that
         // grows faster than its text, not a measure.

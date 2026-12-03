@@ -23,6 +23,9 @@ class TextCorpusTest(private val case: TextCase) {
         assertWithMessage("alternatives").that(draft.dateAlternatives.map { it.value.toString() })
             .containsExactlyElementsIn(case.alternatives).inOrder()
         assertWithMessage("notes").that(draft.notes.map { it::class.simpleName }).containsExactlyElementsIn(case.notes)
+        assertWithMessage("title").that(draft.title?.said(text)).isEqualTo(case.title)
+        assertWithMessage("place").that(draft.place?.value).isEqualTo(case.place)
+        assertWithMessage("place, where it was read").that(draft.place?.span?.of(text)).isEqualTo(case.place)
     }
 
     companion object {
