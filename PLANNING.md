@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.2 done, 11.3 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.3 done, 11.4 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -218,10 +218,13 @@ The riskiest part of the app: wrong days, missing occurrences and stale cards ar
 |---|---|
 | Open an event (one occurrence) | `ACTION_VIEW`, `ContentUris.withAppendedId(Events.CONTENT_URI, eventId)`, extras `EXTRA_EVENT_BEGIN_TIME` / `EXTRA_EVENT_END_TIME` = the instance's |
 | New event | `ACTION_INSERT`, `Events.CONTENT_URI`, `EXTRA_EVENT_BEGIN_TIME` = the next half hour (or the free gap's start; from the month, the chosen date at the time of day the next half hour has now, `newEventOn`), `EXTRA_EVENT_END_TIME` = one hour later |
+| New event, filled in (Phase 11: an event read in a text) | `ACTION_INSERT`, `Events.CONTENT_URI`, with `Events.TITLE`, `Events.EVENT_LOCATION` and `Events.DESCRIPTION` (each left out when it has nothing to say), `EXTRA_EVENT_BEGIN_TIME` / `EXTRA_EVENT_END_TIME`, and for a whole day `EXTRA_EVENT_ALL_DAY` with the two times as below (`CalendarIntents.insert(FilledEvent)`) |
 | Open the calendar at a day | `ACTION_VIEW`, `CalendarContract.CONTENT_URI/time/<millis>` |
 | Edit an event | `ACTION_EDIT` on the event URI: only if Phase 1 measures it working on the owner's calendar apps (VISION, From the concept); otherwise `ACTION_VIEW` |
 
 From the widget the same intents travel as `PendingIntent`s (immutable). A "No app can open this" state replaces a button that would do nothing.
+
+**A whole day handed over** (step 11.3; §15, 3 Dec 2026, «Step 11.3 built»). A `FilledEvent` holds an all-day event as the provider stores one (§4.2: midnight UTC of its first date to midnight UTC of the day after its last), and the door gives the editor something else: **the midnights of those dates in the phone's zone**, the first date's and the day after the last's. That is what the platform's editor reads, by its source (AOSP's `packages/apps/Calendar` and its maintained fork): the two times of a new all-day event are read by the phone's clock, the date each falls on is the date shown, and an end at midnight is shown as the day before; on saving, the editor writes the UTC midnights itself. Midnight UTC handed over as stored would be the day before west of Greenwich, and east of it an event of two days (an end at 01:00 is not a midnight). Pinned by tests west of UTC, east of it and at UTC, and on the night the clocks change (a date of twenty-three hours: its midnights, not a day of millis). The owner's calendar apps are closed source: step 11.7 checks them, and the choice is one line of `CalendarIntents.insert`.
 
 ### 4.8 Reading a text
 
@@ -268,6 +271,7 @@ Tempo has no database. The Calendar Provider is the only truth for events; Tempo
 - `EventStatus`, `AttendeeStatus`, `Availability`, `CalendarPermission`
 - `Agenda(now, today, days, underWay, next)`, `AgendaDay(date, allDay: List<AllDayEntry>, timed: List<TimedEntry>, free: List<FreeGap>)`, `AllDayEntry(event, dayNumber, dayCount)`, `TimedEntry(event, startsOnDate, endsOnDate, state)`, `FreeGap(start, end)`. The day's sentence is computed from an `AgendaDay` by `DaySentence` (Phase 3), not stored in it
 - `EventDraft(date, start, end, length, dateAlternatives, notes, title, place)`, the event a text proposes (Phase 11, §4.8): every value a `Found<T>(value, span)` with the `TextSpan(start, end)` it was read at in the text, but the title, a `DraftTitle(value, span)` whose span is null when it was put together and not read in one place (null itself for a text with no words of its own); `notes` a set of `DraftNote` (`NoDate`, `NoTime`, `TimeWithoutDate`, `VagueTime(span)`, `WeekdayMismatch(said)`, `Past`, `SkippedByClocks`, `Cut`); `TextReading(drafts)`, one draft for each appointment the text names, five at most; `NumericDateOrder` (`DAY_MONTH`, `MONTH_DAY`). Held in memory while the sheet is open, never stored: the text is the reader's
+- `FilledEvent(title, place, description, begin, end, allDay)`, the event as proposed and corrected, handed to the calendar app's new-event page (step 11.3, §4.7): its times as the provider stores an event's (an all-day one's are midnights UTC, as `EventInstance`'s), its title null where the reader left it empty, its description the text when the reader attaches it. Held in memory for the hand-off, never stored; its `toString` says its times alone, so no log line and no exception's message carries the reader's words
 - `UserSettings`, `WidgetLook` (below)
 
 ### DataStore (Preferences), file `settings`
@@ -308,6 +312,7 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 - **`MonthGrid`, `MonthPages`, `MonthMarks`** (Phase 9, ADR 0005): a month as whole weeks from the reader's first day; the months as pages and the dates to read for one (itself and the two beside it); and what each date says of itself in its cell, as marks and never titles: a dot for an event with a time (three at most, then a plus), a bar for an event of whole dates, on one lane across all its dates (two lanes, given out over the whole run of dates read). The dates themselves are `AgendaBuilder.days(from, to)`: the agenda's own, for any span.
 - **`TodayMonth`** (step 10.4): the current month for Today on a large screen: the dates to read for one month (`MonthGrid.span`, every date its grid can hold whatever the week's first day), the one span that holds them and the agenda's (`AgendaWindow.covering`), and the month's marks from that read, built as the month's page builds them.
 - **`TextEvent`** (Phase 11, steps 11.1 and 11.2; §4.8): a text → the events it proposes, `TextEvent.read(text, subject, today, zone, order)` → `TextReading`. For each its date, its time, its end or its length, its title and its place, each with where it was read, the other dates it could mean, and as notes what could not be read: never a guessed date, and a title and a place that are the text's own words (or, for a title, «Appuntamento · X» and the email's subject). One draft, or one for each appointment named with a date and a time of its own, five at most. Italian and English together, whatever the phone's language. Under it, `internal` to the module: `TextTokens` (the text cut once, every token with its place), `TextDates` (every date and time of a text), `Days` and `Clocks` (the forms), `TextWords` (the vocabulary), `TextLabels` (the emoji and the words with a colon a template puts before a value), `TextRest` (what the dates left unread, said as it is written), `Places` and `Titles` (`TextPlaces.kt`, `TextTitles.kt`), `TextLexicon` (their words: appointments, trades, places of care, greetings and formulas).
+- **`DraftDay`** (step 11.3; package `text`): what a draft's date already holds, for the one sentence said before the event is handed over (ADR 0006, decision 5). `DraftDay.of(begin, end, allDay, day, now, zone)`, the date an `AgendaDay` of `AgendaBuilder.days` with the reader's choices, so hidden calendars and declined invitations count as on Today. A structure, never a string: `Free` (no event with a time on the date); `Overlaps(first, others)` (the events that take the draft's time, the first to start named and the rest counted); `Fits(previous, next)` (the draft's time is free: from the end of the last event before it to the start of the first after it, either null where nothing stands; on today an event already over is not where the free time starts); for a draft of the whole day, `Holds(count, first)` (the date's events with a time). Beside any of them, `allDay`: the date's all-day row as Today lists it. Null for a date before today: the draft's `Past` says it. What takes time is `FreeTime`'s rule (`EventInstance.takesTime`: not an event that leaves the reader free, not a declined invitation; a moment takes none), so a date whose events take no time is `Fits(null, null)` and not `Free`: it is not empty. A draft with no end is weighed as an hour (`UNSAID_LENGTH`, the hour the door adds), and one that runs past midnight against its own date alone.
 - **`AgendaSections`**: the agenda's days as Today lays them out: today, tomorrow in full, the days after it compact, and every run of empty days folded into one row (§15, 9 Oct 2026).
 - **`AgendaFit`** (pure arithmetic, as Passo's `GlanceLayout`): given a card's granted size in dp, the header's choice and the text sizes measured in the system face, how many event rows fit, which form the card takes, and what the "N more" line says. Pinned by tests at the family's reference grants (one row ≈ 85 dp tall, two ≈ 189; widths 2 cells ≈ 159 dp, 3 ≈ 250, 4 ≈ 340).
 - **Calendar colours are data, not roles.** They are chosen in the calendar app with no thought for Tempo's grounds, so they mark an event (a dot, a bar at the start of its row, a quiet arc on Today's dial) and never colour its text or its ground. A mark keeps a 3:1 contrast with its ground by stepping its lightness when it must (`markColor`), and a mark drawn quieter fades only as far as that ratio allows (`markAlpha`): pure functions with their tests.
@@ -619,7 +624,11 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
     ends; two and three appointments, and the date that stays an alternative; the
     corpus's title and place columns filled in for every case.
 
-- [ ] **11.3 The draft's day and its door** (`:core:domain`, `:core:calendar`).
+- [x] **11.3 The draft's day and its door** (`:core:model`, `:core:domain`, `:core:calendar`).
+  Built on 3 Dec 2026: `DraftDay`, `FilledEvent`, the filled-in insert and their tests; which
+  times an all-day insert is given, settled from the platform editor's source, is §4.7; what
+  changed from this plan (the answers' shape above all) and what 11.4 finds in §15, «Step 11.3
+  built».
   - **The day** (`:core:domain`, `text/DraftDay.kt`): `DraftDay.of(begin, end, allDay, day:
     AgendaDay, now)` → a sealed answer the sheet says in one sentence: `Free` (nothing that day);
     `Fits(before: event?, gap: FreeGap)` (the event falls in free time; the gap from `FreeTime`);
@@ -742,7 +751,8 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
   Gmail's with its subject as the title when the body has none. (2) The proposal on the corpus's
   shapes in Italian and English, the phone in Italian and in English. (3) The hand-off to Samsung
   Calendar and to Google Calendar (and any other calendar app on the phone): every field arrives;
-  an all-day event lands on its date. (4) Saved: «Done» with what was saved; left unsaved: the
+  an all-day event lands on its date, and is one day long (§4.7, «A whole day handed over»; §15,
+  «Step 11.3 built», says what to change if an app shows the day before, or two days). (4) Saved: «Done» with what was saved; left unsaved: the
   proposal again; Back from the sheet returns to the app the text came from. (5) The recents show
   no message in the sheet's thumbnail. (6) With the calendar permission off: the proposal, and the
   line about the day. (7) TalkBack on the sheet: the order, the underlined parts, the switches. (8)
@@ -1436,3 +1446,138 @@ settles, what is not moved, and one of several appointments); the corpus did not
 
 **What step 11.3 finds** is what «Step 11.2 built» says, unchanged: the time is in the draft's
 `start` and `end` as before, already moved.
+
+### Step 11.3 built (owner, 3 Dec 2026)
+
+Asked: "Implementa il punto 11.3". Built on `claude/from-text`, after 11.2 and the answer on an
+evening's hours. No screen, no string: nothing the reader sees changes yet.
+
+**What was built.**
+
+- `:core:domain`, `text/DraftDay.kt`: `DraftDay.of(begin, end, allDay, day, now, zone)`, what a
+  draft's date already holds, as §6 now says it: `Free`, `Fits(previous, next)`,
+  `Overlaps(first, others)`, `Holds(count, first)`, each with the date's all-day row beside it,
+  and null for a date before today.
+- `:core:domain`, `agenda/FreeTime.kt`: `EventInstance.takesTime`, the rule `AgendaBuilder` already
+  applied to a date's free time (not an event that leaves the reader free, not a declined
+  invitation), named once and used by both. The engine does what it did; its tests did not move.
+- `:core:model`, `FilledEvent.kt`: `FilledEvent(title, place, description, begin, end, allDay)`,
+  and the module's first test.
+- `:core:calendar`: `CalendarIntents.insert(event: FilledEvent, zone)` beside `insert(begin, end)`,
+  which it is built on. §4.7 has the row and a paragraph on a whole day; §5 and CLAUDE.md's module
+  table name the new types.
+
+**Which times an all-day insert is given: read in the source.** The plan asked to settle it from
+the platform's editor: the date's midnight in the phone's zone, or in UTC. Read: AOSP's
+`packages/apps/Calendar` at `android-9.0.0_r1` (`EditEventActivity.getEventInfoFromIntent`,
+`EditEventFragment.startQuery`, `EditEventView.setModel`, `setAllDayViewsVisibility` and
+`fillModelFromUI`, `CalendarEventModel(Context, Intent)`) and the same classes of Etar, its
+maintained fork, at `master`. What they do with a new all-day event:
+
+- the activity sets the two times in a `Time` whose zone is UTC, and the fragment takes them back
+  as the same millis (`toMillis`): that changes nothing;
+- the view reads them in the model's zone, which for a new event is **the phone's**
+  (`CalendarEventModel(Context)`), and shows the date each falls on by the phone's clock;
+- an end at midnight is shown as the day before (AOSP when its hour and minute are zero; Etar
+  always, having set both times to midnight first);
+- on saving, the editor writes midnight UTC of the first date shown and of the day after the
+  last: the provider's form (§4.2) is the editor's to make, not the caller's.
+
+So the midnights of the dates in the phone's zone give the date asked, one day long, in every
+zone, in both. Midnight UTC, the provider's own form, gives the day before west of Greenwich in
+both, and in AOSP an event of two days east of it (in Rome the end falls at 01:00, which is no
+midnight, so no day is taken back). Built: the phone's zone. The title, the place and the notes
+are read by `CalendarEventModel(Context, Intent)` from `Events.TITLE`, `Events.EVENT_LOCATION` and
+`Events.DESCRIPTION`, as ADR 0006 says.
+
+**Not known**: Google Calendar and Samsung Calendar, the owner's apps, are closed source. A search
+found the provider's storage rule repeated as advice for the intent ("use UTC"), and nothing
+measured on either app. Step 11.7's check 3 measures them: an all-day event from the sheet lands
+on its date and is one day long. If an app shows the day before or two days, the times are the
+`atStartOfDay(zone)` pair in `CalendarIntents.insert`, one line to turn to `ZoneOffset.UTC`; if
+the owner's two apps disagree, that is a question for the owner then, not a guess now.
+
+**What was measured.** `DraftDayTest`, 28: each answer; the half-open edges (a draft that ends
+where an event starts fits, a minute over is an overlap); the overlap with one, two and five; an
+event crossing midnight into the date and one leaving it; a draft with no end and one whose end
+is not after its start; what takes no time (free availability, a declined invitation shown, a
+moment) and what is not there (a declined one by default, a hidden calendar); the whole-day
+draft; an all-day event in New York, on its own date and not the day before; an event with a time
+that covers the whole date; a date before today, today, and which date is today by the zone.
+Every day in them is built by `AgendaBuilder.days`, as the sheet will build it.
+`CalendarIntentsTest`, 10 more: every extra present, and absent for a null and for a blank; a
+description of 4,000 characters whole; a whole day in New York, Rome, Tokyo, Kiritimati and at
+UTC, each read back as the editor's source reads it and found to be the date asked; the same
+reading of the UTC midnights, to pin why they are not used; three days; the 28 Mar 2027 in Rome,
+twenty-three hours long; an end not after its start, timed and whole; and that the app that takes
+a new event takes a filled one. `FilledEventTest`, 1: its `toString` carries none of its words.
+`test`, `spotlessCheck`, `:app:lintDebug` and `:app:checkForbiddenPermissions` green; no
+permission, no dependency.
+
+**What changed from the plan, and why.**
+
+- **`Fits(previous, next)`, not `Fits(before, gap: FreeGap)`.** `FreeTime`'s gaps stand between two
+  events (and on today from now): a draft before the day's first event or after its last falls in
+  none, and those are the commonest days. So the answer names the last event to end before the
+  draft and the first to start after it, either null where nothing stands, with `from` and
+  `until` read from them: "You're free from 9:30 to 12", "until 10", "from 11:30", or free with
+  nothing to say when. On today an event already over is no `previous`: the free time has begun,
+  and its start is not worth saying.
+- **`Free` is a date with no event with a time at all.** A date whose events take no time is
+  `Fits(null, null)`: Today lists them, and "that day is free" would be said of a day that is not
+  empty.
+- **`Holds(count, first)`: `first` is never null.** With no event with a time the answer is
+  `Free`, for a whole-day draft as for any other. `count` is every event with a time that Today
+  lists, those that take no time included: a whole day overlaps nothing, and is told what the day
+  holds.
+- **The all-day row is given as it is**, the `AllDayEntry`s in Today's order and not their titles:
+  the sheet says the first one's, and has "day 2 of 5" if it wants it.
+- **`of` takes the zone**: "a date before today" needs to know which date today is.
+- **A draft with no end** is weighed as an hour, `DraftDay.UNSAID_LENGTH`, and
+  `CalendarIntents.NEW_EVENT_LENGTH` is that same value now: what is said of the day is said of
+  the event handed over. An end that is not after its start is read the same way, by `of` and by
+  the door.
+- **`FilledEvent` is in `:core:model`**: a feature builds it and `:core:calendar` takes it. Its
+  title is nullable (a text with no words of its own has none, «Step 11.2 built»), and a field
+  that is blank is left out as a null one is: an empty extra would fill the editor's field with
+  nothing, where its own hint belongs. Its all-day times are the provider's (midnights UTC, as an
+  `EventInstance`'s), so the sheet has one form for what it reads and what it hands over, and the
+  editor's own form stays inside the door. `insert` takes the zone (the phone's by default) so the
+  tests can say where the phone is.
+- **`EXTRA_EVENT_ALL_DAY` is sent for a whole day only.** An event with a time goes as the insert
+  measured on the owner's apps since Phase 3, with three extras more.
+- **`FilledEvent.toString` says its times alone.** The description is the reader's message: a data
+  class's own `toString` would put it in whatever log line or exception's message named the event
+  (the phase's rule, and the debug builds' crash page shows messages).
+
+**What it does not do.**
+
+- A draft that runs past midnight ("dalle 22 alle 2") is weighed against its own date alone: the
+  sheet reads one date (11.4).
+- An event with a time that covers the whole date (the middle day of a conference) is in the
+  all-day row and said beside, not an overlap: as Today's free time, which runs under it.
+- The door does not cut a description: what came in through an intent goes out through one.
+
+**What step 11.4 finds.**
+
+- `DraftDay.of(begin, end, allDay, day, now, zone): DraftDay?` in
+  `core/domain/.../text/DraftDay.kt`. `day` is
+  `AgendaBuilder.days(instances, calendars, filter, now, zone, date, date).single()`, from the
+  read of `AgendaWindow.of(date, date, zone)`, as the plan says. For a whole-day draft `begin` and
+  `end` are not read: the date is `day`'s.
+- The sentences it writes, from the structure: `Free`; `Fits` in its four shapes (`from` and
+  `until`, `until` alone, `from` alone, neither); `Overlaps` (the first event's title and times,
+  and a plural for `others`); `Holds` (a plural for `count`, the first event's time); and beside
+  any of them `allDay` (the first entry's title, a plural for the rest). An event with no title
+  is "(No title)", as on Today.
+- `FilledEvent` (`:core:model`) and `CalendarIntents.insert(event)`; `CalendarIntents.canOpen` on
+  that intent says whether «Open in calendar» is drawn. A whole day:
+  `date.atStartOfDay(ZoneOffset.UTC).toInstant()` and the same of the day after, `allDay = true`.
+- **Not built, and 11.4's to build in `:core:domain` with its tests**, since it decides a time:
+  the draft as corrected (a date, a start, an end or a length, the zone) to the two instants
+  `DraftDay.of` and `FilledEvent` take. An end before its start is the next day's; a length adds
+  to the start; a start the clocks skip (`SkippedByClocks`) is whatever `atZone` makes of it, and
+  the note says so; no end and no length leaves `end` null for `DraftDay` and an hour for the
+  door.
+- 11.5 writes `docs/device-checks/from-text.md`: its check 3 has the all-day case as above (the
+  date, one day long, on both of the owner's calendar apps), with what to change if not.
