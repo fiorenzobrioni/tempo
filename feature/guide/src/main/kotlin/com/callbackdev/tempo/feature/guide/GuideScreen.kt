@@ -47,7 +47,8 @@ fun GuideRoute(onBack: () -> Unit) {
 
 /**
  * The guide (VISION.md, Settings): where the events come from, what
- * Today, the month and the widgets answer, who does the writing, and the things a screen cannot say out loud
+ * Today, the month and the widgets answer, who does the writing, how a message becomes an event, and the
+ * things a screen cannot say out loud
  * (that an all-day event keeps its date in every zone, that a card says clock times because it is
  * redrawn at boundaries, that Tempo does nothing with the screen off). Re-openable from Settings:
  * a definition offered before the reader has met the thing does not stick.
@@ -128,6 +129,13 @@ private fun GuideContent(modifier: Modifier) {
         Feature(R.string.guide_handover_new_title, R.string.guide_handover_new_body)
         Feature(R.string.guide_handover_day_title, R.string.guide_handover_day_body)
         Feature(R.string.guide_handover_reminders_title, R.string.guide_handover_reminders_body)
+
+        Chapter(TempoIcons.Message, stringResource(R.string.guide_message_title))
+        Paragraph(stringResource(R.string.guide_message_p1))
+        Feature(R.string.guide_message_doors_title, R.string.guide_message_doors_body)
+        Feature(R.string.guide_message_proposal_title, R.string.guide_message_proposal_body)
+        Feature(R.string.guide_message_save_title, R.string.guide_message_save_body)
+        Feature(R.string.guide_message_private_title, R.string.guide_message_private_body)
 
         Chapter(TempoIcons.Widgets, stringResource(R.string.guide_widgets_title))
         Feature(R.string.guide_widgets_two_title, R.string.guide_widgets_two_body)

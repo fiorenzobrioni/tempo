@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.5 done, 11.6 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.6 done and the pull request opened; 11.7 next, the owner's checks on the phone on the CI's APK). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -751,7 +751,11 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
     previews' check): look at what it does on that path, and write in the entry whether anything
     there should wait (a measure on the phone joins 11.7).
 
-- [ ] **11.6 The guide, the README and the changelog.**
+- [x] **11.6 The guide, the README and the changelog.**
+  Built on 3 Dec 2026: the guide's chapter «From a message» with its icon, the README's picture
+  (the sheet over the message it came from), its paragraph and its feature, the changelog's
+  entry; by the owner's word built here only as far as the picture needed, the gates left to the
+  pull request's CI; the pull request opened. In §15, «Step 11.6 built».
   - **The guide**: a chapter after «handover»'s, «From a message» / «Da un messaggio»: the two
     doors, what Tempo reads and that it reads nothing else, that nothing is kept, that the last
     word is the calendar app's, that the attached message goes into the event and with it wherever
@@ -882,6 +886,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **The third door: a sentence typed in Tempo** (§15, 3 Dec 2026, «From a text to an event: the owner's answers»; owner: "mi piace ma lasciamo per dopo in una fase successiva"). A field in Tempo where the reader writes "cena con Marco venerdì alle 20", or pastes a text, and gets Phase 11's sheet, read by Phase 11's parser. Moved the same day to §11 as Phase 12, «An event written in Tempo», after Phase 11 (§15, 3 Dec 2026, «Labels in a template, and the third door a phase»): its steps outlined there, written in detail by its step 12.0 at Phase 11's close.
 - [x] **An hour from 1 to 6 with its minutes in figures: the afternoon's?** (§15, 3 Dec 2026, «Step 11.1 built»; §4.8, rule 5.) The plan's rule 5 moves to the afternoon a bare hour only ("alle 3" is 15:00, and as built "alle 3 e mezza" 15:30, the minutes said); with its minutes in figures the hour is read as a clock shows it, so "ci vediamo alle 4.30" and "at 3:30" are 04:30 and 03:30, in the night, beside "alle 4" at 16:00. Options: (a) as built, the plan's letter; (b) an hour from 1 to 6 with no leading zero, no "am" and no "del mattino" is the afternoon's with or without minutes ("alle 4.30" 16:30, "3:30" 15:30; "04:30", "4:30 am" and "alle 4.30 del mattino" stay in the morning). Proposed: (b). Messages from a template write the leading zero ("ore 08:30"), people write "alle 4.30" and mean the afternoon, an appointment between one and six at night is rare, and the sheet shows the time to correct either way. Beside it, to weigh and not built: 7 to 12 stay as written, so "cena alle 8" and "dinner at 7" are in the morning; step 11.2's lexicon could say an evening's word ("cena", "dinner", "aperitivo") moves such an hour. Asked of the owner; (a) was built. Answered on 3 Dec 2026: (b), "la tua proposta alla domanda per me va bene"; built the same day (§15, «An hour from 1 to 6 is the afternoon's, with its minutes too»). The hours from 7 to 12 beside an evening's word are step 11.2's to weigh, with its lexicon.
 - [x] **An evening's word and the hours from 7 to 11: the evening's?** (§15, 3 Dec 2026, «An hour from 1 to 6 is the afternoon's, with its minutes too», "Left to step 11.2"; «Step 11.2 built»; §4.8, rule 5.) An hour from 7 to 12 is read as written, so "cena alle 8" and "dinner at 7" are 08:00 and 07:00. Step 11.2 brought the lexicon: the draft now knows it is a dinner. Options: (a) as built: as written, the sheet shows 08:00 and the reader corrects it; (b) when the draft's title is an evening's word (cena, aperitivo, dinner), its hour from 7 to 11 is the evening's, with or without its minutes as rule 5 ("cena alle 8" 20:00, "aperitivo alle 7.30" 19:30, "dinner at 7" 19:00), unless the text itself settles it: a zero before the hour ("08:00"), "am", "di mattina", "del mattino"; 12 stays noon, and "pranzo" and "lunch" move nothing (12 and 1 are right already). Proposed: (b). Nobody dines at eight in the morning, the three words leave no doubt about the part of the day, and the sheet shows the time to correct either way; the cost is a time that must remember whether the text settled it, a small change in `Clocks` and `TextEvent`, with its tests. Asked of the owner; (a) was built. Answered on 3 Dec 2026: (b), "Sì, la tua proposta va bene, costruiscila"; built the same day (§15, «An evening's word moves an hour from 7 to 11 to the evening»).
+- [ ] **Archive 04, at Phase 11's close** (§15, 3 Dec 2026, «Step 11.6 built»). With that entry the log passed the ~80 KB of «How it is made». Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: at the phase's close, after step 11.7 and the merge, the log since 26 Nov 2026 and Phase 11 go to `docs/planning/04-…`, and `python3 tools/planning_index.py` is run.
 
 Reread on 26 Nov 2026, at archive 03: six boxes open (a seventh, the month opened the morning after, was opened the same day, after it), the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone and TalkBack on Phase 10's new places (both carried from archive 03); the boxes closed since archive 02 keep their line, and the entries they name are in archive 03. The phases' open steps are in §11 (Phase 7, optional). No proposal undecided.
 
@@ -1913,3 +1918,66 @@ shown again with the arrows, it says «Done» again.
 - The log stands at 78 KB with this entry: 11.6's will pass the ~80 KB of «How it is made». As
   at Phase 10's (§15, Open, «Archive 03»), it is not archived in the middle of a phase: 11.6 opens
   the box in Open, and the archive is made at the phase's close.
+
+### Step 11.6 built (owner, 3 Dec 2026)
+
+Asked: "Implementa il punto 11.6. Poi pusha tutto github e crea la PR. Provo l'APK che crea la CI.
+Non fare compilazioni qui in locale in questa ultima fase se non strettamente necessario." Built on
+`claude/from-text`, after 11.5. Words only: the feature is as 11.5 left it.
+
+**What was built.**
+
+- **The guide**: a chapter after «Your calendar app does the writing», «From a message» / «Da un
+  messaggio», under a new icon (`TempoIcons.Message`, a bubble with two lines, drawn as the
+  others are). One paragraph and four things: «Two ways in» (the selection menu's «Create event»,
+  which may be behind the three dots, and Share); «What it proposes» (the title, the date, the
+  time and the place underlined where they were read, the day's sentence, both languages, a
+  touch on an underlined part, a date asked and never guessed, several appointments one at a
+  time); «Your calendar app has the last word» (nothing saved until saved there; back on the
+  sheet Tempo says it is there when it finds it); «The message stays yours» (only the text handed
+  over, no access to messages, email or notifications, no copy kept, nothing sent, and what
+  «Attach the message» does: the text in the event's notes, and with them wherever that calendar
+  syncs). The chapter names a door, which the guide's rule against teaching a control would keep
+  out: this feature has no place on any of Tempo's pages, and the guide is where it is found
+  (§11, 11.6: "the first run gains nothing").
+- **The README**: `docs/screenshots/from-text.png`, by a `ReadmeScreenshots` class in
+  `:feature:fromtext`, with its cell in the table; a paragraph in «What Tempo is» (a text is read
+  only when the reader hands it one; no access to messages, email or notifications; no copy, sent
+  nowhere); a line in the features; a clause in «Private by design»; `fromtext` in the project's
+  structure. No dashes.
+- **The changelog**: `[Unreleased]`, Added, first.
+
+**The picture.** The sheet for the clinic's booking (the corpus's public health shape, in
+English), on a Saturday with a breakfast before the visit and a lunch after, so the day's
+sentence says from when to when the reader is free. Behind it, not the plain ground the module's
+tests draw the sheet on, but a stand-in for the app the text came from: who wrote and the message
+in a bubble, under the sheet's scrim, in the theme's own colours and in no app's look. The
+picture then says the one thing a sheet alone does not: that it stands over the message.
+
+**What was measured.** By the owner's word, nothing was built here that the CI builds: no full
+`test`, no lint, no APK. Two Gradle runs only: `spotlessApply`, and one that draws the README's
+picture (a committed file no CI makes) and runs `GuideScreenTest`, whose screenshots were looked
+at: its nine tests green, after one of the two new
+ones was corrected (it looked for a line under the fold without scrolling to it: the CI would have
+been red on it); the chapter in both languages; the walk at twice the text size on a small phone,
+35 screens where it was 29 (`maxScreens` raised from 40 to 50, so the walk still reaches the end).
+The rest is the CI's on the pull request (formatting, the forbidden permissions,
+every test, lint, then the APKs), and its result is the pull request's.
+
+**What changed from the plan, and why.**
+
+- **The privacy paragraph is in «What Tempo is»**: the README has no section on privacy, and that
+  is where it says what Tempo reads and does not write.
+- **The picture has a message behind the sheet**, as above; the plan asked for the sheet.
+- **Archive 04 waits.** With this entry the log passes the ~80 KB of «How it is made». As at
+  Phase 10's close, it is not archived in the middle of a phase whose steps point to this log's
+  entries by name: a box in Open, closed at Phase 11's close (after 11.7 and the merge).
+
+**The pull request.** Opened with this step, by the owner's word, titled as the phase: the
+branch's eight commits (11.1 to 11.6), what changes for the reader, how it is built, what was
+checked, and 11.7's eight checks still to do on the phone, from `docs/device-checks/from-text.md`.
+Not to merge before them: the merge is the owner's.
+
+**What step 11.7 finds.** The CI's debug APK of the branch; `docs/device-checks/from-text.md`;
+and, for what the phone says, §15's «Step 11.3 built» (a whole day handed over) and «Step 11.5
+built» (the tasks, Back, the return, the cold start).
