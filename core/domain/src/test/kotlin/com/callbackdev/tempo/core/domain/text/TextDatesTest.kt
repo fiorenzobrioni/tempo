@@ -337,7 +337,7 @@ class TextDatesTest {
     }
 
     @Test
-    fun `an hour said from one to six is the afternoon's`() {
+    fun `an hour from one to six is the afternoon's`() {
         assertThat(times("alle 3")).containsExactly("3=15:00")
         assertThat(times("alle 1")).containsExactly("1=13:00")
         assertThat(times("alle 6")).containsExactly("6=18:00")
@@ -348,10 +348,24 @@ class TextDatesTest {
     }
 
     @Test
-    fun `an hour written as a clock shows it, or with its half of the day, is as written`() {
+    fun `with its minutes in figures too`() {
+        assertThat(times("ci vediamo alle 4.30")).containsExactly("4.30=16:30")
+        assertThat(times("alle 3:30")).containsExactly("3:30=15:30")
+        assertThat(times("at 3:30")).containsExactly("3:30=15:30")
+        assertThat(times("1:15")).containsExactly("1:15=13:15")
+        assertThat(times("ore 6,45")).containsExactly("6,45=18:45")
+        assertThat(times("alle 7.30")).containsExactly("7.30=07:30")
+        assertThat(times("dalle 2.30 alle 4.30")).containsExactly("2.30=14:30 - 4.30=16:30")
+        assertThat(times("10:30-1:30")).containsExactly("10:30=10:30 - 1:30=13:30")
+    }
+
+    @Test
+    fun `an hour with a zero before it, or with its half of the day, is as written`() {
         assertThat(times("alle 03")).containsExactly("03=03:00")
         assertThat(times("alle 03:00")).containsExactly("03:00=03:00")
-        assertThat(times("alle 3:30")).containsExactly("3:30=03:30")
+        assertThat(times("alle 04:30")).containsExactly("04:30=04:30")
+        assertThat(times("alle 4.30 del mattino")).containsExactly("4.30 del mattino=04:30")
+        assertThat(times("4:30 am")).containsExactly("4:30 am=04:30")
         assertThat(times("alle 3 del mattino")).containsExactly("3 del mattino=03:00")
         assertThat(times("alle 2 di notte")).containsExactly("2 di notte=02:00")
         assertThat(times("3am")).containsExactly("3am=03:00")

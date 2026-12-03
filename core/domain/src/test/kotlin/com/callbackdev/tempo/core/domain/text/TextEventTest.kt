@@ -255,15 +255,15 @@ class TextEventTest {
     @Test
     fun `a time the clocks skip that night is told`() {
         // In Rome the clocks go from 02:00 to 03:00 on 28 March 2027, and back on 31 October
-        assertThat(read("il 28/03/2027 alle 2:30").notes).containsExactly(DraftNote.SkippedByClocks)
+        assertThat(read("il 28/03/2027 alle 02:30").notes).containsExactly(DraftNote.SkippedByClocks)
         assertThat(read("il 28/03/2027 alle 03:00").notes).isEmpty()
         assertThat(read("il 28/03/2027 alle 01:59").notes).isEmpty()
-        assertThat(read("il 31/10/2027 alle 2:30").notes).isEmpty()
-        assertThat(read("il 28/03/2027 alle 2:30", zone = Utc).notes).isEmpty()
+        assertThat(read("il 31/10/2027 alle 02:30").notes).isEmpty()
+        assertThat(read("il 28/03/2027 alle 02:30", zone = Utc).notes).isEmpty()
         // New York's night is another: 14 March 2027
         assertThat(read("3/14/2027 at 2:30am", zone = NewYork, order = NumericDateOrder.MONTH_DAY).notes)
             .containsExactly(DraftNote.SkippedByClocks)
-        assertThat(read("il 28/03/2027 dalle 1:30 alle 2:15").notes).containsExactly(DraftNote.SkippedByClocks)
+        assertThat(read("il 28/03/2027 dalle 01:30 alle 02:15").notes).containsExactly(DraftNote.SkippedByClocks)
     }
 
     // Rule 11: the text as received

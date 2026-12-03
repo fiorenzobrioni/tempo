@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 and 11.1 done, 11.2 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: a question on step 11.1's rule 5 (an hour from 1 to 6 with its minutes in figures), 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 and 11.1 done, 11.2 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -240,7 +240,7 @@ Phase 11 (ADR 0006): the reader hands Tempo a text, and Tempo proposes the event
 2. **Figures**: the day first, unless `order` is `MONTH_DAY`; when both readings are dates, the other one is the first alternative, at the same span. A figure over 12 decides; so does a weekday written beside them that is the day of one reading (the other is dropped). A reading already past is not offered beside one to come. Four figures first are a year (`2026-12-12`). Two figures with a dash are never a date ("9-12" is hours, where hours are expected); two with a dot are a date after "il", "del", "giorno", "on" or a date label, and a time otherwise.
 3. **A weekday alone**: the first one after today; when today is that weekday, today is an alternative; "next Monday" has the Monday after as an alternative (to some it is next week's). "ogni lunedì", "every Monday", "lunedì scorso" are no date. A short one ("gio", "Thu") is read only beside a date; "mar" is Tuesday beside a Tuesday and March otherwise. A weekday with a date that disagrees: the date first, `WeekdayMismatch`, the nearest date with that weekday (not before today when the one after is as near) an alternative. After a comma, a weekday that is not the date's starts something else ("il 12/12, lunedì chiuso"); in brackets it is the date's whatever it says. Opening hours ("dal lunedì al venerdì dalle 9 alle 13", "lun-ven 9-18") are neither a date nor a time.
 4. **Several dates**, the likeliest first: a deadline's gives way to every other (a date a few words after "entro", "disdetta", "disdire", "annullare", "scadenza", "scade", "cancel", "deadline", or right after "by", "before", in the same sentence); then one after a date label (rule 13); then one with its time written beside it; then the earliest from today on; the past ones last, the nearest first. The alternatives are the chosen date's other readings, then up to three of the other dates in that order. **The time** is the one after a time label; or the one written beside the chosen date (after it with only an hour's words between, "12/12 alle 10:30", "📅 12/12/2026 ⏰ 10:30"; or before it, "alle 10:30 del 12/12", "at 10:30 on 12 December"); or the first that is beside no other date and after no deadline's words.
-5. **An hour as it is said**, from 1 to 6 ("alle 3", "alle 3 e mezza"), is the afternoon's; 7 to 12 is as written. An hour as a clock shows it, with its minutes in figures ("alle 3:30" is 03:30), or with a leading zero ("03:00"), is as written (open question, §15: 1 to 6 with minutes in figures). "di/del pomeriggio", "di sera", "pm" add 12 to a morning hour; "di mattina", "am" keep it. The part of the day said right before an hour is its own: "stasera alle 8" is 20:00, "domani mattina alle 6" is 6:00. A range's end is the first such hour after its start ("dalle 9 alle 5" ends at 17:00; "3-4pm" starts at 15:00); an end before its start is a time past midnight ("dalle 22 alle 2").
+5. **An hour from 1 to 6** is the afternoon's, alone, with its minutes said or with them in figures ("alle 3" is 15:00, "alle 3 e mezza" 15:30, "alle 4.30" 16:30, "at 3:30" 15:30; owner, §15, 3 Dec 2026, «An hour from 1 to 6 is the afternoon's, with its minutes too»); 7 to 12 is as written. What the text itself settles stays where it is: a zero before the hour ("03:00", "04:30"), "am", "del mattino", "di notte". "di/del pomeriggio", "di sera", "pm" add 12 to a morning hour; "di mattina", "am" keep it. The part of the day said right before an hour is its own: "stasera alle 8" is 20:00, "domani mattina alle 6" is 6:00. A range's end is the first such hour after its start ("dalle 9 alle 5" ends at 17:00; "3-4pm" starts at 15:00); an end before its start is a time past midnight ("dalle 22 alle 2").
 6. **A range** sets `end`; **a length** sets `length`, a `Found<Duration>`; neither leaves both null (the door adds an hour). A length needs its word ("durata", "dura", "per", "for", "lasting", "length", "duration"): "20 minuti di anticipo", "15 minuti prima", "arrive 10 minutes early", "48h before" are never a length, nor a time.
 7. **Vague words** ("mattina", "mattinata", "pomeriggio", "sera", "serata", "in giornata", "morning", "afternoon", "evening") are never an hour: with no time read, `VagueTime` with the span of the date's own word ("stasera"), or of the one right after the date ("domani pomeriggio"), or of the text's first. "buona serata", "good evening" are not one.
 8. **A date and no time**: a whole day, `NoTime`. A time and no date: `TimeWithoutDate`. Neither: `NoDate`.
@@ -455,8 +455,10 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
   box in Open.
 
 - [x] **11.1 Reading dates and times** (`:core:model`, `:core:domain`; no Android, no screen).
-  Built on 3 Dec 2026: the model, the reader and its 111 tests; the rules as built are §4.8, what
-  changed from this plan and what 11.2 finds in §15, «Step 11.1 built».
+  Built on 3 Dec 2026: the model, the reader and its tests; the rules as built are §4.8, what
+  changed from this plan and what 11.2 finds in §15, «Step 11.1 built». Rule 5 below changed the
+  same day, by the owner's answer: §15, «An hour from 1 to 6 is the afternoon's, with its minutes
+  too».
   - **The model** (`:core:model`, `TextDraft.kt`; the shape is the plan's, a better one found while
     building is written in the entry): `TextSpan(start, end)`, character offsets into the text as
     received, end exclusive; `Found<T>(value, span)`; `EventDraft(date: Found<LocalDate>?, start:
@@ -841,7 +843,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **A card's settings reaching the card, on the phone** (§15, 1 Dec 2026, «A card's settings: the process's work, and settled as they close»): a choice, then «Done» at once; a choice, then back; the opacity dragged, then the home gesture; several choices in a row. Each time the card on the home screen is the one the settings showed last, within a few seconds, with no screen off and on. Done by the owner on 1 Dec 2026 (§15, «A card's settings checked on the phone»).
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
 - [x] **The third door: a sentence typed in Tempo** (§15, 3 Dec 2026, «From a text to an event: the owner's answers»; owner: "mi piace ma lasciamo per dopo in una fase successiva"). A field in Tempo where the reader writes "cena con Marco venerdì alle 20", or pastes a text, and gets Phase 11's sheet, read by Phase 11's parser. Moved the same day to §11 as Phase 12, «An event written in Tempo», after Phase 11 (§15, 3 Dec 2026, «Labels in a template, and the third door a phase»): its steps outlined there, written in detail by its step 12.0 at Phase 11's close.
-- [ ] **An hour from 1 to 6 with its minutes in figures: the afternoon's?** (§15, 3 Dec 2026, «Step 11.1 built»; §4.8, rule 5.) The plan's rule 5 moves to the afternoon a bare hour only ("alle 3" is 15:00, and as built "alle 3 e mezza" 15:30, the minutes said); with its minutes in figures the hour is read as a clock shows it, so "ci vediamo alle 4.30" and "at 3:30" are 04:30 and 03:30, in the night, beside "alle 4" at 16:00. Options: (a) as built, the plan's letter; (b) an hour from 1 to 6 with no leading zero, no "am" and no "del mattino" is the afternoon's with or without minutes ("alle 4.30" 16:30, "3:30" 15:30; "04:30", "4:30 am" and "alle 4.30 del mattino" stay in the morning). Proposed: (b). Messages from a template write the leading zero ("ore 08:30"), people write "alle 4.30" and mean the afternoon, an appointment between one and six at night is rare, and the sheet shows the time to correct either way. Beside it, to weigh and not built: 7 to 12 stay as written, so "cena alle 8" and "dinner at 7" are in the morning; step 11.2's lexicon could say an evening's word ("cena", "dinner", "aperitivo") moves such an hour. Asked of the owner; (a) is built.
+- [x] **An hour from 1 to 6 with its minutes in figures: the afternoon's?** (§15, 3 Dec 2026, «Step 11.1 built»; §4.8, rule 5.) The plan's rule 5 moves to the afternoon a bare hour only ("alle 3" is 15:00, and as built "alle 3 e mezza" 15:30, the minutes said); with its minutes in figures the hour is read as a clock shows it, so "ci vediamo alle 4.30" and "at 3:30" are 04:30 and 03:30, in the night, beside "alle 4" at 16:00. Options: (a) as built, the plan's letter; (b) an hour from 1 to 6 with no leading zero, no "am" and no "del mattino" is the afternoon's with or without minutes ("alle 4.30" 16:30, "3:30" 15:30; "04:30", "4:30 am" and "alle 4.30 del mattino" stay in the morning). Proposed: (b). Messages from a template write the leading zero ("ore 08:30"), people write "alle 4.30" and mean the afternoon, an appointment between one and six at night is rare, and the sheet shows the time to correct either way. Beside it, to weigh and not built: 7 to 12 stay as written, so "cena alle 8" and "dinner at 7" are in the morning; step 11.2's lexicon could say an evening's word ("cena", "dinner", "aperitivo") moves such an hour. Asked of the owner; (a) was built. Answered on 3 Dec 2026: (b), "la tua proposta alla domanda per me va bene"; built the same day (§15, «An hour from 1 to 6 is the afternoon's, with its minutes too»). The hours from 7 to 12 beside an evening's word are step 11.2's to weigh, with its lexicon.
 
 Reread on 26 Nov 2026, at archive 03: six boxes open (a seventh, the month opened the morning after, was opened the same day, after it), the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone and TalkBack on Phase 10's new places (both carried from archive 03); the boxes closed since archive 02 keep their line, and the entries they name are in archive 03. The phases' open steps are in §11 (Phase 7, optional). No proposal undecided.
 
@@ -1237,3 +1239,36 @@ as the plan says; proposed to move it to the afternoon. Not built before it is a
   `dates`, `times`, `Found.said(text)`, today on Thursday 3 Dec 2026) are in `TextFixtures.kt`.
 - The memory notes' build commands hold as they are; the reader's tests alone run in seconds
   (`:core:domain:test --tests "com.callbackdev.tempo.core.domain.text.*"`).
+
+### An hour from 1 to 6 is the afternoon's, with its minutes too (owner, 3 Dec 2026)
+
+The question step 11.1 left in Open, answered the same day: "la tua proposta alla domanda per me
+va bene", which is (b). It changes rule 5 of §11's step 11.1 as planned ("a bare hour 1 to 6 …
+no minutes") and as that step built it («Step 11.1 built», above, "Rule 5").
+
+**What changed.** An hour from 1 to 6 is the afternoon's whether it stands alone, has its minutes
+said or has them in figures: "ci vediamo alle 4.30" is 16:30, "at 3:30" 15:30, "1:15" 13:15, "ore
+6,45" 18:45, "dalle 2.30 alle 4.30" 14:30 to 16:30. What the text itself settles stays where it
+is: a zero before the hour ("04:30", "alle 03"), "am", "del mattino", "di notte"; and the part of
+the day said before the hour is still its own ("domani mattina alle 6" is 6:00). 7 to 12 are as
+written, as before. One condition less in `Clock.time` (`TextClocks.kt`); `digital` stays, for
+what it always decided beside this: that a run of figures is an hour where a figure alone would
+need a word to say so.
+
+**Why.** A message written from a template writes the zero ("ore 08:30", "04:30"); a person writes
+"alle 4.30" and means the afternoon; an appointment between one and six at night is rare; and the
+sheet shows the time read, for the reader to correct. As planned, "alle 4" was 16:00 and "alle
+4.30" 04:30, twelve hours apart for a half hour.
+
+**What it costs.** An hour of the night written without its zero is read twelve hours late ("il
+treno parte alle 5.40", "sveglia alle 6.30"): the sheet shows 17:40, and the reader corrects it.
+The tests of rule 9 wrote Rome's skipped hour as "alle 2:30"; they now write it as a clock shows
+it, "alle 02:30", which is how a night hour is told from an afternoon's.
+
+**Measured.** 112 tests of the reader (one more: the minutes in figures, alone and in ranges);
+`test`, `spotlessCheck`, `:app:lintDebug` and `:app:checkForbiddenPermissions` green. The corpus
+did not move: none of its twenty messages wrote such an hour without its zero.
+
+**Left to step 11.2**, not built: the hours from 7 to 12 are as written, so "cena alle 8" and
+"dinner at 7" are in the morning. 11.2 brings the lexicon of appointments; whether an evening's
+word there ("cena", "dinner", "aperitivo") moves such an hour is asked with it.

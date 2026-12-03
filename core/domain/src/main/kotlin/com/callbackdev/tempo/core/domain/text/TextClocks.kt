@@ -4,9 +4,11 @@ import java.time.LocalTime
 
 /**
  * An hour as it was written, before it is decided which half of the day it is in (rule 5).
- * [digital]: its minutes are figures ("10:30"), so it is read as a clock shows it. [settled]: the
- * text itself said the half ("3pm", "9 di sera", "03:00", "mezzogiorno"), and nothing moves it.
- * Neither: an hour as it is said ("alle 3", "alle 3 e mezza"), the afternoon's from 1 to 6.
+ * [settled]: the text itself said the half ("3pm", "9 di sera", "03:00", "mezzogiorno"), and
+ * nothing moves it. Otherwise an hour from 1 to 6 is the afternoon's, with its minutes in figures
+ * too ("alle 3", "alle 4.30"): people write it so, a template writes the zero, and an appointment
+ * in those hours of the night is rare. [digital]: its minutes are figures ("10:30"), which makes a
+ * run of figures an hour where a figure alone would need a word to say so.
  */
 internal data class Clock(
     val hour: Int,
@@ -22,7 +24,7 @@ internal data class Clock(
         val moved = when {
             settled -> hour
             daypart != null -> daypart.hour(hour)
-            !digital && hour in AFTERNOON_HOURS -> hour + HALF_DAY
+            hour in AFTERNOON_HOURS -> hour + HALF_DAY
             else -> hour
         }
         return LocalTime.of(moved % DAY, minute)
