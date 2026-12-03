@@ -358,6 +358,23 @@ internal class Clocks(private val tokens: Tokens) {
         return from to to
     }
 
+    /**
+     * [read] as an evening's, where the text does not say which half of the day its hour from 7 to
+     * 11 is in ("alle 8", "8.30", "dalle 8 alle 10"): what the hour of a dinner is, for the caller
+     * that knows it is one (rule 5). Null where the text settles it ("08:00", "8 am", "8 di
+     * mattina"), by its end too: "dalle 8 alle 09:30" is a morning, and no evening that ends the
+     * day after.
+     */
+    fun evening(read: TimeRead): Pair<LocalTime, LocalTime?>? {
+        if (read.start.hour !in EVENING_HOURS) return null
+        val plain = resolve(read, null)
+        val late = resolve(read, Daypart.EVENING)
+        if (late.first == plain.first) return null
+        val forward = plain.second?.let { it > plain.first } ?: false
+        val backward = late.second?.let { it <= late.first } ?: false
+        return late.takeUnless { read.end?.settled == true && forward && backward }
+    }
+
     companion object {
         /** After an hour brought in by "alle", "ore", "at" or by nothing: a dash, or these words. */
         val PLAIN = setOf("to", "until", "till")
@@ -368,5 +385,6 @@ internal class Clocks(private val tokens: Tokens) {
         private const val SIXTY = 60
         private const val LAST_HOUR = 24
         private const val HALF_DAY = 12L
+        private val EVENING_HOURS = 7..11
     }
 }

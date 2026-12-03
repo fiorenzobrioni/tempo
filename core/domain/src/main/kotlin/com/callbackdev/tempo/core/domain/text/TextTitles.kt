@@ -2,8 +2,11 @@ package com.callbackdev.tempo.core.domain.text
 
 import com.callbackdev.tempo.core.model.DraftTitle
 
-/** A title read where the text names an appointment, from one token until another. */
-internal class TitleFound(val from: Int, val to: Int, val title: DraftTitle)
+/**
+ * A title read where the text names an appointment, from one token until another. [evening]: the
+ * appointment is an evening's by its word, which says what its hour is (rule 5).
+ */
+internal class TitleFound(val from: Int, val to: Int, val title: DraftTitle, val evening: Boolean = false)
 
 /**
  * Reads the title a text gives its event (PLANNING.md §4.8, «The title»), the surest first:
@@ -124,7 +127,7 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
 
             Tongue.ENGLISH -> described(head)
         }
-        return found(from, said(end, plain = tongue == Tongue.ITALIAN))
+        return found(from, said(end, plain = tongue == Tongue.ITALIAN), tokens[head].text in TextLexicon.evenings)
     }
 
     /** "dental appointment": the weak word with what says which, a title as any other. */
@@ -301,8 +304,11 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         return k.takeIf { words > 0 }
     }
 
-    private fun found(from: Int, to: Int): TitleFound =
-        TitleFound(from, to, DraftTitle(TextRest.cut(rest.sentence(from until to), MAX_LENGTH), rest.span(from, to)))
+    /** The title said from [from] until [to]. [evening]: its word is an evening's ("cena", "dinner"). */
+    private fun found(from: Int, to: Int, evening: Boolean = false): TitleFound {
+        val title = DraftTitle(TextRest.cut(rest.sentence(from until to), MAX_LENGTH), rest.span(from, to))
+        return TitleFound(from, to, title, evening)
+    }
 
     /**
      * The title of the appointment nearest to the date at [date] in its own sentence, the one before

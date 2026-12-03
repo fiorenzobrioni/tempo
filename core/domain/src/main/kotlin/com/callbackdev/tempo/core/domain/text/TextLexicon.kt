@@ -24,6 +24,12 @@ internal object TextLexicon {
             ).split(' ').forEach { put(it, Tongue.ENGLISH) }
     }
 
+    /**
+     * Of [appointments], the evening's: an hour from 7 to 11 said for one is the evening's ("cena alle
+     * 8"), where the text does not say otherwise. A lunch needs none: noon and one are where they are.
+     */
+    val evenings: Set<String> = setOf("cena", "aperitivo", "dinner")
+
     /** Written with a dash between its two words: "check-up", "pick-up". */
     val twoWords: Map<String, String> = mapOf("check" to "up", "pick" to "up")
 

@@ -6,6 +6,7 @@ import com.callbackdev.tempo.core.domain.agenda.Utc
 import com.callbackdev.tempo.core.model.DraftNote
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Duration
@@ -390,6 +391,69 @@ class TextEventTest {
             }
             assertThat(Duration.ofNanos(best).toMillis()).isLessThan(100)
         }
+    }
+
+    @Test
+    fun `an evening's word as the title moves an hour from 7 to 11 to the evening`() {
+        val starts = mapOf(
+            "cena domani alle 8" to "8=20:00",
+            "cena alle 8" to "8=20:00",
+            "cena con Marco venerdì alle 8.30" to "8.30=20:30",
+            "cena domani alle 11" to "11=23:00",
+            "stasera cena alle 9" to "9=21:00",
+            "aperitivo sabato alle 7" to "7=19:00",
+            "aperitivo sabato alle 7.30" to "7.30=19:30",
+            "dinner on Friday at 7" to "7=19:00",
+            "Christmas dinner on Friday at 8:15" to "8:15=20:15",
+        )
+        for ((text, start) in starts) assertWithMessage(text).that(read(text).start?.said(text)).isEqualTo(start)
+    }
+
+    @Test
+    fun `an evening's range ends after it starts`() {
+        val ranges = mapOf(
+            "cena domani dalle 8 alle 10" to "20:00-22:00",
+            "dinner on Friday from 7 to 9" to "19:00-21:00",
+            "cena sabato dalle 9 alle 2" to "21:00-02:00",
+            "cena domani dalle 8 alle 22" to "20:00-22:00",
+        )
+        for ((text, range) in ranges) {
+            val draft = read(text)
+            assertWithMessage(text).that("${draft.start?.value}-${draft.end?.value}").isEqualTo(range)
+        }
+    }
+
+    @Test
+    fun `what the text itself settles stays in the morning, dinner or not`() {
+        val starts = mapOf(
+            "cena domani alle 08:00" to "08:00",
+            "cena domani alle 8 di mattina" to "08:00",
+            "cena domani alle 8 del mattino" to "08:00",
+            "dinner on Friday at 8am" to "08:00",
+            "dinner on Friday at 8 a.m." to "08:00",
+            "domani mattina alle 8 cena" to "08:00",
+            // an end the text settles says which half the start is in
+            "cena domani dalle 8 alle 09:30" to "08:00",
+        )
+        for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
+    }
+
+    @Test
+    fun `an evening's word moves no other hour, and no other word moves one`() {
+        val starts = mapOf(
+            // noon is noon, the evening's hours are where they are, and 1 to 6 are rule 5's
+            "cena domani alle 12" to "12:00",
+            "cena domani alle 20" to "20:00",
+            "cena domani alle 6" to "18:00",
+            // a lunch, a meeting
+            "pranzo domani alle 11" to "11:00",
+            "lunch on Friday at 11" to "11:00",
+            "riunione domani alle 8" to "08:00",
+            "visita domani alle 9.30" to "09:30",
+            // the title is the meeting: the dinner after it has no hour here
+            "riunione domani alle 9, poi cena insieme" to "09:00",
+        )
+        for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
     }
 
     /** The words of [text] its draft says are a part of the day and no hour. */

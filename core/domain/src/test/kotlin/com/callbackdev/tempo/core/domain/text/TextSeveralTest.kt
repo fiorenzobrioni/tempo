@@ -127,6 +127,14 @@ class TextSeveralTest {
     }
 
     @Test
+    fun `an evening's word moves its own appointment's hour, and no other's`() {
+        val text = "aperitivo venerdì alle 7, cena sabato alle 8, visita lunedì alle 9"
+        assertThat(drafts(text).map { "${it.title?.value} ${it.start?.value}" })
+            .containsExactly("Aperitivo 19:00", "Cena 20:00", "Visita 09:00")
+            .inOrder()
+    }
+
+    @Test
     fun `each appointment is told what is its own`() {
         val text = "visita lunedì 1/12 alle 9, controllo il 12/12 alle 9"
         val drafts = drafts(text)

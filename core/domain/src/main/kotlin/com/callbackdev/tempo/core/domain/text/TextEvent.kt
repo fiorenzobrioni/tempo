@@ -117,13 +117,14 @@ object TextEvent {
                 }
                 if (time == null) vagueTime(date)?.let(::add)
             }
-            val title = titles.near(date)?.title
+            val named = titles.near(date)
+            val title = named?.title
                 ?: titles.sender()
                 ?: Titles.ofSubject(subject)
                 ?: titles.sentence()
             return draft(
                 date = date,
-                time = time,
+                time = time?.of(named),
                 length = found.lengths.firstOrNull(),
                 others = ranked,
                 title = title,
@@ -146,7 +147,7 @@ object TextEvent {
                 val others = found.dates.filter { it !in own && it.from in from until to }.sortedBy { it.deadline }
                 draft(
                     date = appointment.date,
-                    time = appointment.date.time,
+                    time = appointment.date.time?.of(appointment.title),
                     length = found.lengths.firstOrNull { it.from in from until to },
                     others = others,
                     title = appointment.title.title,
@@ -155,6 +156,12 @@ object TextEvent {
                 )
             }
         }
+
+        /**
+         * Rule 5: the time of an appointment that [title] names. An evening's ("cena", "dinner") has
+         * its hour from 7 to 11 in the evening, where the text does not say which half of the day.
+         */
+        private fun TimeFound.of(title: TitleFound?): TimeFound = evening?.takeIf { title?.evening == true } ?: this
 
         private fun draft(
             date: DateFound?,

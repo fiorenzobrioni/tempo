@@ -34,12 +34,17 @@ internal class DateFound(
     var time: TimeFound? = null
 }
 
-/** A time read, with its [end] when it is a range, and the [date] it was written beside. */
+/**
+ * A time read, with its [end] when it is a range, and the [date] it was written beside. [evening]:
+ * the same words as an evening's hour, where they could be one and the text does not say ("alle 8"
+ * as 20:00): for an appointment that is an evening's by its title (rule 5).
+ */
 internal class TimeFound(
     override val from: Int,
     override val to: Int,
     val start: Found<LocalTime>,
     val end: Found<LocalTime>?,
+    val evening: TimeFound? = null,
 ) : Piece {
     var labelled = false
     var deadline = false
@@ -478,16 +483,20 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
     private fun foundTime(read: TimeRead, at: Int): Int {
         val before = last?.takeIf { it.to == at || (it.to == at - 1 && tokens.isSymbol(it.to, ",")) }
         val daypart = (before as? VagueFound)?.daypart ?: (before as? DateFound)?.daypart
-        val (start, end) = clocks.resolve(read, daypart)
         val range = read.end
-        return add(
-            TimeFound(
+        fun found(times: Pair<LocalTime, LocalTime?>, evening: TimeFound?): TimeFound {
+            val (start, end) = times
+            return TimeFound(
                 from = read.start.from,
                 to = read.to,
                 start = Found(start, tokens.span(read.start.from, read.start.to)),
                 end = if (range != null && end != null) Found(end, tokens.span(range.from, range.to)) else null,
-            ),
-        )
+                evening = evening,
+            )
+        }
+        // with the part of the day said before it, the hour is settled: no other reading
+        val evening = if (daypart == null) clocks.evening(read)?.let { found(it, null) } else null
+        return add(found(clocks.resolve(read, daypart), evening))
     }
 
     private fun add(piece: Piece): Int {
