@@ -11,4 +11,16 @@
         <item name="android:windowSplashScreenBackground">@color/launch_ground</item>
         <item name="android:windowBackground">@color/launch_ground</item>
     </style>
+
+    <!-- The sheet over another app (FromTextActivity): a window with nothing of its own, so the
+         app the text came from stays in view under the sheet's scrim. The system gives a
+         translucent window no launch screen, so nothing flashes over that app before the sheet is
+         up; and the window has no animation of its own, since the sheet rises and goes down by
+         itself. -->
+    <style name="Theme.Tempo.Sheet" parent="Theme.Tempo">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>

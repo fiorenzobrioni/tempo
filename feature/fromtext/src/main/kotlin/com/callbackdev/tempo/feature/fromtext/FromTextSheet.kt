@@ -1,6 +1,8 @@
 package com.callbackdev.tempo.feature.fromtext
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -56,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.callbackdev.tempo.core.designsystem.components.CalendarDot
 import com.callbackdev.tempo.core.designsystem.components.SwitchRow
 import com.callbackdev.tempo.core.designsystem.format.uses24Hour
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
@@ -64,12 +70,18 @@ import com.callbackdev.tempo.core.designsystem.theme.tabular
 import com.callbackdev.tempo.core.domain.text.DraftDay
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
+import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FilledEvent
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import com.callbackdev.tempo.core.designsystem.R as DesignR
 
-/** What the sheet's touches do: the view model's corrections, and the two ways out. */
+/**
+ * What the sheet's touches do: the view model's corrections, the ways out, and once the event is in
+ * the calendar, its page there ([view]) and the text's next appointment ([show]).
+ */
 data class FromTextActions(
     val title: (String) -> Unit = {},
     val place: (String) -> Unit = {},
@@ -82,10 +94,11 @@ data class FromTextActions(
     val attach: (Boolean) -> Unit = {},
     val show: (Int) -> Unit = {},
     val open: (FilledEvent) -> Unit = {},
+    val view: (EventInstance) -> Unit = {},
     val close: () -> Unit = {},
 )
 
-internal object FromTextTags {
+object FromTextTags {
     const val LIST = "from_text_list"
     const val WHICH = "from_text_which"
     const val PREVIOUS = "from_text_previous"
@@ -113,6 +126,12 @@ internal object FromTextTags {
     const val CANCEL = "from_text_cancel"
     const val CLOSE = "from_text_close"
     const val PICKER_OK = "from_text_picker_ok"
+    const val DONE = "from_text_done"
+    const val SAVED = "from_text_saved"
+    const val ANOTHER = "from_text_another"
+    const val PROPOSE = "from_text_propose"
+    const val SEE = "from_text_see"
+    const val FINISH = "from_text_finish"
 
     fun alternative(index: Int) = "from_text_alternative_$index"
 
@@ -124,17 +143,35 @@ internal object FromTextTags {
  * comes back to it, and gone with nothing left running (PLANNING.md §9).
  *
  * @param onOpen «Open in calendar»: the event as proposed and corrected, for the calendar app's
- *   new-event page.
- * @param onClose «Cancel», «Close», or the sheet swiped away.
+ *   new-event page. Called once the view model has read the dates around it ([FromTextViewModel.leaving]):
+ *   what is saved there is found on the way back.
+ * @param onView «See in calendar»: the event saved, for its page in the calendar app.
+ * @param onClose «Cancel», «Close», «Done», or the sheet swiped away.
  */
 @Composable
-fun FromTextRoute(onOpen: (FilledEvent) -> Unit, onClose: () -> Unit, viewModel: FromTextViewModel = hiltViewModel()) {
+fun FromTextRoute(
+    onOpen: (FilledEvent) -> Unit,
+    onView: (EventInstance) -> Unit,
+    onClose: () -> Unit,
+    viewModel: FromTextViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.reread()
         onPauseOrDispose { }
     }
-    val actions = remember(viewModel, onOpen, onClose) {
+    val scope = rememberCoroutineScope()
+    var leaving by remember { mutableStateOf<Job?>(null) }
+    val open = { event: FilledEvent ->
+        // A second touch while the first is on its way opens nothing twice.
+        if (leaving?.isActive != true) {
+            leaving = scope.launch {
+                viewModel.leaving()
+                onOpen(event)
+            }
+        }
+    }
+    val actions = remember(viewModel, onOpen, onView, onClose) {
         FromTextActions(
             title = viewModel::setTitle,
             place = viewModel::setPlace,
@@ -146,7 +183,8 @@ fun FromTextRoute(onOpen: (FilledEvent) -> Unit, onClose: () -> Unit, viewModel:
             drop = viewModel::drop,
             attach = viewModel::setAttach,
             show = viewModel::show,
-            open = onOpen,
+            open = open,
+            view = onView,
             close = onClose,
         )
     }
@@ -161,11 +199,15 @@ fun FromTextRoute(onOpen: (FilledEvent) -> Unit, onClose: () -> Unit, viewModel:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FromTextSheet(state: FromTextUiState, actions: FromTextActions) {
-    ModalBottomSheet(
-        onDismissRequest = actions.close,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        FromTextContent(state, actions)
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    // A button that closes sends the sheet down as a swipe does, and leaves once it is down:
+    // over another app there is no page of Tempo's for it to vanish from.
+    val inSheet = remember(actions) {
+        actions.copy(close = { scope.launch { sheet.hide() }.invokeOnCompletion { actions.close() } })
+    }
+    ModalBottomSheet(onDismissRequest = actions.close, sheetState = sheet) {
+        FromTextContent(state, inSheet)
     }
 }
 
@@ -176,8 +218,14 @@ private enum class Picking {
     END,
 }
 
+/** The sheet's content: the event proposed, or, once it is in the calendar, the event saved. */
+@Composable
+internal fun FromTextContent(state: FromTextUiState, actions: FromTextActions, modifier: Modifier = Modifier) {
+    if (state is FromTextUiState.Done) DoneContent(state, actions, modifier) else DraftContent(state, actions, modifier)
+}
+
 /**
- * The sheet's content, top to bottom (PLANNING.md §11 step 11.4): what it is for; the title; the
+ * The proposal, top to bottom (PLANNING.md §11 step 11.4): what it is for; the title; the
  * date and the times as chips; the place; what the day already holds, in a sentence; what the
  * reader is told of the reading, a quiet line each; whether the message goes with the event; the
  * message, with what was read underlined. It scrolls inside itself, and the two buttons stay at
@@ -187,7 +235,7 @@ private enum class Picking {
  * screen while the reader types is the field's own, never a state on its way back.
  */
 @Composable
-internal fun FromTextContent(state: FromTextUiState, actions: FromTextActions, modifier: Modifier = Modifier) {
+private fun DraftContent(state: FromTextUiState, actions: FromTextActions, modifier: Modifier = Modifier) {
     val words = rememberFromTextWords(state)
     val focus = LocalFocusManager.current
     val titleFocus = remember { FocusRequester() }
@@ -275,6 +323,9 @@ internal fun FromTextContent(state: FromTextUiState, actions: FromTextActions, m
                     // A place read where no date was is still what the text says: shown, and kept.
                     if (placeShown) placeField()
                 }
+
+                // The event saved has a content of its own.
+                is FromTextUiState.Done -> Unit
             }
             Text(
                 text = stringResource(R.string.from_text_message),
@@ -623,6 +674,120 @@ private fun Foot(state: FromTextUiState, actions: FromTextActions) {
             }
         }
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+/**
+ * Back from the calendar app with the event saved (PLANNING.md §11 step 11.5; ADR 0006, decision
+ * 7): said in one sentence, which a screen reader says by itself as the reader returns, and under
+ * it the event as the calendar holds it, which is the editor's last word and may not be what was
+ * proposed: its calendar's mark, its title, its date and its times. Where the text names more
+ * appointments, the next one is a touch away. Nothing here goes by itself: it stays until «Done»,
+ * Back, or the sheet swiped away.
+ */
+@Composable
+private fun DoneContent(state: FromTextUiState.Done, actions: FromTextActions, modifier: Modifier = Modifier) {
+    val words = rememberFromTextWords(state)
+    val scheme = MaterialTheme.colorScheme
+    val next = state.next
+    Column(modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = ScreenMargin)
+                .testTag(FromTextTags.LIST),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                // The new event's colour, as the button that made it: the accent stays "now".
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(32.dp).background(scheme.secondaryContainer, CircleShape),
+                ) {
+                    Icon(
+                        TempoIcons.Check,
+                        contentDescription = null,
+                        tint = scheme.onSecondaryContainer,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.from_text_done),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .padding(start = 12.dp)
+                        .semantics {
+                            heading()
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                        .testTag(FromTextTags.DONE),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp, bottom = 8.dp)
+                    // One thing to a screen reader: the event, then when.
+                    .semantics(mergeDescendants = true) { }
+                    .testTag(FromTextTags.SAVED),
+            ) {
+                // Beside the title's first line, whatever the text size.
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(32.dp, 24.dp)) {
+                    CalendarDot(state.event.color, ground = scheme.surfaceContainerLow)
+                }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(text = words.title(state.event), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = words.saved(state.event, state.today),
+                        style = MaterialTheme.typography.bodyLarge.tabular(),
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (next != null) {
+                Text(
+                    text = pluralStringResource(R.plurals.from_text_another, state.left, state.left),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(top = 8.dp).testTag(FromTextTags.ANOTHER),
+                )
+                FilledTonalButton(
+                    onClick = { actions.show(next) },
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp).testTag(FromTextTags.PROPOSE),
+                ) {
+                    Text(
+                        stringResource(
+                            if (state.left > 1) R.string.from_text_propose_next else R.string.from_text_propose,
+                        ),
+                    )
+                }
+            }
+        }
+        // As the proposal's foot: the two wrap onto two lines where the text is large.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 4.dp, bottom = 12.dp),
+        ) {
+            if (state.canView) {
+                TextButton(onClick = { actions.view(state.event) }, modifier = Modifier.testTag(FromTextTags.SEE)) {
+                    Text(stringResource(R.string.from_text_see))
+                }
+            }
+            if (next == null) {
+                Button(
+                    onClick = actions.close,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.secondaryContainer,
+                        contentColor = scheme.onSecondaryContainer,
+                    ),
+                    modifier = Modifier.testTag(FromTextTags.FINISH),
+                ) { Text(stringResource(R.string.from_text_finish)) }
+            } else {
+                // One filled button to a sheet: with an appointment left, it is «Propose it».
+                TextButton(onClick = actions.close, modifier = Modifier.testTag(FromTextTags.FINISH)) {
+                    Text(stringResource(R.string.from_text_finish))
+                }
+            }
+        }
     }
 }
 

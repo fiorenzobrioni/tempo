@@ -33,6 +33,36 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!--
+          The two doors a text comes in by (Phase 11, ADR 0006): «Create event» in another app's
+          text selection menu (PROCESS_TEXT) and Share (SEND), each for plain text. Intent
+          filters, not permissions: Tempo reads a text only when the reader hands it one.
+
+          Its label is what both menus show. Its window is see-through (Theme.Tempo.Sheet): the
+          sheet stands over the app the text came from. The selection menu opens it for a result,
+          so in that app's own task; the share sheet opens it as a new document, a task of its
+          own: no affinity, so that task is never Tempo's with Today under the sheet, and out of
+          the recents, where a task that is one sheet has no reason to stay.
+        -->
+        <activity
+            android:name=".FromTextActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/from_text_label"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tempo.Sheet">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

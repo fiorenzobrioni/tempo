@@ -21,6 +21,7 @@ import com.callbackdev.tempo.core.domain.text.DraftDay
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.model.CalendarChoice
 import com.callbackdev.tempo.core.model.NumericDateOrder
+import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Done
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.NoDate
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Proposal
 import com.google.common.truth.Truth.assertThat
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -362,6 +364,208 @@ class FromTextViewModelTest {
         val model = viewModel(saved).apply { start(long, null, NumericDateOrder.DAY_MONTH) }
         assertThat(model.proposal().text).isEqualTo(long)
         assertThat(saved.get<String>("text")).isNull()
+    }
+
+    @Test
+    fun `leaving for the calendar app reads the dates around the event, and says nothing yet`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        // From the day before today to a month past the event, widened as every read of dates is.
+        assertThat(FakeCalendarProvider.windows.last()).isEqualTo(
+            s.at("2026-12-01T00:00").toInstant().toEpochMilli() to s.at("2027-01-14T00:00").toInstant().toEpochMilli(),
+        )
+        assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+    }
+
+    @Test
+    fun `back with the event saved, the sheet says done with what the calendar holds`() {
+        FakeCalendarProvider.instances = listOf(s.meeting)
+        val model = started()
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(s.meeting, s.savedVisit)
+        model.reread()
+        val done = model.done()
+        // As saved: the title and the end are the editor's, not the proposal's.
+        assertThat(done.event.eventId).isEqualTo(s.savedVisit.eventId)
+        assertThat(done.event.title).isEqualTo("Cardiologist")
+        assertThat(done.event.end).isEqualTo(s.at("2026-12-12T11:15").toInstant())
+        assertThat(done.which).isEqualTo(0)
+        assertThat(done.left).isEqualTo(0)
+        assertThat(done.next).isNull()
+        // No app here opens an event's page.
+        assertThat(done.canView).isFalse()
+    }
+
+    @Test
+    fun `done says whether an app opens the event's page`() {
+        val calendarApp = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = "org.example.calendar"
+                name = "org.example.calendar.EventActivity"
+            }
+        }
+        shadowOf(app.packageManager).addResolveInfoForIntent(CalendarIntents.view(s.savedVisit), calendarApp)
+        val model = started()
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        model.reread()
+        assertThat(model.done().canView).isTrue()
+    }
+
+    @Test
+    fun `an event saved in a calendar hidden on Today is found all the same`() {
+        runBlocking {
+            settings.update {
+                it.copy(
+                    calendarChoices = listOf(
+                        CalendarChoice(s.work.id, s.work.accountType, s.work.accountName, s.work.name, shown = false),
+                    ),
+                )
+            }
+        }
+        val model = started()
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        model.reread()
+        assertThat(model.done().event.calendarId).isEqualTo(s.work.id)
+    }
+
+    @Test
+    fun `saved a moment after the return, the calendar's change brings done`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        reads(2) { model.reread() }
+        assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+        // The calendar app writes the provider a moment after its page closes.
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        changed()
+        assertThat(model.done().event.title).isEqualTo("Cardiologist")
+    }
+
+    @Test
+    fun `back with nothing saved, the proposal stands as the reader left it`() {
+        FakeCalendarProvider.instances = listOf(s.meeting)
+        val model = started()
+        model.proposal()
+        model.setTitle("Mine")
+        model.leave()
+        reads(2) { model.reread() }
+        val state = model.state.value as Proposal
+        assertThat(state.draft.title?.value).isEqualTo("Mine")
+        assertThat(state.day).isInstanceOf(DraftDay.Overlaps::class.java)
+    }
+
+    @Test
+    fun `an event that was there and moved meanwhile is not taken for the one saved`() {
+        FakeCalendarProvider.instances = listOf(s.meeting)
+        val model = started()
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(s.timed(2, "2026-12-12T14:00", "2026-12-12T15:30", "Meeting", s.work))
+        reads(2) { model.reread() }
+        assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+    }
+
+    @Test
+    fun `a minute after the return the look is over, and an event that comes later is not the one`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        reads(2) { model.reread() }
+        model.clock = Clock.fixed(s.now.toInstant().plusSeconds(61), s.zone)
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        val asked = FakeCalendarProvider.windows.size
+        changed()
+        // The day is read again, as at any change, and the proposal now overlaps that event; the
+        // dates around it are not read, and nothing says done.
+        assertThat(model.proposal { it.day is DraftDay.Overlaps }.draft.title?.value).isEqualTo("Cardiology visit")
+        assertThat(FakeCalendarProvider.windows).hasSize(asked + 1)
+    }
+
+    @Test
+    fun `a second return with nothing saved ends the look`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        reads(2) { model.reread() }
+        reads(1) { model.reread() }
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        reads(1) { changed() }
+        assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+    }
+
+    @Test
+    fun `of two appointments, done counts the one left, and each is found when it is saved`() {
+        val first = s.timed(30, "2027-01-15T09:00", "2027-01-15T10:00", "First visit")
+        val second = s.timed(31, "2027-01-22T09:00", "2027-01-22T09:30", "Check-up")
+        val model = started(s.TWO_VISITS)
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(first)
+        model.reread()
+        val done = model.done()
+        assertThat(done.event.eventId).isEqualTo(30)
+        assertThat(done.count).isEqualTo(2)
+        assertThat(done.left).isEqualTo(1)
+        assertThat(done.next).isEqualTo(1)
+        // «Propose it»: the other appointment, as it was read.
+        model.show(1)
+        assertThat(model.proposal { it.which == 1 && it.day != null }.draft.title?.value).isEqualTo("Check-up")
+        model.leave()
+        FakeCalendarProvider.instances = listOf(first, second)
+        model.reread()
+        val last = model.done { it.which == 1 }
+        assertThat(last.event.eventId).isEqualTo(31)
+        assertThat(last.left).isEqualTo(0)
+        assertThat(last.next).isNull()
+        // The first is in the calendar still, and the sheet still says so.
+        model.show(0)
+        assertThat(model.done { it.which == 0 }.event.eventId).isEqualTo(30)
+    }
+
+    @Test
+    fun `without the permission nothing is read on the way out, and the proposal stands on the way back`() {
+        shadowOf(app).denyPermissions(Manifest.permission.READ_CALENDAR)
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        val model = started()
+        model.proposal { it.dayUnknown }
+        model.leave()
+        model.reread()
+        assertThat(FakeCalendarProvider.windows).isEmpty()
+        assertThat(model.proposal { it.dayUnknown }.draft.title?.value).isEqualTo("Cardiology visit")
+    }
+
+    @Test
+    fun `another text read meanwhile forgets what was handed over`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        model.read(s.DINNER, null, NumericDateOrder.DAY_MONTH)
+        model.proposal { it.text == s.DINNER && it.day != null }
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        reads(1) { model.reread() }
+        assertThat((model.state.value as Proposal).text).isEqualTo(s.DINNER)
+    }
+
+    private fun FromTextViewModel.done(what: (Done) -> Boolean = { true }): Done =
+        runBlocking { withTimeout(WAIT_MILLIS) { state.filterIsInstance<Done>().first(what) } }
+
+    /** «Open in calendar», up to where the calendar app's page would open. */
+    private fun FromTextViewModel.leave() = runBlocking { leaving() }
+
+    /** The calendar changed: the observer's burst is waited for by whoever waits for its read. */
+    private fun changed() = app.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null)
+
+    /** Does [what], and waits until the calendar has been asked [more] times more: the reads it leads to. */
+    private fun reads(more: Int, what: () -> Unit) {
+        val before = FakeCalendarProvider.windows.size
+        what()
+        runBlocking { withTimeout(WAIT_MILLIS) { while (FakeCalendarProvider.windows.size < before + more) delay(10) } }
     }
 
     private fun observers() = shadowOf(app.contentResolver).getContentObservers(CalendarContract.CONTENT_URI)

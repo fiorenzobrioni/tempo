@@ -48,6 +48,25 @@ object TextEvent {
         return TextReading(listOf(reading.one(titles, subject)))
     }
 
+    /**
+     * [read]'s `order` for a reader whose language writes a day and a month in figures with
+     * [pattern] ("d/M", "M/d", "dd.MM."): the month first where its field comes first, the day
+     * first otherwise, and for a pattern that says neither. Words written into a pattern between
+     * quotes are not its fields.
+     */
+    fun order(pattern: String): NumericDateOrder {
+        var quoted = false
+        for (char in pattern) {
+            when {
+                char == '\'' -> quoted = !quoted
+                quoted -> Unit
+                char == 'd' -> return NumericDateOrder.DAY_MONTH
+                char == 'M' || char == 'L' -> return NumericDateOrder.MONTH_DAY
+            }
+        }
+        return NumericDateOrder.DAY_MONTH
+    }
+
     /** [MAX_LENGTH], or one less where that would cut a character of two halves. */
     private fun readLength(text: String): Int = when {
         text.length <= MAX_LENGTH -> text.length

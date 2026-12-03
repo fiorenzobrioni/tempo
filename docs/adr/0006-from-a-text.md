@@ -67,7 +67,9 @@ moment the reader can give Tempo by hand, from any app, with no permission at al
 
 7. **The way back is checked, not trusted.** When the reader comes back from the calendar app,
    the sheet reads the dates around the event again and finds the event that was not there before
-   (`NewEvents`, over every calendar, hidden ones included). Found: «Done», drawn from what was
+   (`WayBack`: the one whose id was not there, over every calendar, hidden ones included; step
+   11.5 built it so and not on `NewEvents`, whose key of an id and a start takes an event that
+   moved meanwhile for a new one). Found: «Done», drawn from what was
    saved. Not found: the proposal again, with nothing said: the reader may have left on purpose.
 
 8. **Nothing kept, nothing running.** The text lives in the sheet's memory (its saved state across

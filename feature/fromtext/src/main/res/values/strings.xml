@@ -87,4 +87,18 @@
     <string name="from_text_no_calendar_app">No calendar app on this phone can create the event.</string>
     <string name="from_text_close">Close</string>
     <string name="from_text_ok">OK</string>
+
+    <!-- Back from the calendar app, with the event saved there. -->
+    <string name="from_text_done">Done: it’s in your calendar.</string>
+    <!-- The event as saved: %1$s its date ("Sat, 12 Dec"), %2$s its times, or "All day". -->
+    <string name="from_text_saved_when">%1$s · %2$s</string>
+    <!-- %1$d how many of the message's appointments are not in the calendar yet. -->
+    <plurals name="from_text_another">
+        <item quantity="one">There’s another appointment in the message.</item>
+        <item quantity="other">There are %1$d more appointments in the message.</item>
+    </plurals>
+    <string name="from_text_propose">Propose it</string>
+    <string name="from_text_propose_next">Propose the next one</string>
+    <string name="from_text_see">See in calendar</string>
+    <string name="from_text_finish">Done</string>
 </resources>

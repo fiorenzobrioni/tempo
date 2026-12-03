@@ -9,6 +9,7 @@ import com.callbackdev.tempo.core.domain.text.DraftMark
 import com.callbackdev.tempo.core.domain.text.SkippedTime
 import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DraftNote
+import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.UserSettings
 import java.time.LocalDate
@@ -16,10 +17,11 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * The sheet, as it is drawn (PLANNING.md §11 step 11.4): the text the reader handed over, the
- * event read in it as they have corrected it, and what the calendar says of its day. Immutable,
- * built by [FromTextViewModel]; the sheet is a plain function of it, so its tests draw it without a
- * provider. Held in memory and nowhere else: the text is the reader's.
+ * The sheet, as it is drawn (PLANNING.md §11 steps 11.4 and 11.5): the text the reader handed over,
+ * the event read in it as they have corrected it, and what the calendar says of its day; or, back
+ * from the calendar app, the event they saved there. Immutable, built by [FromTextViewModel]; the
+ * sheet is a plain function of it, so its tests draw it without a provider. Held in memory and
+ * nowhere else: the text is the reader's.
  *
  * @property text the text as received: what is underlined is underlined in it.
  * @property which the appointment shown, from 0, of the [count] the text names.
@@ -88,7 +90,40 @@ sealed interface FromTextUiState {
         override val canOpen: Boolean,
         val cut: Boolean,
     ) : FromTextUiState
+
+    /**
+     * The event is in the calendar: the reader saved it in the calendar app, and Tempo found it
+     * there when they came back (ADR 0006, decision 7). Drawn from what was saved and not from
+     * what was proposed: the editor had the last word. It stays until the reader closes the sheet.
+     *
+     * @property event the calendar's own row: its title, its date and its times as saved.
+     * @property canView whether an app on the phone opens the event's page: «See in calendar» is
+     *   not drawn otherwise.
+     * @property left how many of the text's appointments are not in the calendar yet.
+     * @property next the first of them, from 0, for «Propose it»; null when none is left.
+     */
+    data class Done(
+        override val text: String,
+        override val draft: DraftEdit,
+        override val which: Int,
+        override val count: Int,
+        override val today: LocalDate,
+        override val zone: ZoneId,
+        override val clockFormat: ClockFormat,
+        override val canOpen: Boolean,
+        val event: EventInstance,
+        val canView: Boolean,
+        val left: Int,
+        val next: Int?,
+    ) : FromTextUiState
 }
+
+/**
+ * An event found in the calendar after the sheet handed one over ([FromTextUiState.Done]).
+ *
+ * @property canView whether an app on the phone opens its page.
+ */
+data class SavedEvent(val event: EventInstance, val canView: Boolean)
 
 /**
  * The sheet's state from what is known at [now]: the drafts as corrected, the reader's settings and
@@ -98,6 +133,8 @@ sealed interface FromTextUiState {
  * @param which the draft on screen, from 0.
  * @param read the calendar on that draft's date: null while it is being read, and where the draft
  *   has no date. Weighed with the reader's own choices, as Today weighs a day.
+ * @param saved the drafts found saved in the calendar, each by its place among [drafts]: one of
+ *   them on screen is [FromTextUiState.Done].
  */
 internal fun fromTextState(
     text: String,
@@ -107,10 +144,28 @@ internal fun fromTextState(
     read: CalendarRead?,
     canOpen: Boolean,
     now: ZonedDateTime,
+    saved: Map<Int, SavedEvent> = emptyMap(),
 ): FromTextUiState {
     val draft = drafts[which]
     val zone = now.zone
     val today = now.toLocalDate()
+    saved[which]?.let { found ->
+        val left = drafts.indices.filter { it !in saved }
+        return FromTextUiState.Done(
+            text = text,
+            draft = draft,
+            which = which,
+            count = drafts.size,
+            today = today,
+            zone = zone,
+            clockFormat = settings.clockFormat,
+            canOpen = canOpen,
+            event = found.event,
+            canView = found.canView,
+            left = left.size,
+            next = left.firstOrNull(),
+        )
+    }
     val date = draft.date?.value
     val times = draft.times(zone)
     if (date == null || times == null) {

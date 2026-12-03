@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -35,6 +36,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.model.ClockFormat
+import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.testing.assertAccessible
 import com.callbackdev.tempo.core.testing.walkPage
@@ -564,7 +566,135 @@ class FromTextScreenTest {
         tag(FromTextTags.TITLE).assert(hasText("Cardiology visit"))
         tag(FromTextTags.OPEN).assertIsDisplayed()
         compose.assertAccessible()
+        // The sheet goes down first, as when it is swiped away, and leaves once it is down.
         tag(FromTextTags.CANCEL).performClick()
+        compose.waitForIdle()
+        assertThat(closed).isTrue()
+    }
+
+    @Test
+    fun `back with the event saved, the sheet says so and shows what the calendar holds`() {
+        draw(s.done())
+        tag(FromTextTags.DONE).assertTextEquals("Done: it’s in your calendar.")
+        // Said by a screen reader as the reader returns, with no touch.
+        tag(FromTextTags.DONE)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        // As saved, not as proposed: the reader changed the title and the end in the editor.
+        tag(FromTextTags.SAVED).assert(hasText("Cardiologist")).assert(hasText("Sat, 12 Dec · 10:30 – 11:15"))
+        tag(FromTextTags.SEE).assert(hasText("See in calendar")).assertHasClickAction()
+        tag(FromTextTags.FINISH).assert(hasText("Done")).assertHasClickAction()
+        tag(FromTextTags.ANOTHER).assertDoesNotExist()
+        tag(FromTextTags.PROPOSE).assertDoesNotExist()
+        // Nothing left to correct, and no way to make the event a second time.
+        tag(FromTextTags.TITLE).assertDoesNotExist()
+        tag(FromTextTags.OPEN).assertDoesNotExist()
+        tag(FromTextTags.MESSAGE).assertDoesNotExist()
+        compose.assertAccessible()
+        compose.writeScreenshot("from-text-done")
+    }
+
+    @Test
+    fun `from done, the event's page in the calendar, or out`() {
+        val viewed = mutableListOf<EventInstance>()
+        var closed = false
+        draw(s.done(), FromTextActions(view = { viewed += it }, close = { closed = true }))
+        tag(FromTextTags.SEE).performClick()
+        assertThat(viewed).containsExactly(s.savedVisit)
+        assertThat(closed).isFalse()
+        tag(FromTextTags.FINISH).performClick()
+        assertThat(closed).isTrue()
+    }
+
+    @Test
+    fun `where no app opens an event, done has no button for it`() {
+        draw(s.done(canView = false))
+        tag(FromTextTags.SEE).assertDoesNotExist()
+        tag(FromTextTags.FINISH).assertIsDisplayed()
+        compose.assertAccessible()
+    }
+
+    @Test
+    fun `a whole day saved says its date, and that it is the whole day`() {
+        draw(s.done(s.WHOLE_DAY, s.savedTrip))
+        tag(FromTextTags.SAVED).assert(hasText("School trip")).assert(hasText("Sat, 12 Dec · All day"))
+    }
+
+    @Test
+    fun `several whole days saved say from which to which`() {
+        draw(s.done(s.WHOLE_DAY, s.allDay(22, "2026-12-12", 3, "School trip")))
+        tag(FromTextTags.SAVED).assert(hasText("From Sat, 12 Dec to Mon, 14 Dec"))
+    }
+
+    @Test
+    fun `an event saved for another year says the year, and one with no title says so`() {
+        draw(s.done(event = s.timed(23, "2027-01-15T09:00", "2027-01-15T10:00", null)))
+        tag(FromTextTags.SAVED).assert(hasText("(No title)")).assert(hasText("Fri, 15 Jan 2027 · 09:00 – 10:00"))
+    }
+
+    @Test
+    fun `another appointment in the message is a touch away`() {
+        val shown = mutableListOf<Int>()
+        draw(s.done(s.TWO_VISITS), FromTextActions(show = { shown += it }))
+        tag(FromTextTags.ANOTHER).assertTextEquals("There’s another appointment in the message.")
+        tag(FromTextTags.PROPOSE).assert(hasText("Propose it")).performClick()
+        assertThat(shown).containsExactly(1)
+        compose.assertAccessible()
+        compose.writeScreenshot("from-text-done-another")
+    }
+
+    @Test
+    fun `the last of two saved has nothing more to propose`() {
+        draw(s.done(s.TWO_VISITS, which = 1, others = setOf(0)))
+        tag(FromTextTags.ANOTHER).assertDoesNotExist()
+        tag(FromTextTags.PROPOSE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `of three with the second saved first, two more are counted and the first is proposed`() {
+        val shown = mutableListOf<Int>()
+        draw(s.done(s.THREE_VISITS, which = 1), FromTextActions(show = { shown += it }))
+        tag(FromTextTags.ANOTHER).assertTextEquals("There are 2 more appointments in the message.")
+        tag(FromTextTags.PROPOSE).assert(hasText("Propose the next one")).performClick()
+        assertThat(shown).containsExactly(0)
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
+    fun `done in Italian`() {
+        draw(s.done(s.TWO_VISITS))
+        tag(FromTextTags.DONE).assertTextEquals("Fatto: è nel tuo calendario.")
+        tag(FromTextTags.SAVED).assert(hasText("Sab 12 dic · 10:30 – 11:15"))
+        tag(FromTextTags.ANOTHER).assertTextEquals("C’è un altro appuntamento nel messaggio.")
+        tag(FromTextTags.PROPOSE).assert(hasText("Proponilo"))
+        tag(FromTextTags.SEE).assert(hasText("Vedi nel calendario"))
+        tag(FromTextTags.FINISH).assert(hasText("Fine"))
+        compose.assertAccessible()
+        compose.writeScreenshot("from-text-done-it")
+    }
+
+    @Test
+    fun `done in the dark`() {
+        draw(s.done(s.TWO_VISITS), dark = true)
+        compose.assertAccessible()
+        compose.writeScreenshot("from-text-done-dark")
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h891dp-xxhdpi", fontScale = 2f)
+    fun `done reads at twice the text size`() {
+        draw(s.done(s.TWO_VISITS))
+        tag(FromTextTags.FINISH).assertIsDisplayed()
+        compose.walkPage(hasTestTag(FromTextTags.LIST), "from-text-done-large-text")
+    }
+
+    @Test
+    fun `done in its sheet goes down, then leaves`() {
+        var closed = false
+        compose.setContent { TempoTheme { FromTextSheet(s.done(), FromTextActions(close = { closed = true })) } }
+        tag(FromTextTags.DONE).assertIsDisplayed()
+        compose.assertAccessible()
+        tag(FromTextTags.FINISH).performClick()
+        compose.waitForIdle()
         assertThat(closed).isTrue()
     }
 

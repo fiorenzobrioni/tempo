@@ -1,0 +1,96 @@
+package com.callbackdev.tempo
+
+import android.app.LocaleManager
+import android.os.Bundle
+import android.text.format.DateFormat
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.callbackdev.tempo.core.calendar.CalendarIntents
+import com.callbackdev.tempo.core.data.settings.SettingsRepository
+import com.callbackdev.tempo.core.domain.text.TextEvent
+import com.callbackdev.tempo.core.model.EventInstance
+import com.callbackdev.tempo.core.model.FilledEvent
+import com.callbackdev.tempo.core.model.NumericDateOrder
+import com.callbackdev.tempo.feature.fromtext.FromTextRoute
+import com.callbackdev.tempo.feature.fromtext.FromTextViewModel
+import com.callbackdev.tempo.shell.HandedText
+import com.callbackdev.tempo.shell.ReaderTheme
+import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
+import javax.inject.Inject
+
+/**
+ * The two doors a text comes in by (PLANNING.md §11 step 11.5; ADR 0006, decision 1): «Create
+ * event» in another app's text selection menu, and Share. Both open the same sheet, over the app
+ * the text came from: this activity's window has nothing of its own in it (`Theme.Tempo.Sheet`),
+ * and none of Tempo's pages is under it.
+ *
+ * It reads the text from the intent, gives it to the sheet's view model once, and opens what the
+ * sheet asks for: the calendar app's new-event page filled in, and, once the event is saved there,
+ * its page. It gives nothing back to the app that opened it, keeps nothing (the text lives in the
+ * view model and its saved state), and leaves no picture of the reader's message in the recents.
+ */
+@AndroidEntryPoint
+class FromTextActivity : ComponentActivity() {
+    @Inject lateinit var settingsRepository: SettingsRepository
+
+    private val viewModel: FromTextViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The selection menu opens this for a result, to put a text in place of the selected one.
+        // Tempo has none to give: said now, whatever way the sheet is left.
+        setResult(RESULT_CANCELED)
+        setRecentsScreenshotEnabled(false)
+        val handed = HandedText.of(intent)
+        if (handed == null) {
+            finish()
+            return
+        }
+        enableEdgeToEdge()
+        // Once: drawn again after a rotation, or back after the process was put away, the view
+        // model has its text already and keeps what the reader corrected.
+        viewModel.start(handed.text, handed.subject, numericOrder())
+        setContent {
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
+            // Nothing until the settings are read: over another app, a frame in the wrong theme
+            // is worse than a moment with none.
+            settings?.let {
+                ReaderTheme(it) {
+                    FromTextRoute(onOpen = ::open, onView = ::view, onClose = ::finish, viewModel = viewModel)
+                }
+            }
+        }
+    }
+
+    /** «Open in calendar»: the calendar app's new-event page, where the reader saves the event or does not. */
+    private fun open(event: FilledEvent) {
+        runCatching { startActivity(CalendarIntents.insert(event)) }
+    }
+
+    /** «See in calendar»: the event as saved, on its own page. */
+    private fun view(event: EventInstance) {
+        runCatching { startActivity(CalendarIntents.view(event)) }
+    }
+
+    /**
+     * How a date of figures alone is read ("3/4"), from how the phone's own language and region
+     * write one. The phone's, not the language Tempo was set to speak in the system's per-app
+     * picker, which names no region: with Tempo in English on an Italian phone, "3/4" is still
+     * the third of April.
+     */
+    private fun numericOrder(): NumericDateOrder {
+        val phone = runCatching { getSystemService(LocaleManager::class.java)?.systemLocales }.getOrNull()
+        val locale: Locale = phone?.takeUnless { it.isEmpty }?.get(0) ?: resources.configuration.locales[0]
+        return TextEvent.order(DateFormat.getBestDateTimePattern(locale, DAY_AND_MONTH))
+    }
+
+    private companion object {
+        /** The skeleton of a date in figures with no year: the locale's pattern for it says which comes first. */
+        const val DAY_AND_MONTH = "dM"
+    }
+}

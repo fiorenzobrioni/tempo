@@ -13,6 +13,7 @@ import com.callbackdev.tempo.core.domain.agenda.AgendaWindow
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.domain.text.TextEvent
+import com.callbackdev.tempo.core.domain.text.WayBack
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.core.model.UserSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -50,7 +53,12 @@ import javax.inject.Inject
  *   (hidden calendars, declined invitations), and weighed against the draft's times
  *   ([DraftDay]): read again when the date changes, when the calendar changes
  *   (`CalendarChanges`, bound to the sheet's collection) and when the reader comes back
- *   ([reread]); a correction of the times weighs the same read again, with no query.
+ *   ([reread]); a correction of the times weighs the same read again, with no query;
+ * - the way back is checked, not trusted (ADR 0006, decision 7): as the reader leaves for the
+ *   calendar app the dates around the draft are read, in every calendar ([leaving]); when they
+ *   come back, and at each change of the calendar for [REVEAL_WINDOW] after, the same dates are
+ *   read again, and an event that was not there is the one they saved ([WayBack]): the sheet says
+ *   so from then on ([FromTextUiState.Done]). None found, the proposal stands as it was.
  *
  * Nothing runs once the sheet is gone: the flows stop five seconds after it (`WhileSubscribed`),
  * and there is no timer in it at all (§9).
@@ -71,13 +79,39 @@ class FromTextViewModel @Inject constructor(
     /** The phone's clock; the tests' own. */
     internal var clock: Clock = Clock.systemDefaultZone()
 
-    /** A text and what was read in it, as corrected since: [which] of [drafts] is on screen. */
-    private data class Reading(val text: String, val drafts: List<DraftEdit>, val which: Int = 0) {
+    /**
+     * A text and what was read in it, as corrected since: [which] of [drafts] is on screen.
+     *
+     * @property saved the drafts found saved in the calendar, each by its place among [drafts].
+     */
+    private data class Reading(
+        val text: String,
+        val drafts: List<DraftEdit>,
+        val which: Int = 0,
+        val saved: Map<Int, SavedEvent> = emptyMap(),
+    ) {
         val draft: DraftEdit get() = drafts[which]
     }
 
+    /**
+     * What the dates around a draft held when it was handed to the calendar app, and when the
+     * reader came back.
+     *
+     * @property which the draft handed over, by its place among the text's.
+     * @property window the dates read, and read again on the way back.
+     * @property known the events they held, by their ids.
+     * @property back the first return since; null while the reader is away.
+     */
+    private data class Awaiting(
+        val which: Int,
+        val window: AgendaWindow,
+        val known: Set<Long>,
+        val back: Instant? = null,
+    )
+
     private val reading = MutableStateFlow<Reading?>(null)
     private val rereads = MutableStateFlow(0)
+    private val awaiting = MutableStateFlow<Awaiting?>(null)
     private var reader: Job? = null
 
     private val settings: Flow<UserSettings> = settingsRepository.settings
@@ -96,6 +130,7 @@ class FromTextViewModel @Inject constructor(
     ) { date, _ -> date }
         .mapLatest { date ->
             val now = ZonedDateTime.now(clock)
+            lookBack(now)
             Snapshot(
                 date = date,
                 read = date?.let { source.read(AgendaWindow.of(it, it, now.zone)) },
@@ -136,6 +171,8 @@ class FromTextViewModel @Inject constructor(
 
     private fun load(text: String, subject: String?, order: NumericDateOrder) {
         reader?.cancel()
+        // Whatever was handed over was another text's.
+        awaiting.value = null
         reader = viewModelScope.launch {
             val now = ZonedDateTime.now(clock)
             val drafts = withContext(Dispatchers.Default) {
@@ -172,9 +209,50 @@ class FromTextViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.update { it.copy(attachMessage = on) } }
     }
 
-    /** Back on the sheet: the permission, the calendar and the calendar app may all have changed. */
+    /**
+     * Back on the sheet: the permission, the calendar and the calendar app may all have changed.
+     * The first return since an event was handed over starts the [REVEAL_WINDOW] in which the one
+     * saved is looked for; a later return ends it (the reader left the editor without saving).
+     */
     fun reread() {
+        awaiting.update { it?.takeIf { waiting -> waiting.back == null }?.copy(back = clock.instant()) }
         rereads.value++
+    }
+
+    /**
+     * «Open in calendar», before the calendar app's page opens: the dates around the draft on
+     * screen are read as they are, in every calendar, and kept in memory; what is there when the
+     * reader comes back and is not there now is the event they saved. Returns once they are read,
+     * which is when the caller opens the page. Without the permission nothing is read, and nothing
+     * is looked for on the way back: the proposal stands.
+     */
+    suspend fun leaving() {
+        val read = reading.value ?: return
+        val date = read.draft.date?.value ?: return
+        val now = ZonedDateTime.now(clock)
+        val window = WayBack.window(now.toLocalDate(), date, now.zone)
+        val held = source.read(window) as? CalendarRead.Read
+        awaiting.value = held?.let { Awaiting(read.which, window, WayBack.known(it.instances)) }
+    }
+
+    /**
+     * The way back: once the reader has returned, and for [REVEAL_WINDOW], the dates read as they
+     * left are read again. An event that was not there is the one they saved: kept with its draft,
+     * for as long as the sheet is up, and looked for no more.
+     */
+    private suspend fun lookBack(now: ZonedDateTime) {
+        val waiting = awaiting.value ?: return
+        val back = waiting.back ?: return
+        if (now.toInstant().isAfter(back.plus(REVEAL_WINDOW))) {
+            awaiting.compareAndSet(waiting, null)
+            return
+        }
+        val read = source.read(waiting.window) as? CalendarRead.Read ?: return
+        val event = WayBack.saved(read.instances, waiting.known) ?: return
+        val saved = SavedEvent(event, CalendarIntents.canOpen(context, CalendarIntents.view(event)))
+        if (awaiting.compareAndSet(waiting, null)) {
+            reading.update { it?.copy(saved = it.saved + (waiting.which to saved)) }
+        }
     }
 
     private fun correct(change: (DraftEdit) -> DraftEdit) = reading.update { read ->
@@ -192,6 +270,7 @@ class FromTextViewModel @Inject constructor(
             read = snapshot.read.takeIf { snapshot.date == reading.draft.date?.value },
             canOpen = snapshot.canOpen,
             now = ZonedDateTime.now(clock),
+            saved = reading.saved,
         )
     }
 
@@ -200,6 +279,13 @@ class FromTextViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /**
+         * How long after the reader's return the event they saved is looked for: long enough for a
+         * calendar app that writes the provider a moment after its page closes, short enough that
+         * an event synced later from elsewhere is not taken for it.
+         */
+        val REVEAL_WINDOW: Duration = Duration.ofMinutes(1)
 
         const val KEY_TEXT = "text"
         const val KEY_SUBJECT = "subject"

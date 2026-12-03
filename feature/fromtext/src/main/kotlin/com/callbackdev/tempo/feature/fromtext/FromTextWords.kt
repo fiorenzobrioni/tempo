@@ -8,10 +8,12 @@ import androidx.compose.ui.platform.LocalResources
 import com.callbackdev.tempo.core.designsystem.format.AgendaText
 import com.callbackdev.tempo.core.designsystem.format.DateTimeText
 import com.callbackdev.tempo.core.designsystem.format.rememberAgendaText
+import com.callbackdev.tempo.core.domain.agenda.allDayDates
 import com.callbackdev.tempo.core.domain.text.DraftDay
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.model.DateStyle
 import com.callbackdev.tempo.core.model.DraftNote
+import com.callbackdev.tempo.core.model.EventInstance
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
@@ -129,6 +131,35 @@ internal class FromTextWords(
     /** A date in full, for a screen reader and for a sentence's start. */
     fun full(date: LocalDate, today: LocalDate): String =
         DateTimeText.date(date, locale, DateStyle.LONG, withYear = date.year != today.year)
+
+    /** An event's title as the agenda says it: its own, or the words for one that has none. */
+    fun title(event: EventInstance): String = agenda.title(event)
+
+    /**
+     * When an event saved in the calendar is, as the calendar holds it: its date and its times
+     * ("Sat, 12 Dec · 10:30 – 11:30"), its date and the whole day, or, for one of several whole
+     * days, from which to which. An all-day event's dates are read in UTC, where they are stored
+     * (PLANNING.md §4.2), never by the phone's zone.
+     */
+    fun saved(event: EventInstance, today: LocalDate): String {
+        if (!event.allDay) {
+            return resources.getString(
+                R.string.from_text_saved_when,
+                chip(agenda.dateOf(event.begin), today),
+                agenda.range(event),
+            )
+        }
+        val dates = event.allDayDates()
+        return if (dates.start == dates.endInclusive) {
+            resources.getString(
+                R.string.from_text_saved_when,
+                chip(dates.start, today),
+                resources.getString(R.string.from_text_all_day),
+            )
+        } else {
+            agenda.span(dates.start, dates.endInclusive, DateStyle.MEDIUM, fromTomorrow = false)
+        }
+    }
 
     /** What an underlined part is, said before the text's words for it. */
     fun part(part: DraftPart, words: String): String {

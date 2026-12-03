@@ -44,6 +44,7 @@ object FromTextSample {
     const val CLOCKS_FORWARD = "Team meeting on 28 March 2027 at 02:30"
     const val WHOLE_DAY = "School trip on 12 December"
     const val DINNER = "Dinner with Marco on Friday from 8 to 10 at The Ivy"
+    const val THREE_VISITS = "Your bookings:\nEye test 10/12 at 9:00\nBlood test 11/12 at 7:30\nScan 14/12 at 15:00"
 
     val personal = calendar(1, "Personal", 0xFF0B8043.toInt())
     val work = calendar(2, "Work", 0xFF039BE5.toInt())
@@ -56,6 +57,13 @@ object FromTextSample {
     val lunch = timed(4, "2026-12-12T12:00", "2026-12-12T13:00", "Lunch", personal)
     val holidays = allDay(5, "2026-12-12", 2, "Holidays", personal)
     val birthday = allDay(6, "2026-12-12", 1, "Anna’s birthday", personal)
+
+    /**
+     * The booking as the reader saved it in the calendar app: in the work calendar, under a title
+     * and to an end they set there. What the sheet says is in the calendar is this, not its proposal.
+     */
+    val savedVisit = timed(20, "2026-12-12T10:30", "2026-12-12T11:15", "Cardiologist", work).copy(color = work.color)
+    val savedTrip = allDay(21, "2026-12-12", 1, "School trip", personal).copy(color = personal.color)
 
     val settings = UserSettings(onboardingCompleted = true)
 
@@ -81,6 +89,7 @@ object FromTextSample {
         settings: UserSettings = this.settings,
         permission: Boolean = true,
         canOpen: Boolean = true,
+        saved: Map<Int, SavedEvent> = emptyMap(),
         correct: (DraftEdit) -> DraftEdit = { it },
     ): FromTextUiState {
         val drafts = drafts(text).mapIndexed { n, draft -> if (n == which) correct(draft) else draft }
@@ -96,6 +105,7 @@ object FromTextSample {
             },
             canOpen = canOpen,
             now = now,
+            saved = saved,
         )
     }
 
@@ -108,7 +118,27 @@ object FromTextSample {
         canOpen: Boolean = true,
         correct: (DraftEdit) -> DraftEdit = { it },
     ): FromTextUiState.Proposal =
-        state(text, events, which, settings, permission, canOpen, correct) as FromTextUiState.Proposal
+        state(text, events, which, settings, permission, canOpen, correct = correct) as FromTextUiState.Proposal
+
+    /**
+     * The sheet back from the calendar app, with [event] found saved for the appointment shown.
+     *
+     * @param others the text's other appointments already in the calendar, by their place in it.
+     * @param canView false where no app on the phone opens an event's page.
+     */
+    fun done(
+        text: String = BOOKING,
+        event: EventInstance = savedVisit,
+        which: Int = 0,
+        others: Set<Int> = emptySet(),
+        settings: UserSettings = this.settings,
+        canView: Boolean = true,
+    ): FromTextUiState.Done = state(
+        text = text,
+        which = which,
+        settings = settings,
+        saved = (others + which).associateWith { SavedEvent(event, canView) },
+    ) as FromTextUiState.Done
 
     private fun calendar(id: Long, name: String, color: Int) = CalendarInfo(
         id = id,

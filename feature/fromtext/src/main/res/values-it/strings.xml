@@ -74,4 +74,16 @@
     <string name="from_text_no_calendar_app">Nessuna app calendario su questo telefono può creare l’evento.</string>
     <string name="from_text_close">Chiudi</string>
     <string name="from_text_ok">OK</string>
+
+    <string name="from_text_done">Fatto: è nel tuo calendario.</string>
+    <string name="from_text_saved_when">%1$s · %2$s</string>
+    <plurals name="from_text_another">
+        <item quantity="one">C’è un altro appuntamento nel messaggio.</item>
+        <item quantity="many">Ci sono altri %1$d appuntamenti nel messaggio.</item>
+        <item quantity="other">Ci sono altri %1$d appuntamenti nel messaggio.</item>
+    </plurals>
+    <string name="from_text_propose">Proponilo</string>
+    <string name="from_text_propose_next">Proponi il prossimo</string>
+    <string name="from_text_see">Vedi nel calendario</string>
+    <string name="from_text_finish">Fine</string>
 </resources>

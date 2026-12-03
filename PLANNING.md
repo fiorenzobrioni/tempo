@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.4 done, 11.5 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.5 done, 11.6 next). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -56,7 +56,7 @@ Always pick the **latest stable** versions at setup time and record them in the 
 
 ```
 tempo/
-├── app/                    # Application, MainActivity, navigation, DI entry points
+├── app/                    # Application, MainActivity, navigation, DI entry points; FromTextActivity, the two doors a text comes in by
 ├── build-logic/            # Convention plugins (android-application, library, compose, feature, hilt, jvm)
 ├── core/
 │   ├── model/              # Pure Kotlin data classes (no Android deps)
@@ -227,6 +227,8 @@ From the widget the same intents travel as `PendingIntent`s (immutable). A "No a
 
 **A whole day handed over** (step 11.3; §15, 3 Dec 2026, «Step 11.3 built»). A `FilledEvent` holds an all-day event as the provider stores one (§4.2: midnight UTC of its first date to midnight UTC of the day after its last), and the door gives the editor something else: **the midnights of those dates in the phone's zone**, the first date's and the day after the last's. That is what the platform's editor reads, by its source (AOSP's `packages/apps/Calendar` and its maintained fork): the two times of a new all-day event are read by the phone's clock, the date each falls on is the date shown, and an end at midnight is shown as the day before; on saving, the editor writes the UTC midnights itself. Midnight UTC handed over as stored would be the day before west of Greenwich, and east of it an event of two days (an end at 01:00 is not a midnight). Pinned by tests west of UTC, east of it and at UTC, and on the night the clocks change (a date of twenty-three hours: its midnights, not a day of millis). The owner's calendar apps are closed source: step 11.7 checks them, and the choice is one line of `CalendarIntents.insert`.
 
+**The way back is checked, not trusted** (step 11.5; ADR 0006, decision 7; §15, 3 Dec 2026, «Step 11.5 built»). An editor opened by `ACTION_INSERT` promises no result: the calendar's contract names none for it, and whatever an app answers is not a word on whether the event was saved. So the sheet looks for itself, with the read it already has: before the editor opens, the dates around the draft are read in every calendar and the ids of their events kept, in memory (`FromTextViewModel.leaving`, awaited before `startActivity`; `WayBack`, §6); when the reader is back on the sheet (`ON_RESUME`), and at each change of the calendar for one minute after (`REVEAL_WINDOW`: a calendar app may write the provider a moment after its page closes), the same dates are read again, and an event whose id was not there is the one they saved. The sheet then says «Done» with the provider's own row (the title, the date and the times as saved, not as proposed) and offers its page (`CalendarIntents.view`). None found: the proposal again, nothing said. Nothing is written, nothing is asked of the calendar app, and no timer waits: the reads are the observer's, in the sheet's lifecycle (§9). Without the calendar's permission there is nothing to read, and the sheet never says «Done».
+
 ### 4.8 Reading a text
 
 Phase 11 (ADR 0006): the reader hands Tempo a text, and Tempo proposes the event it reads in it. `TextEvent.read(text, subject, today, zone, order)` (`:core:domain`, package `text`) is pure: today, the zone and how a date of figures alone is read (`NumericDateOrder`, the caller's, from the reader's language) are given; no `Locale` and no clock is asked inside, and the text is held nowhere: in no field, in no log line, in no exception's message. It reads Italian and English together whatever the phone's language, case and accents ignored. It gives a `TextReading`: no draft for a blank text, otherwise one `EventDraft`, or one for each appointment the text names with a date and a time of its own, up to five (rule 16). Each value is a `Found` with the `TextSpan` it was read at, character offsets into the text as received, so the sheet can underline what was read; the title is a `DraftTitle`, whose span is null when it was put together and not read in one place (rule 14). `subject` is an email's: the title when the text names no appointment. **Never a guessed date**: what the text does not say is null, and a `DraftNote` says what the reader is told or asked.
@@ -316,6 +318,7 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 - **`TextEvent`** (Phase 11, steps 11.1 and 11.2; §4.8): a text → the events it proposes, `TextEvent.read(text, subject, today, zone, order)` → `TextReading`. For each its date, its time, its end or its length, its title and its place, each with where it was read, the other dates it could mean, and as notes what could not be read: never a guessed date, and a title and a place that are the text's own words (or, for a title, «Appuntamento · X» and the email's subject). One draft, or one for each appointment named with a date and a time of its own, five at most. Italian and English together, whatever the phone's language. Under it, `internal` to the module: `TextTokens` (the text cut once, every token with its place), `TextDates` (every date and time of a text), `Days` and `Clocks` (the forms), `TextWords` (the vocabulary), `TextLabels` (the emoji and the words with a colon a template puts before a value), `TextRest` (what the dates left unread, said as it is written), `Places` and `Titles` (`TextPlaces.kt`, `TextTitles.kt`), `TextLexicon` (their words: appointments, trades, places of care, greetings and formulas).
 - **`DraftDay`** (step 11.3; package `text`): what a draft's date already holds, for the one sentence said before the event is handed over (ADR 0006, decision 5). `DraftDay.of(begin, end, allDay, day, now, zone)`, the date an `AgendaDay` of `AgendaBuilder.days` with the reader's choices, so hidden calendars and declined invitations count as on Today. A structure, never a string: `Free` (no event with a time on the date); `Overlaps(first, others)` (the events that take the draft's time, the first to start named and the rest counted); `Fits(previous, next)` (the draft's time is free: from the end of the last event before it to the start of the first after it, either null where nothing stands; on today an event already over is not where the free time starts); for a draft of the whole day, `Holds(count, first)` (the date's events with a time). Beside any of them, `allDay`: the date's all-day row as Today lists it. Null for a date before today: the draft's `Past` says it. What takes time is `FreeTime`'s rule (`EventInstance.takesTime`: not an event that leaves the reader free, not a declined invitation; a moment takes none), so a date whose events take no time is `Fits(null, null)` and not `Free`: it is not empty. A draft with no end is weighed as an hour (`UNSAID_LENGTH`, the hour the door adds), and one that runs past midnight against its own date alone.
 - **`DraftEdit`** (step 11.4; package `text`): the draft as the reader corrects it on the sheet, from `DraftEdit.of(draft)`. Every value is a `Chosen(value, span)`: the span where it was read in the text, null once the value is the reader's own, so what is underlined is always what the proposal still says (`marks()`: the date, the start, the end or the length, the place, the title, never two over the same characters, and no time under a whole day). The corrections return a new draft: `withTitle`, `withPlace`, `withDate` (an alternative is swapped with the date shown; a date of the reader's own keeps the read one offered, `OFFERED` at most), `choose(index)`, `withStart` (an end read as a clock time moves with it, the length kept), `withEnd`, `withWholeDay`, `without(part)` («Not this»: the date gives way to its next alternative or to none, the start takes the end and the length with it). `times(zone)` is the draft's two instants, for `DraftDay.of` and the door: a whole day as its date's midnights UTC (§4.2), an end before its start on the next day, a length added to the start, an end equal to its start or unsaid null (weighed as an hour, handed over as one). `notes(today, zone)` is what the reader is told of the draft as it stands, in the order said (`Past`, `WeekdayMismatch`, then `SkippedByClocks`, `VagueTime` or `NoTime`, `Cut`; with no date `NoDate` or `TimeWithoutDate`): a note goes when its reason goes. `skipped(zone)` gives the time no clock shows that night and the one shown in its place. `filled(description, zone)` is the `FilledEvent`, null without a date. Pure, never a string.
+- **`WayBack`** (step 11.5; package `text`; ADR 0006, decision 7): how the sheet knows the event it handed over was saved, without trusting the calendar app to say so. `dates(today, date)`, the dates read as the reader leaves and again as they return: from the earlier of today and the draft's date, less a day, to the later of them plus 31 days (`window(…)`, the same as an `AgendaWindow`), wide enough for an event the reader moved in the editor. `known(instances)`, the ids of the events there on the way out; `saved(instances, known)`, on the way back, the event whose **id** was not among them: the first to start, never a cancelled one, and found whatever calendar it is in and whatever the reader hides on Today. By id and not by `NewEvents`' key of id and start: an event that was already there and moved while the reader was away (a sync, a drag in the calendar app) has a new start and the same id, and is not the one they saved. Beside it, `TextEvent.order(pattern)`: which figure of a date of figures alone is the day, from the locale's own pattern for a day and a month (`:app` asks Android for it; the first of `d` and `M` outside quotes decides).
 - **`AgendaSections`**: the agenda's days as Today lays them out: today, tomorrow in full, the days after it compact, and every run of empty days folded into one row (§15, 9 Oct 2026).
 - **`AgendaFit`** (pure arithmetic, as Passo's `GlanceLayout`): given a card's granted size in dp, the header's choice and the text sizes measured in the system face, how many event rows fit, which form the card takes, and what the "N more" line says. Pinned by tests at the family's reference grants (one row ≈ 85 dp tall, two ≈ 189; widths 2 cells ≈ 159 dp, 3 ≈ 250, 4 ≈ 340).
 - **Calendar colours are data, not roles.** They are chosen in the calendar app with no thought for Tempo's grounds, so they mark an event (a dot, a bar at the start of its row, a quiet arc on Today's dial) and never colour its text or its ground. A mark keeps a 3:1 contrast with its ground by stepping its lightness when it must (`markColor`), and a mark drawn quieter fades only as far as that ratio allows (`markAlpha`): pure functions with their tests.
@@ -387,6 +390,7 @@ The focus is the event under way, else the next one today, else (with the days a
 
 - **No notification channel in v1**, and so no `POST_NOTIFICATIONS` (VISION, System surfaces).
 - **Launcher shortcut** (dynamic, `NewEventShortcut`: a static one names its package, and the debug build's is another): "New event", the `ACTION_INSERT` of §4.7 (owner, §15). Published again when its words are not the app's any more (the reader changed the app's language, review of 30 Oct 2026).
+- **The two doors a text comes in by** (Phase 11, step 11.5; ADR 0006): `FromTextActivity`, in `:app`, with two intent filters, each `text/plain` with the default category: `ACTION_PROCESS_TEXT`, which puts «Create event» / «Crea evento» in the text selection menu of every app that shows the system's, and `ACTION_SEND`, which puts Tempo in the share sheet for a text (never for a picture or a file). Exported, as a door must be; out of the recents, with no task affinity (never the task of Tempo's own pages) and no picture of itself there (`setRecentsScreenshotEnabled(false)`); its window translucent (`Theme.Tempo.Sheet`), so the sheet stands over the app the text came from. It reads `EXTRA_PROCESS_TEXT`, or `EXTRA_TEXT` with `EXTRA_SUBJECT` (`HandedText`); with no text it finishes at once; it gives nothing back to the selection (`RESULT_CANCELED`: Tempo never changes the text selected). The selection menu starts it for a result, so it opens in the caller's task; the share sheet starts it as a new document, a task of its own that the recents do not list. Back, from either, returns to the app the text came from. Nothing of Tempo runs until the reader picks one of the two.
 - **Pin request**: onboarding and Settings offer "Add the widget to the home screen" through `AppWidgetManager.requestPinAppWidget`, where the launcher supports it. The first run's widget page shows each card as the reader's day will stand on it, at its default size on the default look (`HomeWidgetPreview`, passed in by `:app`; read by `WidgetModelLoader.loadUnplaced`, which arms nothing; owner, 15 Nov 2026).
 
 ---
@@ -410,6 +414,7 @@ The focus is the event under way, else the next one today, else (with the days a
 | `<queries>` for `ACTION_VIEW`/`ACTION_INSERT` on calendar URIs | Manifest | Lets Android 11+ show Tempo the calendar app, to know whether a button can work. Not a permission |
 | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE` | Normal | Brought by WorkManager, which Glance runs its sessions on and the calendar trigger uses, as in Chiaro and Passo. Without `INTERNET` nothing can leave the phone. Tempo's own code uses none of them. Reviewed in Phase 4 against the merged manifest: the same set as Phase 0's, nothing added by the widgets (the boundary alarm is `AlarmManager.set(RTC)`, which needs no permission); kept as WorkManager declares them, as in the sisters |
 | `<queries>` for `AlarmClock.ACTION_SHOW_ALARMS` | Manifest | Lets Tempo find the phone's clock app (`ClockApp`, declared by `:core:calendar` since 8.1): Today's alarm line and a card whose time opens it (Phase 4). Not a permission; Tempo opens the app's front door and never sets an alarm |
+| `<intent-filter>` for `ACTION_PROCESS_TEXT` and for `ACTION_SEND`, `text/plain`, on `FromTextActivity` | Manifest | The two doors a text comes in by (§8, Phase 11): the activity's two intent filters, not permissions. Tempo is given the one text the reader hands it, and reads no other: no SMS permission, no notification access, no accessibility service. The merged manifest's `<uses-permission>` list is `main`'s (§15, «Step 11.5 built») |
 | `android:allowBackup="true"` + `dataExtractionRules` | Manifest | The settings file only (§5) |
 
 **Forbidden:** `INTERNET`, `ACCESS_*_LOCATION`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `WRITE_CALENDAR`, `READ_CONTACTS`, `WRITE_CONTACTS`, `HIGH_SAMPLING_RATE_SENSORS`, `BODY_SENSORS*`.
@@ -706,7 +711,13 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
     `feature/fromtext/build/screenshots`, looked at, in both themes; `ContrastTest` gains the
     underline's ink if it is a new pairing.
 
-- [ ] **11.5 The two doors and the way back** (`:app`).
+- [x] **11.5 The two doors and the way back** (`:app`).
+  Built on 3 Dec 2026: `FromTextActivity` and its two filters, the hand-off, «Done» from the
+  calendar's own row, `docs/device-checks/from-text.md`, and their tests; what was measured (the
+  tasks and Back from the platform's source, the cold start, the permissions against `main`'s),
+  what changed from this plan (the saved event found by its id in `WayBack`, not by `NewEvents`;
+  the read on the way out awaited; the numeric order from the phone's locale) and what 11.6
+  finds in §15, «Step 11.5 built».
   - **The activity**: `FromTextActivity` (`@AndroidEntryPoint`), theme `Theme.Tempo.Sheet`
     (translucent, no title, the reader's appearance applied as `MainActivity` applies it), label
     «Create event» / «Crea evento» (`from_text_label`), exported, `excludeFromRecents`,
@@ -1725,3 +1736,180 @@ sheet on a small phone.
   and the observer goes with them (§9).
 - In the module's tests: `FromTextSample` (texts, days, states), `SheetFrame`, and a
   `FakeCalendarProvider` that answers by window and counts what it was asked.
+
+### Step 11.5 built (owner, 3 Dec 2026)
+
+Asked: "Implementa il punto 11.5". Built on `claude/from-text`, after 11.4. The feature is whole
+from here: a text selected or shared opens the sheet, the sheet hands the event to the calendar
+app, and back on it Tempo says the event is saved. What is left is words about it (11.6) and the
+phone (11.7).
+
+**What was built.**
+
+- `:app`, `FromTextActivity`: the two doors. In the manifest: exported, `excludeFromRecents`,
+  `taskAffinity=""`, label `from_text_label`, theme `Theme.Tempo.Sheet`, and two filters,
+  `ACTION_PROCESS_TEXT` and `ACTION_SEND`, each with the default category and `text/plain`. In
+  `onCreate`: `setResult(RESULT_CANCELED)`, `setRecentsScreenshotEnabled(false)`, the text read
+  from the intent, and with none `finish()` before anything is drawn. It gives the text to the
+  view model once (`start`), sets `FromTextRoute` as its content in the reader's appearance, and
+  opens what the sheet asks for: `CalendarIntents.insert(event)` and `CalendarIntents.view(event)`.
+- `:app`, `shell/HandedText`: what an intent hands over. `EXTRA_PROCESS_TEXT` for a selection;
+  `EXTRA_TEXT` and a subject that is not blank for a share; both read as a `CharSequence` (a
+  styled text gives its words). Null for no text, a blank one, a share of a file, another action,
+  and an extra of another kind or one that cannot be unpacked (another app wrote the intent: no
+  crash). The text is kept as received, not trimmed: the sheet underlines in it. Not a data class,
+  so no `toString` carries the reader's words into a log or an exception's message.
+- `:app`, `Theme.Tempo.Sheet` (translucent, a transparent window, no window animation, no dim of
+  the window's own: the sheet brings its scrim) and `shell/ReaderTheme`, the reader's appearance
+  as a composable (`ThemeMode?.isDark()`, `ReaderTheme(settings)`): `MainActivity` applied it
+  inline, and now both activities apply the same one.
+- `:core:domain`, `text/WayBack`: the dates read around a hand-off, what they held, and the event
+  saved (§6). `TextEvent.order(pattern)`: the numeric order from a locale's day-and-month pattern.
+- `:feature:fromtext`: `FromTextUiState.Done` and `SavedEvent`; the view model's `leaving()`
+  (suspending: the dates read, the ids kept, then the caller opens the editor), its look on the way
+  back and `REVEAL_WINDOW`; `FromTextRoute(onOpen, onView, onClose)`; the sheet's «Done»
+  (`DoneContent`); six strings and one plural in each language. `FromTextTags` is public now, as
+  Today's and the first run's tags are, for the app's own test.
+- `docs/device-checks/from-text.md`: 11.7's eight checks, each with what is expected.
+
+**«Done», as drawn.** A check in the new-event button's colour (`secondaryContainer`: the accent
+stays "now") and "Done: it's in your calendar." / "Fatto: è nel tuo calendario.", a heading and a
+polite live region, so a screen reader says it as the reader comes back. Under it the event as the
+calendar holds it, one node: its calendar's mark, its title ("(No title)" where the reader saved
+none), and when: "Sat, 12 Dec · 10:30 – 11:15", "Sat, 12 Dec · All day", "From Sat, 12 Dec to Mon,
+14 Dec", the year where it is not this one. With appointments left in the text: "There's another
+appointment in the message." / "C'è un altro appuntamento nel messaggio." (a plural: "There are 2
+more appointments in the message.") and «Propose it» / «Proponilo» («Propose the next one» /
+«Proponi il prossimo» when more than one is left), which shows the first not yet saved. At the
+foot «See in calendar» / «Vedi nel calendario», drawn only where an app opens the event's page,
+and «Done» / «Fine»: the sheet's one filled button, except where «Propose it» is (then «Done» is a
+text button: one filled button to a sheet). A draft found saved stays so while the sheet is up:
+shown again with the arrows, it says «Done» again.
+
+**What was measured.**
+
+- Tests. `WayBackTest`, 15: the dates for a date to come, a past one and today; the window as the
+  agenda's; nothing saved; the event saved, moved in the editor, of a whole day; an event that was
+  there and moved (not it); one that went (not it); a series, at its first occurrence; the first
+  of two; a cancelled one; an event in a hidden calendar and a declined one (found); no events
+  before. `NumericOrderTest`, 4. `FromTextViewModelTest`, 31 (12 new), with the real source and
+  observer: the dates read on the way out (2 Dec 2026 to 12 Jan 2027 for the booking of 12 Dec
+  read on 3 Dec), «Done» from the provider's row, `canView`, a hidden calendar, an event written a
+  moment after the return, nothing saved, an event moved meanwhile, the minute passed, a second
+  return, two appointments each found, no permission, another text read. `FromTextScreenTest`, 63
+  (13 new): «Done» in each shape above, its actions, Italian, the dark theme, twice the text
+  size, the real sheet; `assertAccessible()` on each; the screenshots looked at (`from-text-done*`).
+  `HandedTextTest`, 10. `FromTextActivityTest`, 14, through the real Application and its graph:
+  the manifest offers Tempo for a selection and for a share of text and not for a picture;
+  exported, out of the recents, no affinity, the sheet's theme; the label in both languages; each
+  door gives the view model its text, the share its subject as the title; the phone's region
+  decides "3/4" (3 April in the United Kingdom, 4 March in the United States); a blank selection
+  and a share with no text finish at once with `RESULT_CANCELED` and no data; «Open in calendar»
+  starts `ACTION_INSERT` with the title and the message, and the sheet stays under it; «Cancel»
+  finishes.
+- `test`, `spotlessCheck`, `:app:lintDebug`, `:app:checkForbiddenPermissions` green;
+  `:app:assembleDebug` builds the APK.
+- **The permissions.** The debug build's merged manifest (`:app:processDebugMainManifest`) on this
+  branch and on `main` (`0da00e9`, built in a worktree apart): the same six `<uses-permission>`
+  lines, `READ_CALENDAR`, WorkManager's four (`ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`,
+  `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`) and androidx.core's own
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; no `<permission>` in either. What the manifest
+  gained is the activity and its two filters. No dependency: the version catalog is `main`'s.
+- **Which task each door opens the sheet in, and where Back goes.** No phone was on `adb`, so
+  this is read in the platform's source (AOSP, `android-14.0.0_r1`) and left to 11.7's check 4 to
+  see. The selection menu: `Editor.ProcessTextIntentActionsHandler.fireIntent` calls
+  `TextView.startActivityForResult(intent, PROCESS_TEXT_REQUEST_CODE)` with
+  `EXTRA_PROCESS_TEXT_READONLY` for a text that cannot be edited; an activity started for a result
+  is in its caller's task, whatever its affinity. So the sheet stands in the other app's task, on
+  the page the text was selected in, and Back (or «Cancel», or a touch outside) finishes it and
+  shows that page. The share sheet: `ChooserActivity.modifyTargetIntent` adds
+  `FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK` to a send's target, and
+  `ActivityStarter` turns a new document with no result asked into a new task: the sheet is the
+  root of a task of its own, which the recents do not list (`excludeFromRecents`), over the app it
+  was shared from, since its window is translucent; Back finishes that task and the app shared
+  from is in front again. In neither is one of Tempo's pages under the sheet (`taskAffinity=""`
+  keeps it out of `MainActivity`'s task). Two things only the phone says: where a calendar app
+  puts its editor (in the sheet's task, or one of its own), and so what the recents offer while
+  the editor is open; and what apps with a selection menu of their own do.
+- **The recents' picture.** `ActivityRecord.shouldUseAppThemeSnapshot()` is true once
+  `setRecentsScreenshotEnabled(false)` was called: the task's card is drawn from the theme, not
+  from the screen. From the selection menu the sheet is the top of the other app's task, so that
+  app's card is blank while the sheet is up; from Share there is no card.
+- **No starting window.** `ActivityRecord` shows none for a translucent or floating window
+  (`windowIsTranslucent || windowIsFloating`): no splash of Tempo's flashes over the other app.
+- **The cold start.** `TempoApplication.onCreate` on this path: Hilt's graph, built lazily (the
+  activity asks for the settings and the view model, nothing of the widgets'); `widgets.start()`,
+  which launches a collector of the settings on `Dispatchers.Default` and returns (the settings
+  are read from their file once, and the activity needs them anyway to dress the sheet); one call
+  to the package manager for the version; and the widget picker's previews, launched on
+  `Dispatchers.Default`: below Android 15 they return at once, from 15 on they read one stored
+  number and return, except at the first start of a new version, when the two cards are drawn
+  for the picker. Nothing of it waits on the main thread. `NewEventShortcut.publish` is
+  `MainActivity`'s and does not run. **Nothing there should wait.** The one piece of work that is
+  not the sheet's, the previews' drawing, happens once per version, on a worker thread, and only
+  if that version's first start is a door's; moving it would need somewhere later to run it, and
+  nothing of Tempo runs later by itself (§9). Whether the process's own start is felt is the
+  phone's to say: 11.7's check 8, and the open box on a Baseline Profile (§15, Open) is where a
+  slow one would go.
+
+**What changed from the plan, and why.**
+
+- **The saved event is found by its id, in `WayBack`, not by `NewEvents`.** The plan recorded
+  `NewEvents.keys` and asked `NewEvents.first`: keys of an event's id and its start, made for
+  Today's list. Over 33 days and more, with the reader away for as long as an editor takes, an
+  event that was already there and moved (a sync, a drag in the calendar app) is a new key, and
+  the sheet would have said «Done» with someone else's meeting. By id it is not new. A recurring
+  event saved is one id with many occurrences: the first in the window is shown. `NewEvents`
+  also works on an `Agenda`, which is filtered by the reader's choices; `WayBack` takes the
+  instances as read, so nothing has to be unfiltered. ADR 0006's decision 7 names `WayBack` now.
+- **The read on the way out is awaited.** «Open in calendar» calls the view model's `leaving()`
+  and opens the editor when it returns (one read of the provider, off the main thread; a second
+  touch meanwhile opens nothing twice). Started and not awaited, a fast
+  save could be in the "before".
+- **`REVEAL_WINDOW` is the sheet's own minute**, the same length as Today's and the month's:
+  features do not depend on each other, and the constant is a line.
+- **Without the calendar's permission there is no «Done».** Nothing can be read on the way out
+  or on the way back: the proposal stands, and the sheet says nothing it has not seen.
+- **The numeric order comes from the phone's locale** (`LocaleManager.systemLocales`), not from
+  the language Tempo is set to speak in the per-app picker: that one is "en" or "it" with no
+  region, and "en" alone reads "3/4" as the Americans do. Asked of Android as the pattern for a
+  day and a month (`DateFormat.getBestDateTimePattern(locale, "dM")`), read by `TextEvent.order`.
+- **The sheet goes down before the activity finishes** (`sheet.hide()`, then `close`): «Cancel»
+  and «Done» otherwise cut the sheet off the screen with the window.
+- **A share with no text finishes in silence.** The filter is `text/plain`, so a picture never
+  offers Tempo; a `text/plain` file shared as a stream does, and has no `EXTRA_TEXT`. Tempo does
+  not open the file (it would be reading what it was not handed as text) and has no page to say
+  so on: the sheet does not come up. If the phone shows this is met in practice, a line said in a
+  sheet is 11.6's or a later step's to add.
+- **`setResult(RESULT_CANCELED)` first thing**, not at the end: whatever way the sheet is left,
+  the selection is given nothing, and a text that can be edited is never replaced.
+- **One filled button on «Done»**: «Propose it» where there is one, otherwise «Done».
+
+**What it does not do.**
+
+- It does not look for the event once the sheet is gone: closed before the calendar app wrote,
+  the event is in the calendar all the same, and nothing says so.
+- It does not tell two new events apart: saved one and, in the same minute, another synced in
+  from elsewhere, the first to start is shown.
+- A return that is not the return (anything that brings the sheet in front before the editor
+  closes) would start the minute early; Today's same rule has not met one on the owner's phone.
+  Check 4 of the device checks tries it with the "Open with" chooser.
+
+**What step 11.6 finds.**
+
+- The feature works end to end in the debug APK: the guide's chapter and the README's picture
+  describe what is there. The words on screen are in `feature/fromtext`'s strings; the guide's own
+  are 11.6's.
+- For the README's picture: `FromTextSample` (`state()`, `done()`), `SheetFrame`, and the
+  screenshots in `feature/fromtext/build/screenshots` (`from-text.png` the proposal,
+  `from-text-done.png` the end).
+- The privacy paragraph's facts: Tempo is given one text by the reader's own gesture, reads it in
+  memory, keeps it nowhere (the saved state aside, which the system holds for the sheet's task),
+  sends nothing, and writes nothing: the calendar app saves the event. With «Attach the message»
+  on, the text goes into the event's notes and with them wherever that calendar syncs.
+- §8 and §10 have the two doors; the changelog's `[Unreleased]` says nothing of the feature yet
+  (11.4's fix of the switches for a screen reader is under Fixed).
+- `docs/device-checks/from-text.md` is written; 11.7 runs it on the CI's APK of the branch.
+- The log stands at 78 KB with this entry: 11.6's will pass the ~80 KB of «How it is made». As
+  at Phase 10's (§15, Open, «Archive 03»), it is not archived in the middle of a phase: 11.6 opens
+  the box in Open, and the archive is made at the phase's close.
