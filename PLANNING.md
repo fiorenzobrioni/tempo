@@ -2141,3 +2141,12 @@ be told from "via PEC 3 documenti". The other cases of the entry above stand: th
 34. Three expectations changed, all of them tests the entry above had added (the two texts of
 yesterday's dinner, and "Corso yoga 80 euro, inizio"); no older one did. The texts above were
 read once more after the change, in a throwaway test, and came out as written here.
+
+**What CI found, and its correction.** The push's run failed at rule 12's guard ("four thousand
+characters of words and figures are read at once", under 100 ms): the count's rule asked every
+figure of a run how long its run is, so "1/1/1/…", 2,000 figures joined, was read in a time that
+grew with the square of its length: 55 ms on the machine the round was measured on, under the
+guard, and over it on CI's. A run is now asked at its first figure only (`Tokens.startsRun`):
+0.65 ms, and twice the text takes twice the time. Six texts of this round's rules joined the
+guard's list (figures and commas, counts, moments, short sentences), each read in under 1.5 ms.
+Measured again after it: the same gates, green.

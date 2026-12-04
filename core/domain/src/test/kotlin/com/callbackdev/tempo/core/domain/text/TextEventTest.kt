@@ -437,6 +437,13 @@ class TextEventTest {
             "😀".repeat(2_000),
             "'".repeat(4_000),
             "(a/".repeat(1_333),
+            // figures asked what they count, and sentences asked which of them says when
+            "1,".repeat(2_000),
+            "domani alle 10 " + "1,".repeat(1_990),
+            "10 lezioni ".repeat(363),
+            "dopo cena ".repeat(400),
+            "ciao. ".repeat(666),
+            "sabato in palestra. ".repeat(200),
         )
         // Once for the classes to load, then the best of a few: a guard against a reading that
         // grows faster than its text, not a measure.

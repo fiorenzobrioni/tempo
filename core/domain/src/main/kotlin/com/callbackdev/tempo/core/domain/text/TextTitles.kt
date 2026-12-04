@@ -683,15 +683,13 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         var passed = false
         var dated = false
         var before = 0
-        // the token after the last figures looked at: "45,90" is asked once what it counts, at its "45"
-        var figures = start
         var k = start
         while (k < tokens.size) {
             val token = tokens[k]
             val left = rest.isRead(k) || inPlace[k]
-            val asked = token.kind == TokenKind.NUMBER && !left && k >= figures
+            // "45,90" is asked once what it counts, at its "45"
+            val asked = token.kind == TokenKind.NUMBER && !left && tokens.startsRun(k)
             val counted = if (asked) afterCount(k) else null
-            if (asked) figures = tokens.runAt(k).to
             when {
                 token.kind == TokenKind.BREAK || token.kind == TokenKind.LABEL || rest.endsSentence(k) -> return k + 1
 

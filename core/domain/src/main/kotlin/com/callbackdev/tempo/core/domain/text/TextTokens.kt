@@ -96,6 +96,16 @@ internal class Tokens(private val list: List<Token>) {
         return Run(i, j, numbers, seps.toString())
     }
 
+    /**
+     * Whether the number at [i] is the first of its run, no figure joined to it from before. A run
+     * is asked what it is at its first figure only: one as long as the text is then walked once.
+     */
+    fun startsRun(i: Int): Boolean {
+        val sep = at(i - 1) ?: return true
+        val before = at(i - 2) ?: return true
+        return sep.spaced || list[i].spaced || !sep.isSymbol(SEPARATORS) || before.kind != TokenKind.NUMBER
+    }
+
     /** Whether the number at [i] stands alone, no figure joined to it. */
     fun isAlone(i: Int): Boolean = isNumber(i) && runAt(i).numbers.size == 1
 
