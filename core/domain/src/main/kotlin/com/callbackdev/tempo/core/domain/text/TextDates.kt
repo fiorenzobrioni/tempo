@@ -117,7 +117,7 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         val run = tokens.runAt(i)
         if (isNamedNumber(i)) return code(i, run.to)
         if (tokens.isAmount(run)) return run.to
-        if (run.numbers.size > 1) return figures(run) ?: phone(run)?.let { code(i, it) } ?: run.to
+        if (run.numbers.size > 1) return figures(run) ?: joined(run) ?: phone(run)?.let { code(i, it) } ?: run.to
         phone(run)?.let { return code(i, it) }
         days.dayAndMonth(i)?.let { return foundDate(i, it) }
         // "Giorno: 12": a day by itself after its label, as after "il"
@@ -137,12 +137,59 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         val expectsTime = expectsTime(run.from)
         // "12.12" is the 12th of December after "il", and 12:12 after an hour's word or a date
         val dotted = run.numbers.size == 2 && run.seps == "."
-        if (!dotted || (expectsDate(run.from) && !expectsTime)) {
+        if (!isNoDate(run) && (!dotted || (expectsDate(run.from) && !expectsTime))) {
             days.ofRun(run)?.let { return foundDate(run.from, DateAt(it, run.to)) }
         }
+        // "Ticket 20.00", "costo: 15.50": a price written with no sign of its money
+        if (dotted && !expectsTime && isPrice(run.from)) return null
         val read = clocks.ofRun(run, expectsTime) ?: return null
         return foundTime(clocks.connect(read, Clocks.PLAIN), run.from)
     }
+
+    /**
+     * A date and its time written as one run, with a dash or a comma and no space between them:
+     * "12/12/2026-10:30", "12/12,10.30". The one run that is read in two pieces (rule 10), and only
+     * when each is whole: a date with its slashes or its dots, an hour with its minutes.
+     */
+    private fun joined(run: Run): Int? {
+        val cut = run.seps.indexOfFirst { it in "-," }
+        if (cut < 1 || run.seps.indexOfLast { it in "-," } != cut || run.seps[0] !in "/.") return null
+        val middle = run.from + 2 * cut + 1
+        val day = Run(run.from, middle, run.numbers.subList(0, cut + 1), run.seps.substring(0, cut))
+        val hour = Run(middle + 1, run.to, run.numbers.subList(cut + 1, run.numbers.size), run.seps.substring(cut + 1))
+        if (hour.numbers.size < 2) return null
+        val date = days.ofRun(day) ?: return null
+        val time = clocks.ofRun(hour, hint = true) ?: return null
+        foundDate(day.from, DateAt(date, day.to))
+        return foundTime(time, hour.from)
+    }
+
+    /** Whether the figures at [i] come after a word of price: "ticket 20.00", "totale: 15.50", "costo di 9.90". */
+    private fun isPrice(i: Int): Boolean {
+        val j = if (tokens.isSymbol(i - 1, ":") || tokens.isWord(i - 1, "di", "da", "of")) i - 2 else i - 1
+        return tokens.word(j) in TextWords.prices
+    }
+
+    /**
+     * Two figures with a slash that only look like a day and a month (rule 10): "24/7" and "7/7"
+     * where nothing says a date comes; the part a long message was sent in, alone in its brackets
+     * at a line's start ("(1/2)"); and two hours, one or the other, after an hour's words ("verso le
+     * 5/6"), which are no time either.
+     */
+    private fun isNoDate(run: Run): Boolean {
+        if (run.numbers.size != 2 || run.seps != "/") return false
+        val first = run.numbers[0].text
+        val second = run.numbers[1].text
+        if (second == "7" && (first == "24" || first == "7") && !expectsDate(run.from)) return true
+        val bracketed = tokens.isSymbol(run.from - 1, "([") && tokens.isSymbol(run.to, ")]")
+        if (bracketed && tokens.at(run.from - 2).let { it == null || it.kind == TokenKind.BREAK }) return true
+        val hours = run.numbers.all { it.text.length <= 2 && it.number <= LAST_HOUR }
+        return hours && isHourAhead(run.from)
+    }
+
+    /** Whether the words before [i] bring in an hour: "alle", "ore", "verso le", "per le", "tra le". */
+    private fun isHourAhead(i: Int): Boolean = tokens.isWord(i - 1, "alle", "ore") ||
+        (tokens.isWord(i - 1, "le") && tokens.isWord(i - 2, "verso", "per", "tra", "fra", "entro", "dopo"))
 
     /** Whether a time is expected at [i]: after a time label, after "orario", right after a date. */
     private fun expectsTime(i: Int): Boolean {
@@ -222,21 +269,23 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         // "mercoledì prossimo, 9 dicembre"
         if (whole != null && tokens.isWord(j, "prossimo")) j++
         if (tokens.isSymbol(j, ",")) j++
-        if (tokens.isWord(j, "il", "the")) j++
-        val at = days.at(j)
+        val article = tokens.isWord(j, "il", "the")
+        if (article) j++
+        val at = days.at(j)?.takeUnless { !article && isHour(j, it.read, day) }
         if (at != null) {
             // "mar 12" is the 12th of March when that 12th is no Tuesday
             val fits = at.read.date.dayOfWeek == day || at.read.other?.dayOfWeek == day
             if (whole == null && word in TextWords.months && !fits) return null
             return foundDate(i, at, said = day)
         }
-        if (whole == null) return null
+        // a short one is read beside a date, or beside its hour in figures: "Thu 10.30", "gio 10:30"
+        if (whole == null && !isClock(j)) return null
         val before = tokens.word(i - 1)
         val after = tokens.word(i + 1)
         // "ogni lunedì", "lunedì scorso": not a day to come
         if (before in TextWords.habit || before in TextWords.gone || after in TextWords.gone) return i + 1
         val from = if (before in TextWords.coming) i - 1 else i
-        val to = if (after == "prossimo") i + 2 else i + 1
+        val to = if (after == "prossimo" || (whole == null && tokens.isSymbol(i + 1, "."))) i + 2 else i + 1
         val first = today.with(TemporalAdjusters.next(day))
         val others = buildList {
             if (today.dayOfWeek == day) add(today)
@@ -244,6 +293,26 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
             if (before == "next") add(first.plusWeeks(1))
         }
         return add(DateFound(from, to, Found(first, tokens.span(from, to)), others, null, null))
+    }
+
+    /**
+     * "giovedì 10.30": two figures with a dot after a weekday are its hour, as they are anywhere but
+     * after "il" (rule 2), where their minutes are round as an hour's are. They stay a date when
+     * that date is the weekday said, and near: "sabato 12.12" a week before Saturday the 12th.
+     */
+    private fun isHour(j: Int, read: DateRead, day: DayOfWeek): Boolean {
+        if (!tokens.isNumber(j)) return false
+        val run = tokens.runAt(j)
+        if (run.numbers.size != 2 || run.seps != "." || clocks.ofRun(run, hint = false) == null) return false
+        val date = read.date
+        return date.dayOfWeek != day || date < today || date > today.plusDays(NEAR_DAYS)
+    }
+
+    /** Whether a time in figures with its minutes starts at [j]: "10.30", "10:30", "9.30-11". */
+    private fun isClock(j: Int): Boolean {
+        if (!tokens.isNumber(j)) return false
+        val run = tokens.runAt(j)
+        return run.numbers.size > 1 && clocks.ofRun(run, hint = true)?.start?.digital == true
     }
 
     /**
@@ -316,8 +385,8 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
     private fun introduced(i: Int): Int? = clocks.introduced(i, afterPiece = last?.to == i)?.let { foundTime(it, i) }
 
     private fun named(i: Int): Int? {
-        val clock = clocks.named(i) ?: return null
-        return foundTime(clocks.connect(clocks.at(i) ?: TimeRead(clock), Clocks.PLAIN), i)
+        if (clocks.named(i) == null) return null
+        return clocks.at(i)?.let { foundTime(clocks.connect(it, Clocks.PLAIN), i) }
     }
 
     /** "durata 30 minuti", "per un'ora", "for 45 minutes": a length needs its word (rule 6). */
@@ -386,11 +455,8 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         return if (endsDay(at.to)) foundDate(j, at) else null
     }
 
-    private fun firstOf(i: Int): Int? {
-        val month = TextWords.months[tokens.word(i + 1)] ?: return null
-        val first = days.date(1, month, null) ?: return null
-        return foundDate(i, DateAt(DateRead(first), i + 2))
-    }
+    /** "primo dicembre", "primo dicembre 2027". */
+    private fun firstOf(i: Int): Int? = days.monthFrom(i + 1, 1)?.let { foundDate(i, it) }
 
     /** Whether what follows "il 12" lets the 12 be a day: the end of a sentence, an hour's words. */
     private fun endsDay(j: Int): Boolean {
@@ -399,8 +465,14 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
             TokenKind.BREAK, TokenKind.LABEL, TokenKind.ASIDE -> true
             TokenKind.SYMBOL -> after.isSymbol(".,;!?)-")
             TokenKind.NUMBER -> false
-            TokenKind.WORD -> after.text in TextWords.afterDay
+            TokenKind.WORD -> after.text in TextWords.afterDay || isDaypartAhead(j)
         }
+    }
+
+    /** "il 12 di mattina", "the 12th in the morning": the part of that day, and no hour of it. */
+    private fun isDaypartAhead(j: Int): Boolean {
+        if (tokens.isWord(j, "di", "del", "della", "nel", "in") && tokens.word(j + 1) in TextWords.vague) return true
+        return tokens.isWord(j, "in") && tokens.isWord(j + 1, "the") && tokens.word(j + 2) in TextWords.vague
     }
 
     private fun vague(i: Int): Int? {
@@ -423,7 +495,7 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
      */
     private fun foundDate(from: Int, at: DateAt, said: DayOfWeek? = null): Int {
         // "via XX Settembre 20", "piazza 4 Novembre": a street's name
-        if (isStreet(from)) return at.to
+        if (isStreet(from, at.to)) return at.to
         val after = if (said == null) weekdayAfter(at) else null
         val weekday = said ?: after?.first
         val to = after?.second ?: at.to
@@ -470,10 +542,22 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         return if (fits && !tokens.isNumber(j)) day to j else null
     }
 
-    private fun isStreet(from: Int): Boolean {
-        if (tokens.word(from - 1) in TextWords.streets) return true
+    /**
+     * Whether the date read from [from] until [to] is a street's name. A street is named after a
+     * day and its month in words ("piazza 4 Novembre"), never after a weekday's date or one in
+     * figures: "lezione del corso giovedì 10 dicembre", "corso 12/12" are dates. And "corso" is a
+     * course too: with no capital on it or on the month, and no word that brings in a place before
+     * it, "inizio corso 15 gennaio" is the day the course starts.
+     */
+    private fun isStreet(from: Int, to: Int): Boolean {
         // "via XX Settembre 20": the day of the street's name is a word
-        return tokens.word(from) in TextWords.months && tokens.word(from - 2) in TextWords.streets
+        if (tokens.word(from) in TextWords.months) {
+            return tokens.word(from - 1) in TextWords.streets || tokens.word(from - 2) in TextWords.streets
+        }
+        val street = tokens.at(from - 1)?.takeIf { it.kind == TokenKind.WORD && it.text in TextWords.streets }
+        if (street == null || !tokens.isAlone(from)) return false
+        val course = street.text == "corso" && !street.capital && !tokens.isWord(from - 2, "in", "a", "presso", "da")
+        return !course || (from + 1 until to).any { tokens.month(it) != null && tokens[it].capital }
     }
 
     /**
@@ -517,7 +601,8 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
      * Rule 13. A label speaks for what follows it on its line, up to the next label; alone on its
      * line, for the next line. A date label ranks the dates there and a time label the times; a «not
      * a date» label silences what is there, to the end of its sentence at most (a message of one
-     * line keeps the date that comes after the phone number).
+     * line keeps the date that comes after the phone number), and one that is a word alone, with no
+     * colon, only the figures right after it.
      */
     private fun labels() {
         for (k in 0 until tokens.size) {
@@ -525,9 +610,14 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
             var from = k + 1
             if (role != LabelRole.NOT_A_DATE && tokens.at(from)?.kind == TokenKind.BREAK) from++
             var to = from
-            while (to < tokens.size && tokens[to].kind != TokenKind.BREAK && tokens[to].kind != TokenKind.LABEL) {
-                if (role == LabelRole.NOT_A_DATE && endsSentence(to)) break
-                to++
+            if (tokens[k].bare) {
+                // "Tel 02 1234567 il 12/12": a word alone speaks for its figures, and the line goes on
+                while (tokens.isNumber(to) || tokens.isSymbol(to, FIGURES)) to++
+            } else {
+                while (to < tokens.size && tokens[to].kind != TokenKind.BREAK && tokens[to].kind != TokenKind.LABEL) {
+                    if (role == LabelRole.NOT_A_DATE && endsSentence(to)) break
+                    to++
+                }
             }
             val scope = from until to
             when (role) {
@@ -617,6 +707,13 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
 
     private companion object {
         const val PHONE_DIGITS = 7
+        const val LAST_HOUR = 24
+
+        /** How far ahead a date in figures after its own weekday is still that date ("sabato 12.12"). */
+        const val NEAR_DAYS = 90L
+
+        /** What a phone number, a code or an amount is written with, between its figures. */
+        const val FIGURES = "+()-./:,"
         const val COUNT_DIGITS = 3
         const val HOUR = 60
         const val HALF_HOUR = 30

@@ -20,6 +20,7 @@ import com.callbackdev.tempo.core.data.settings.SettingsRepository
 import com.callbackdev.tempo.core.domain.text.DraftDay
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.model.CalendarChoice
+import com.callbackdev.tempo.core.model.DraftNote
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Done
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.NoDate
@@ -379,6 +380,56 @@ class FromTextViewModelTest {
     }
 
     @Test
+    fun `a date years ahead is read with its own month and today's, never the years between`() {
+        val model = started()
+        model.proposal()
+        model.setDate(LocalDate.of(2030, 12, 31))
+        model.proposal { it.date.year == 2030 && it.day != null }
+        val asked = FakeCalendarProvider.windows.size
+        model.leave()
+        assertThat(FakeCalendarProvider.windows.drop(asked)).containsExactly(
+            s.at("2026-12-01T00:00").toInstant().toEpochMilli() to s.at("2027-01-05T00:00").toInstant().toEpochMilli(),
+            s.at("2030-12-29T00:00").toInstant().toEpochMilli() to s.at("2031-02-02T00:00").toInstant().toEpochMilli(),
+        ).inOrder()
+        // Saved on its date, four years from now: found there.
+        FakeCalendarProvider.instances = listOf(s.timed(40, "2030-12-31T10:30", "2030-12-31T11:30", "Deadline"))
+        model.reread()
+        assertThat(model.done().event.eventId).isEqualTo(40)
+    }
+
+    @Test
+    fun `a date that has passed is said so, and its day is not read from the calendar`() {
+        FakeCalendarProvider.instances = listOf(s.meeting)
+        val model = started()
+        model.proposal()
+        val asked = FakeCalendarProvider.windows.size
+        model.setDate(LocalDate.of(2026, 11, 20))
+        val state = model.proposal { it.date == LocalDate.of(2026, 11, 20) }
+        assertThat(state.notes).contains(DraftNote.Past)
+        assertThat(state.day).isNull()
+        assertThat(state.dayUnknown).isFalse()
+        // Back on a date to come, the calendar is asked again: once, for that date alone.
+        model.setDate(LocalDate.of(2026, 12, 12))
+        assertThat(model.proposal { it.day != null }.day).isInstanceOf(DraftDay.Overlaps::class.java)
+        assertThat(FakeCalendarProvider.windows).hasSize(asked + 1)
+    }
+
+    @Test
+    fun `a calendar app that does not open after all is said, until the reader comes back`() {
+        allowCalendarApp()
+        val model = started()
+        model.proposal { it.canOpen }
+        model.leave()
+        model.notOpened()
+        assertThat(model.proposal { !it.canOpen }.draft.title?.value).isEqualTo("Cardiology visit")
+        // Nothing was handed over: an event that appears meanwhile is not taken for it.
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        model.reread()
+        val state = model.proposal { it.canOpen && it.day is DraftDay.Overlaps }
+        assertThat(state.filled).isNotNull()
+    }
+
+    @Test
     fun `back with the event saved, the sheet says done with what the calendar holds`() {
         FakeCalendarProvider.instances = listOf(s.meeting)
         val model = started()
@@ -497,6 +548,31 @@ class FromTextViewModelTest {
         FakeCalendarProvider.instances = listOf(s.savedVisit)
         reads(1) { changed() }
         assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+    }
+
+    @Test
+    fun `the phone turned after the return is no second return, and the look goes on`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        reads(2) { model.reread() }
+        // The sheet is drawn again, and is back: the same visit, and the dates are read once more.
+        model.turning()
+        reads(2) { model.reread() }
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        changed()
+        assertThat(model.done().event.title).isEqualTo("Cardiologist")
+    }
+
+    @Test
+    fun `the phone turned while the reader was away, the sheet drawn again is their return`() {
+        val model = started()
+        model.proposal()
+        model.leave()
+        FakeCalendarProvider.instances = listOf(s.savedVisit)
+        model.turning()
+        model.reread()
+        assertThat(model.done().event.title).isEqualTo("Cardiologist")
     }
 
     @Test

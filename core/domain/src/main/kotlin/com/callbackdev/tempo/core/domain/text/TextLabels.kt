@@ -58,8 +58,11 @@ internal object TextLabels {
 
     /**
      * [tokens] with every word label as one token. A word is a label with a colon after it ("Data:",
-     * "Tel.:"); the «not a date» ones also when they start their line with none ("Tel 02 1234567").
-     * Inside a sentence the same words are words: "al numero verde 800 123 123" keeps its date.
+     * "Tel.:"). The «not a date» ones also when they start their line with none: with their full
+     * stop ("Tel. 02 1234567"), or [Token.bare] with figures right after them ("Tel 02 1234567"),
+     * and then they speak for those figures alone. A word that starts a sentence is a word: "Phone
+     * interview on Thursday at 2pm" keeps its date. So are the same words inside a sentence: "al
+     * numero verde 800 123 123" keeps its date.
      */
     fun mark(tokens: List<Token>): List<Token> {
         val marked = ArrayList<Token>(tokens.size)
@@ -69,8 +72,16 @@ internal object TextLabels {
             val token = tokens[i]
             val label = if (token.kind == TokenKind.WORD) labelAt(tokens, i, lineStart) else null
             if (label != null) {
-                val (role, end) = label
-                marked += Token(TokenKind.LABEL, "", token.start, tokens[end - 1].end, token.spaced, role = role)
+                val end = label.end
+                marked += Token(
+                    TokenKind.LABEL,
+                    "",
+                    token.start,
+                    tokens[end - 1].end,
+                    token.spaced,
+                    role = label.role,
+                    bare = label.bare,
+                )
                 lineStart = false
                 i = end
                 continue
@@ -89,16 +100,29 @@ internal object TextLabels {
         return marked
     }
 
-    /** The label that starts at [from], the longest first, and the token after it. */
-    private fun labelAt(tokens: List<Token>, from: Int, lineStart: Boolean): Pair<LabelRole, Int>? {
+    /** A label read: its [role], the token after it, and whether it is a word alone ([Token.bare]). */
+    private class LabelAt(val role: LabelRole, val end: Int, val bare: Boolean = false)
+
+    /** The label that starts at [from], the longest first. */
+    private fun labelAt(tokens: List<Token>, from: Int, lineStart: Boolean): LabelAt? {
         for (count in LONGEST downTo 1) {
             val role = words[key(tokens, from, count) ?: continue] ?: continue
             var end = from + count
-            if (tokens.getOrNull(end)?.isSymbol(".") == true) end++
-            if (tokens.getOrNull(end)?.isSymbol(":") == true) return role to end + 1
-            if (role == LabelRole.NOT_A_DATE && lineStart) return role to end
+            val stopped = tokens.getOrNull(end)?.isSymbol(".") == true
+            if (stopped) end++
+            if (tokens.getOrNull(end)?.isSymbol(":") == true) return LabelAt(role, end + 1)
+            if (role != LabelRole.NOT_A_DATE || !lineStart) continue
+            if (stopped) return LabelAt(role, end)
+            if (startsFigures(tokens, end)) return LabelAt(role, end, bare = true)
         }
         return null
+    }
+
+    /** Whether figures start at [k], as a phone number's do: "02 1234567", "+39 333…", "(555) 123…". */
+    private fun startsFigures(tokens: List<Token>, k: Int): Boolean {
+        val first = tokens.getOrNull(k) ?: return false
+        if (first.kind == TokenKind.NUMBER) return true
+        return first.isSymbol("+(") && tokens.getOrNull(k + 1)?.kind == TokenKind.NUMBER
     }
 
     private fun key(tokens: List<Token>, from: Int, count: Int): String? {

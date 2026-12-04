@@ -167,6 +167,40 @@ class TextEventTest {
         assertThat(read(text).start?.said(text)).isEqualTo("10:30=10:30")
     }
 
+    @Test
+    fun `the time beside a date said in a sentence is not beaten by a labelled one elsewhere`() {
+        val text = "La aspettiamo il 12/12 alle 10:30.\nOrario: 9-13"
+        assertThat(read(text).start?.said(text)).isEqualTo("10:30=10:30")
+        assertThat(read(text).end).isNull()
+        // a template's date has the time its label says
+        val template = "Data: 12/12/2026\nOrario: dalle 9 alle 10"
+        assertThat(read(template).start?.said(template)).isEqualTo("9=09:00")
+        val labelled = "📅 12/12/2026 alle 8\n⏰ 10:30"
+        assertThat(read(labelled).start?.said(labelled)).isEqualTo("10:30=10:30")
+    }
+
+    @Test
+    fun `figures that only look like a date or a time are not the event's`() {
+        assertThat(read("Assistenza clienti 24/7").notes).containsExactly(DraftNote.NoDate)
+        assertThat(read("arrivo tra 10/15 minuti").notes).containsExactly(DraftNote.NoDate)
+        val round = read("Visita confermata per il 12/12/2026. Assistenza H24 al numero 800 123 123.")
+        assertThat(round.date?.value).isEqualTo(LocalDate.of(2026, 12, 12))
+        assertThat(round.start).isNull()
+        val table = "Tavolo confermato sabato 12/12 ore 20:00 - 4 persone"
+        assertThat(read(table).start?.said(table)).isEqualTo("20:00=20:00")
+        assertThat(read(table).end).isNull()
+    }
+
+    @Test
+    fun `a day and the part of it are a whole day, the part told`() {
+        val text = "ci vediamo il 12 di mattina"
+        val draft = read(text)
+        assertThat(draft.date?.said(text)).isEqualTo("12=2026-12-12")
+        assertThat(draft.start).isNull()
+        assertThat(vagueTimes(text)).containsExactly("mattina")
+        assertThat(draft.notes).contains(DraftNote.NoTime)
+    }
+
     // Rules 2 and 3: the other readings
 
     @Test
@@ -307,6 +341,24 @@ class TextEventTest {
     }
 
     @Test
+    fun `the cap never cuts a word or a run of figures`() {
+        // 4,000 characters end inside "12/12/2026": it is not read as the "12/12/20" before them
+        val text = "x ".repeat(1_996) + "12/12/2026"
+        assertThat(TextEvent.readLength(text)).isEqualTo(3_992)
+        assertThat(read(text).date).isNull()
+        assertThat(read(text).notes).containsExactly(DraftNote.Cut, DraftNote.NoDate)
+        // where a space stands there, they are all read
+        val spaced = "x ".repeat(2_000) + "12/12/2026"
+        assertThat(TextEvent.readLength(spaced)).isEqualTo(TextEvent.MAX_LENGTH)
+        assertThat(TextEvent.readLength("il 12/12")).isEqualTo(8)
+        // a text with no space is cut at the cap, never inside a character of two halves
+        assertThat(TextEvent.readLength("x".repeat(5_000))).isEqualTo(TextEvent.MAX_LENGTH)
+        assertThat(
+            TextEvent.readLength("x".repeat(TextEvent.MAX_LENGTH - 1) + "📅📅"),
+        ).isEqualTo(TextEvent.MAX_LENGTH - 1)
+    }
+
+    @Test
     fun `the cap never cuts a character in two`() {
         // The 4,000th character is the first half of an emoji
         val text = "il 12/12 ".padEnd(TextEvent.MAX_LENGTH - 1, 'x') + "📅 13/12"
@@ -379,6 +431,12 @@ class TextEventTest {
             "via di ".repeat(570),
             "📍 " + "parola, ".repeat(499),
             "x ".repeat(2_000),
+            // one run with no space, cut into words by the chat apps' markup, by pictures, by quotes
+            "a_".repeat(2_000),
+            "a@".repeat(2_000),
+            "😀".repeat(2_000),
+            "'".repeat(4_000),
+            "(a/".repeat(1_333),
         )
         // Once for the classes to load, then the best of a few: a guard against a reading that
         // grows faster than its text, not a measure.
@@ -452,6 +510,22 @@ class TextEventTest {
             "visita domani alle 9.30" to "09:30",
             // the title is the meeting: the dinner after it has no hour here
             "riunione domani alle 9, poi cena insieme" to "09:00",
+        )
+        for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
+    }
+
+    @Test
+    fun `an evening's word moves the hour said in its own sentence, and in Italian with a place after it`() {
+        val starts = mapOf(
+            // 08:00, the word taken for a verb
+            "cena a casa mia venerdì alle 8" to "20:00",
+            "aperitivo a casa di Luca sabato alle 7" to "19:00",
+            "Cena a Milano sabato alle 8" to "20:00",
+            "Sabato cena a casa mia alle 8" to "20:00",
+            // 20:00, by a dinner of another sentence
+            "Grazie per la cena di ieri! Ci vediamo lunedì alle 8 in ufficio." to "08:00",
+            "Cena di classe rimandata. Ci vediamo lunedì alle 8 in ufficio." to "08:00",
+            "Dinner was great. See you on Monday at 8 at the office." to "08:00",
         )
         for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
     }

@@ -38,10 +38,43 @@ internal object TextLexicon {
 
     /**
      * After an appointment's word, what makes it a verb when a thing follows and no date: "visita il
-     * sito", "consegna il pacco", "visit our showroom".
+     * sito", "consegna il pacco", "visit our showroom". Each language has its own: after an Italian
+     * word "a" brings in a place ("cena a casa mia"), and is no article.
      */
-    val beforeObject: Set<String> =
-        setOf("il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una", "the", "a", "an", "our")
+    fun beforeObject(tongue: Tongue): Set<String> = when (tongue) {
+        Tongue.ITALIAN -> italianObjects
+        Tongue.ENGLISH -> englishObjects
+    }
+
+    private val italianObjects = setOf("il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una")
+    private val englishObjects = setOf("the", "a", "an", "our")
+
+    /**
+     * In Italian, between an appointment's word and where it is: "cena a casa mia", "visita a
+     * domicilio", "pranzo a Roma".
+     */
+    val towards: Set<String> = setOf("a", "ad")
+
+    /**
+     * Beside an appointment's word, what says it is one that was: "la cena di ieri", "la riunione
+     * scorsa", "yesterday's dinner". It is not the one the text proposes.
+     */
+    val gone: Set<String> = setOf("ieri", "scorso", "scorsa", "passato", "passata", "yesterday")
+
+    /** After "last", what makes it a time that was: "last week's meeting", "dinner last night". */
+    val lastSpans: Set<String> = setOf("night", "week", "month", "year", "time", "weekend")
+
+    /** Before a part of the day, how far into it: "nel tardo pomeriggio", "in prima serata", "early morning". */
+    val dayparts: Set<String> = setOf("tardo", "tarda", "primo", "prima", "pieno", "piena", "late", "early", "mid")
+
+    /**
+     * How a note starts, after a picture that may also label a place: "📌 IMPORTANTE", "📌 Promemoria".
+     * What follows is no place.
+     */
+    val notes: Set<String> = (
+        "importante attenzione nota nb promemoria avviso avvisi urgente ricorda ricordati ricordatevi " +
+            "important note notice reminder attention warning urgent remember"
+        ).split(' ').toSet()
 
     /** After a comma, what a place goes on with besides a street or a name: "…, padiglione B, piano 2". */
     val placeDetails: Set<String> = (
@@ -82,6 +115,9 @@ internal object TextLexicon {
     /** After a meeting's word, what brings in the person. */
     val withWhom: Set<String> = setOf("con", "da", "dal", "dallo", "dalla", "dall", "with")
 
+    /** Of [withWhom], the ones that hold their article: "dal dentista", "dalla nonna". */
+    val withArticle: Set<String> = setOf("dal", "dallo", "dalla", "dall")
+
     /** The title a weak word makes with the place that sent it, in the language of the word read. */
     fun appointment(tongue: Tongue): String = when (tongue) {
         Tongue.ITALIAN -> "Appuntamento"
@@ -114,7 +150,8 @@ internal object TextLexicon {
             "terranno inizia iniziera comincia finisce termina parte dura durera viene verra resta rimane salta " +
             "slitta fissato fissata fissati fissate confermato confermata confermati confermate previsto prevista " +
             "previsti previste prenotato prenotata programmato programmata spostato spostata anticipato anticipata " +
-            "posticipato posticipata rinviato rinviata annullato annullata cancellato cancellata ore oggi qui li " +
+            "posticipato posticipata rinviato rinviata annullato annullata cancellato cancellata partire " +
+            "ore oggi qui li " +
             "the an on at in for to from by is are was will has have had starts begins ends takes and or but if " +
             "that this next your our my scheduled booked confirmed moved cancelled canceled rescheduled please"
         ).split(' ').toSet()
@@ -199,6 +236,15 @@ internal object TextLexicon {
             "autofficina salone hospital clinic surgery practice centre center garage"
         ).split(' ').toSet()
 
+    /** Of [care], the ones that are a name's letters: written in capitals wherever they stand. */
+    val initials: Set<String> = setOf("asl", "asst", "ats", "ausl")
+
+    /** Inside a name, the words written small even where the name has its capitals: "Ospedale di Circolo". */
+    val small: Set<String> = "di del dello della dei degli delle dell d de e of and".split(' ').toSet()
+
+    /** After a greeting's name, what makes it no name: the word starts what the event is ("Salve Saggio di danza"). */
+    val ofWords: Set<String> = "di del dello della dei degli delle dell d of".split(' ').toSet()
+
     /** Inside a name, between two of its words: "Ospedale di Circolo", "Casa di Cura", "Hospital of St John". */
     val particles: Set<String> = (
         "di del dello della dei degli delle dell d de e san santa santo s st of the and for"
@@ -244,4 +290,10 @@ internal object TextLexicon {
 
     /** Before an email's subject, what a reply or a forward adds. */
     val subjectPrefixes: Set<String> = setOf("re", "r", "fwd", "fw", "i", "rif", "aw", "tr")
+
+    /** In a subject, what brings in the number of something: it and its number are no part of a title. */
+    val subjectNumbers: Set<String> = setOf("n", "n.", "n°", "nr", "nr.", "no.", "num", "num.", "numero", "#")
+
+    /** After "presso", who is no place by themselves: "presso di noi", "presso di voi". */
+    val noPlace: Set<String> = pronouns + setOf("di", "da")
 }

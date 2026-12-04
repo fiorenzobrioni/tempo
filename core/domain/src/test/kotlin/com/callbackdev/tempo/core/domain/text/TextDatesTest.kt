@@ -5,6 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 
 /**
  * Every form of a date and of a time the reading knows (PLANNING.md §4.8), in Italian and in
@@ -700,6 +701,279 @@ class TextDatesTest {
             assertThat(found.times.single().date).isSameInstanceAs(found.dates.single())
         }
         assertThat(find("Il 12/12 c'è la festa. Io arrivo alle 10:30").dates.single().time).isNull()
+    }
+
+    // What only looks like a date, a time or the end of a range
+
+    @Test
+    fun `two figures with a dot after a weekday are its hour`() {
+        val cases = listOf(
+            Triple("ci vediamo giovedì 10.30", "giovedì=2026-12-10", "10.30=10:30"),
+            Triple("giovedì 9.30", "giovedì=2026-12-10", "9.30=09:30"),
+            Triple("sabato 9.15", "sabato=2026-12-05", "9.15=09:15"),
+            Triple("lunedì 10.05", "lunedì=2026-12-07", "10.05=10:05"),
+            Triple("Thu 10.30", "Thu=2026-12-10", "10.30=10:30"),
+            Triple("gio. 10:30", "gio.=2026-12-10", "10:30=10:30"),
+            Triple("sabato, 20.30", "sabato=2026-12-05", "20.30=20:30"),
+        )
+        for ((text, date, time) in cases) {
+            val found = find(text)
+            assertThat(dates(text)).containsExactly(date)
+            assertThat(times(text)).containsExactly(time)
+            assertThat(found.dates.single().said).isNull()
+            assertThat(found.dates.single().time).isSameInstanceAs(found.times.single())
+        }
+    }
+
+    @Test
+    fun `after a weekday they stay a date when they are that very day, and near, or come after il`() {
+        // Saturday 12 December; 12:12 is no hour anybody gives
+        assertThat(dates("sabato 12.12")).containsExactly("sabato 12.12=2026-12-12")
+        assertThat(times("sabato 12.12")).isEmpty()
+        assertThat(dates("venerdì 11.12 alle 9")).containsExactly("venerdì 11.12=2026-12-11")
+        // Saturday 8 May 2027, read three weeks before it: the day, though 8.05 could be an hour
+        val april = LocalDate.of(2027, 4, 20)
+        assertThat(dates("sabato 8.05", today = april)).containsExactly("sabato 8.05=2027-05-08")
+        assertThat(find("sabato 8.05", today = april).times).isEmpty()
+        // read in December it is five months away: the hour
+        assertThat(times("sabato 8.05")).containsExactly("8.05=08:05")
+        assertThat(dates("sabato il 10.05")).containsExactly("sabato il 10.05=2027-05-10")
+        assertThat(times("sabato il 10.05")).isEmpty()
+    }
+
+    @Test
+    fun `two figures with a slash that count something, or say always, are no date`() {
+        for (text in listOf(
+            "Assistenza clienti 24/7",
+            "aperti 7/7",
+            "arrivo tra 10/15 minuti",
+            "tavolo per 3/4 persone",
+            "tra 2/3 giorni",
+            "ready in 2/3 days",
+            "pedalata di 10/12 km",
+            "(1/2) Gentile cliente, la aspettiamo",
+            "a presto\n[2/2] e grazie",
+            "passo verso le 5/6",
+            "ci vediamo alle 5/6",
+            "ore 10/11",
+        )) {
+            assertThat(dates(text)).isEmpty()
+            assertThat(times(text)).isEmpty()
+        }
+    }
+
+    @Test
+    fun `where a date is said, the same figures are one`() {
+        assertThat(dates("chiuso il 24/7")).containsExactly("24/7=2027-07-24")
+        assertThat(dates("sabato 24/7")).containsExactly("sabato 24/7=2027-07-24")
+        assertThat(dates("Data: 7/7")).containsExactly("7/7=2027-07-07")
+        assertThat(dates("il 25/12 giorno di festa")).containsExactly("25/12=2026-12-25")
+        assertThat(dates("12/12 ore 10")).containsExactly("12/12=2026-12-12")
+        assertThat(dates("12/12 h. 10")).containsExactly("12/12=2026-12-12")
+        assertThat(dates("la visita (12/12) è confermata")).containsExactly("12/12=2026-12-12")
+        assertThat(dates("alle 10 del 5/6")).containsExactly("5/6=2027-06-05")
+    }
+
+    @Test
+    fun `round the clock is no midnight`() {
+        for (text in listOf("Assistenza H24", "reperibile h 24", "aperto 24h", "24 ore su 24")) {
+            assertThat(times(text)).isEmpty()
+        }
+        assertThat(times("ore 24")).containsExactly("24=00:00")
+        assertThat(times("alle 24")).containsExactly("24=00:00")
+    }
+
+    @Test
+    fun `a range's end is not taken on trust`() {
+        assertThat(times("sabato 12/12 ore 20:00 - 4 persone")).containsExactly("20:00=20:00")
+        assertThat(times("ore 20:30 - 2 adulti")).containsExactly("20:30=20:30")
+        assertThat(times("visita alle 10:30 - 15 minuti prima presentarsi")).containsExactly("10:30=10:30")
+        assertThat(times("alle 10:30 - sei pregato di arrivare prima")).containsExactly("10:30=10:30")
+        assertThat(times("alle 10:30 - una conferma arriverà")).containsExactly("10:30=10:30")
+        assertThat(times("from 10:30 until due course")).containsExactly("10:30=10:30")
+        assertThat(times("ore 10 - 02 1234567")).containsExactly("10=10:00")
+        assertThat(times("delivery takes between 3 and 5 days")).isEmpty()
+        assertThat(times("from 3 to 5 days")).isEmpty()
+    }
+
+    @Test
+    fun `an end that is one still is`() {
+        assertThat(times("10:30 - noon")).containsExactly("10:30=10:30 - noon=12:00")
+        assertThat(times("dalle nove alle undici")).containsExactly("nove=09:00 - undici=11:00")
+        assertThat(times("tra le due e le tre")).containsExactly("due=14:00 - tre=15:00")
+        assertThat(times("ore 9 - 12 presso lo studio")).containsExactly("9=09:00 - 12=12:00")
+        assertThat(times("3-4pm 12/12")).containsExactly("3=15:00 - 4pm=16:00")
+    }
+
+    @Test
+    fun `a figure that counts something is no hour`() {
+        for (text in listOf(
+            "⏰ 15 minuti prima",
+            "Time: 2 hours",
+            "valido per le due settimane",
+            "grazie alle 3 colleghe",
+            "insieme alle 2 figlie",
+            "un tavolo alle 4 persone",
+        )) {
+            assertThat(times(text)).isEmpty()
+        }
+        assertThat(times("alle 9 e 15 minuti")).containsExactly("9 e 15=09:15")
+        assertThat(times("fino alle 18")).containsExactly("18=18:00")
+    }
+
+    @Test
+    fun `a price written with no sign of its money is no hour`() {
+        for (text in listOf("Ticket 20.00", "costo: 15.50", "Totale 12.30", "al prezzo di 9.50", "total: 10.30")) {
+            assertThat(times(text)).isEmpty()
+        }
+        assertThat(times("Ticket: ritiro alle 20.00")).containsExactly("20.00=20:00")
+        assertThat(times("costo 20 euro, ore 15.30")).containsExactly("15.30=15:30")
+    }
+
+    @Test
+    fun `a date and its time joined in one run are read each`() {
+        for (text in listOf(
+            "Appuntamento 12/12/2026-10:30",
+            "12/12/2026,10:30",
+            "12.12.2026-10.30",
+            "il 12/12-10:30",
+        )) {
+            val found = find(text)
+            assertThat(found.dates.single().date.value).isEqualTo(LocalDate.of(2026, 12, 12))
+            assertThat(found.times.single().start.value).isEqualTo(LocalTime.of(10, 30))
+            assertThat(found.dates.single().time).isSameInstanceAs(found.times.single())
+        }
+        assertThat(dates("Appuntamento 12/12/2026-10:30")).containsExactly("12/12/2026=2026-12-12")
+        assertThat(times("Appuntamento 12/12/2026-10:30")).containsExactly("10:30=10:30")
+        // a run that is no date and its hour is still read whole or not at all
+        assertThat(dates("800.123.123-10")).isEmpty()
+        assertThat(dates("12/12/2026-10")).isEmpty()
+        assertThat(dates("1.234,56")).isEmpty()
+    }
+
+    @Test
+    fun `sett after tra is weeks, and giù is no June`() {
+        assertThat(dates("ci vediamo tra 2 sett")).containsExactly("tra 2 sett=2026-12-17")
+        assertThat(dates("il 2 sett")).containsExactly("2 sett=2027-09-02")
+        assertThat(dates("scendo giù 5 minuti")).isEmpty()
+        assertThat(dates("scendo giu 5 minuti")).isEmpty()
+        assertThat(dates("ne butto 5 giù")).isEmpty()
+        assertThat(dates("il 5 giu")).containsExactly("5 giu=2027-06-05")
+        assertThat(dates("giu 5")).containsExactly("giu 5=2027-06-05")
+    }
+
+    @Test
+    fun `a word that starts a sentence is no label`() {
+        val interview = "Phone interview with Acme on Thursday at 2pm"
+        assertThat(dates(interview)).containsExactly("Thursday=2026-12-10")
+        assertThat(times(interview)).containsExactly("2pm=14:00")
+        val review = "Code review domani alle 15"
+        assertThat(dates(review)).containsExactly("domani=2026-12-04")
+        assertThat(times(review)).containsExactly("15=15:00")
+        val demo = "Mobile app demo Friday at 10"
+        assertThat(dates(demo)).containsExactly("Friday=2026-12-04")
+        assertThat(times(demo)).containsExactly("10=10:00")
+        val booking = "Codice prenotazione 4512, visita il 12/12/2026 alle 10:30"
+        assertThat(dates(booking)).containsExactly("12/12/2026=2026-12-12")
+        assertThat(times(booking)).containsExactly("10:30=10:30")
+    }
+
+    @Test
+    fun `a label that is a word alone silences its figures and nothing after them`() {
+        val text = "Tel 02 1234567 il 12/12 alle 10"
+        assertThat(dates(text)).containsExactly("12/12=2026-12-12")
+        assertThat(times(text)).containsExactly("10=10:00")
+        assertThat(dates("Cell +39 333 12 12 2026 entro il 10/12")).containsExactly("10/12=2026-12-10")
+        // with its full stop or its colon it speaks for its line, as ever
+        assertThat(dates("Tel. 02 1234567 il 12/12 alle 10")).isEmpty()
+        assertThat(dates("Tel: 02 1234567 il 12/12 alle 10")).isEmpty()
+    }
+
+    @Test
+    fun `the part of the day said after a range's end speaks for its start`() {
+        assertThat(times("dalle 8 alle 10 di sera")).containsExactly("8=20:00 - 10 di sera=22:00")
+        assertThat(times("from 8 to 10 in the evening")).containsExactly("8=20:00 - 10 in the evening=22:00")
+        assertThat(times("dalle 6 alle 7 di mattina")).containsExactly("6=06:00 - 7 di mattina=07:00")
+        assertThat(times("dalle 3 alle 5 del pomeriggio")).containsExactly("3=15:00 - 5 del pomeriggio=17:00")
+        // a start that part of the day would put after the end is as written
+        assertThat(times("dalle 10 alle 2 del pomeriggio")).containsExactly("10=10:00 - 2 del pomeriggio=14:00")
+        // and a night's range may cross midnight
+        assertThat(times("dalle 11 alle 1 di notte")).containsExactly("11=23:00 - 1 di notte=01:00")
+        assertThat(times("dalle 10 alle 12 di notte")).containsExactly("10=22:00 - 12 di notte=00:00")
+        // a start that says its own half is not moved
+        assertThat(times("dalle 08:00 alle 10 di sera")).containsExactly("08:00=08:00 - 10 di sera=22:00")
+    }
+
+    @Test
+    fun `a day with the part of it said after is a day, and no hour`() {
+        for (text in listOf("ci vediamo il 12 di mattina", "il 12 di pomeriggio", "il 12 nel pomeriggio")) {
+            assertThat(dates(text)).containsExactly("12=2026-12-12")
+            assertThat(times(text)).isEmpty()
+            assertThat(find(text).vague).hasSize(1)
+        }
+        assertThat(dates("the 12th in the morning")).containsExactly("12th=2026-12-12")
+        assertThat(times("the 12th in the morning")).isEmpty()
+        assertThat(vague("ci vediamo il 12 di mattina")).containsExactly("mattina")
+    }
+
+    @Test
+    fun `twelve at night is midnight`() {
+        assertThat(times("alle 12 di notte")).containsExactly("12 di notte=00:00")
+        assertThat(times("at 12 at night")).containsExactly("12 at night=00:00")
+        assertThat(times("alle 11 di notte")).containsExactly("11 di notte=23:00")
+    }
+
+    @Test
+    fun `the first of a month has its year too`() {
+        assertThat(dates("primo dicembre 2027")).containsExactly("primo dicembre 2027=2027-12-01")
+        assertThat(dates("dal primo dicembre 2027")).containsExactly("primo dicembre 2027=2027-12-01")
+        assertThat(dates("primo marzo 2028")).containsExactly("primo marzo 2028=2028-03-01")
+        assertThat(dates("primo dic. 2027")).containsExactly("primo dic. 2027=2027-12-01")
+    }
+
+    @Test
+    fun `a course is no street`() {
+        val start = "Inizio corso 15 gennaio ore 18:30"
+        assertThat(dates(start)).containsExactly("15 gennaio=2027-01-15")
+        assertThat(times(start)).containsExactly("18:30=18:30")
+        assertThat(dates("lezione del corso giovedì 10 dicembre")).containsExactly("giovedì 10 dicembre=2026-12-10")
+        assertThat(dates("prossimo corso 12/12")).containsExactly("12/12=2026-12-12")
+        // the street it is named after: with its capitals, or where "in" brings in a place
+        assertThat(dates("Corso 22 Marzo 15")).isEmpty()
+        assertThat(dates("corso 22 Marzo")).isEmpty()
+        assertThat(dates("ci vediamo in corso 22 marzo")).isEmpty()
+    }
+
+    @Test
+    fun `the quarter is taken off the hour said`() {
+        assertThat(times("alle 7 meno un quarto")).containsExactly("7 meno un quarto=06:45")
+        assertThat(times("quarter to 7")).containsExactly("quarter to 7=06:45")
+        assertThat(times("alle 1 meno un quarto")).containsExactly("1 meno un quarto=12:45")
+        assertThat(times("a quarter to 1")).containsExactly("a quarter to 1=12:45")
+        assertThat(times("alle 3 meno un quarto")).containsExactly("3 meno un quarto=14:45")
+        assertThat(times("all'una meno un quarto")).containsExactly("una meno un quarto=12:45")
+        assertThat(times("alle 7 meno dieci")).containsExactly("7 meno dieci=06:50")
+        assertThat(times("a quarter to 1pm")).containsExactly("a quarter to 1pm=12:45")
+    }
+
+    @Test
+    fun `an address is set aside with what is written against it left out`() {
+        assertThat(times("scrivi a mario.10.30@example.com, grazie")).isEmpty()
+        val text = "Scrivi a <info@example.com>, (a@b.it) o \"c@d.org\". Vedi (https://example.com/a) e example.org/b."
+        assertThat(asides(text))
+            .containsExactly("info@example.com", "a@b.it", "c@d.org", "https://example.com/a", "example.org/b")
+            .inOrder()
+        assertThat(asides("email:mario@example.com; sito: www.example.com.")).containsExactly(
+            "mario@example.com",
+            "www.example.com",
+        )
+        assertThat(asides("alle 10.30, il 12/12. (sabato)")).isEmpty()
+    }
+
+    private fun asides(text: String): List<String> {
+        val tokens = Tokens.of(text)
+        return (0 until tokens.size).map { tokens[it] }.filter { it.kind == TokenKind.ASIDE }
+            .map { text.substring(it.start, it.end) }
     }
 
     private fun lengths(text: String): List<String> = find(text).lengths.map { it.length.said(text) }

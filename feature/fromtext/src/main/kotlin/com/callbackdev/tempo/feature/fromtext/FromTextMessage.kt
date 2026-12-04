@@ -45,8 +45,8 @@ import kotlin.math.roundToInt
  * nature, each its own labelled node ("Date: 12/12/2026"), and each also a chip or a field above
  * with a finger's room, which is where a correction is first looked for.
  *
- * Only what was read is shown, [TextEvent.MAX_LENGTH] characters: the rest of a long text was not
- * looked at, and a note says so.
+ * Only what was read is shown ([TextEvent.readLength], the reader's own measure): the rest of a
+ * long text was not looked at, and a note says so.
  */
 @Composable
 internal fun MessageText(
@@ -57,7 +57,7 @@ internal fun MessageText(
     onDrop: (DraftPart) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shown = remember(text) { text.readPart() }
+    val shown = remember(text) { text.substring(0, TextEvent.readLength(text)) }
     val within = remember(shown, marks) { marks.filter { it.span.end <= shown.length } }
     val ink = MaterialTheme.colorScheme.secondary
     val underlined = remember(shown, within, ink) {
@@ -161,11 +161,4 @@ private fun TextLayoutResult.rects(span: TextSpan): List<Rect> {
         val last = getBoundingBox(to - 1)
         Rect(minOf(first.left, last.left), getLineTop(line), maxOf(first.right, last.right), getLineBottom(line))
     }
-}
-
-/** What was read of this text: its start, never half of a character of two. */
-private fun String.readPart(): String = when {
-    length <= TextEvent.MAX_LENGTH -> this
-    Character.isHighSurrogate(this[TextEvent.MAX_LENGTH - 1]) -> substring(0, TextEvent.MAX_LENGTH - 1)
-    else -> substring(0, TextEvent.MAX_LENGTH)
 }

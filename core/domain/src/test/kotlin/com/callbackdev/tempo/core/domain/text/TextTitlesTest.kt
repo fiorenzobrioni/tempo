@@ -444,4 +444,212 @@ class TextTitlesTest {
         val marked = "*VISITA* _cardiologica_ il 12/12 alle 10"
         assertThat(read(marked).title?.said(marked)).isEqualTo("VISITA* _cardiologica=Visita cardiologica")
     }
+
+    // The control review of Phase 11: what each of these gave before is said beside it
+
+    @Test
+    fun `the words between a date and its own time are what the event is called`() {
+        val titles = mapOf(
+            // each was null, or the words after the time ("Da noi", "At our place")
+            "Giovedì calcetto alle 20" to "Calcetto",
+            "Venerdì pizza da Gino alle 20:30" to "Pizza da Gino",
+            "Sabato festa a sorpresa per Giulia alle 21 da noi" to "Festa a sorpresa per Giulia",
+            "Giovedì 10 recita di Natale alle 16.30" to "Recita di Natale",
+            "Tomorrow yoga at 7am" to "Yoga",
+            "Saturday birthday party at 4pm at our place" to "Birthday party",
+            "Alle 21 pizza da Gino sabato" to "Pizza da Gino",
+            // with words before the date too, the ones between it and its time are kept with them
+            "Ci vediamo domani da Marco alle 8" to "Ci vediamo da Marco",
+            // a second date, in a text that says the date first: its words are the first date's
+            "Sabato calcetto domenica piscina" to "Calcetto",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `after what says when, a dash ends what the event is called`() {
+        // "Tavolo - 4 persone"
+        val text = "Tavolo confermato sabato 12/12 ore 20:00 - 4 persone"
+        assertThat(read(text).title?.said(text)).isEqualTo("Tavolo=Tavolo")
+        assertThat(title("Ritrovo sabato alle 17 - portare le scarpe")).isEqualTo("Ritrovo")
+        // with nothing said before it, what follows the dash is the first thing said
+        assertThat(title("Sabato 12/12 ore 20:00 - Tutti in palestra")).isEqualTo("Tutti in palestra")
+    }
+
+    @Test
+    fun `how far into a part of the day goes out of the title with it`() {
+        val titles = mapOf(
+            // "Ci vediamo nel tardo"
+            "Ci vediamo domani nel tardo pomeriggio da me" to "Ci vediamo da me",
+            "Ritrovo sabato in prima serata" to "Ritrovo",
+            "See you tomorrow in the late afternoon" to "See you",
+            "Ritrovo in tarda mattinata sabato" to "Ritrovo",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `what presso brings in is never in a title, a place or not`() {
+        // "Prenotazione presso di noi"
+        assertThat(title("Prenotazione il 12/12 alle 10 presso di noi")).isEqualTo("Prenotazione")
+        assertThat(title("Ritiro presso di noi domani alle 10")).isEqualTo("Ritiro")
+    }
+
+    @Test
+    fun `in Italian a place said with a is said of the appointment, and makes no verb of its word`() {
+        val titles = mapOf(
+            "cena a casa mia venerdì alle 8" to "Cena a casa mia",
+            "Cena a Milano sabato alle 8" to "Cena a Milano",
+            "Sabato cena a casa mia alle 8" to "Cena a casa mia",
+            "visita a domicilio lunedì alle 9" to "Visita a domicilio",
+            // whose, or of what, after it
+            "aperitivo a casa di Luca sabato alle 7" to "Aperitivo a casa di Luca",
+            "cena a base di pesce sabato alle 8" to "Cena a base di pesce",
+            // the sentence going on
+            "lezioni a partire da lunedì alle 18" to "Lezioni",
+            "pranzo a mezzogiorno domani" to "Pranzo",
+            // an article of the other language makes no verb either
+            "meeting la prossima settimana, lunedì alle 10" to "Meeting",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `an appointment that is gone is not the one the text proposes`() {
+        val titles = mapOf(
+            "Grazie per la cena di ieri! Ci vediamo lunedì alle 8 in ufficio." to "Grazie per la cena di ieri",
+            "Dopo la riunione scorsa, ci vediamo lunedì alle 10" to "Dopo la riunione scorsa, ci vediamo",
+            "Thanks for yesterday's dinner. See you on Monday at 8" to "Thanks for yesterday's dinner",
+            "After last week's meeting, see you on Monday at 10" to "After last week's meeting, see you",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `a greeting's title is skipped with its tail, and its name however many words it is`() {
+        val titles = mapOf(
+            // "Ra Rossi, la aspettiamo"
+            "Gentile Sig.ra Rossi, la aspettiamo domani alle 9" to "La aspettiamo",
+            "Gentile Sig.ra Maria Rossi, la aspettiamo domani alle 9" to "La aspettiamo",
+            // "Ssa Bianchi, le confermiamo la prenotazione"
+            "Gentile Dott.ssa Bianchi, le confermiamo la prenotazione per il 12/12 alle 10." to "La prenotazione",
+            "Egregio Prof. Mario Rossi, la aspettiamo domani alle 9" to "La aspettiamo",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `a greeting with no sign after it takes a name, not the word that starts what the event is`() {
+        // "Di danza"
+        assertThat(title("Salve Saggio di danza sabato alle 17")).isEqualTo("Saggio di danza")
+        assertThat(title("Ciao Marco ci vediamo domani alle 8")).isEqualTo("Ci vediamo")
+        assertThat(title("Ciao Marco, saggio di danza sabato alle 17")).isEqualTo("Saggio di danza")
+    }
+
+    @Test
+    fun `who an appointment is with is a name, a trade, or follows an article`() {
+        val titles = mapOf(
+            // "Confermare", "Remoto", "Urgenza"
+            "Appuntamento da confermare il 12/12 alle 10" to "Appuntamento da confermare",
+            "appuntamento da remoto giovedì alle 15" to "Appuntamento da remoto",
+            "appuntamento con urgenza domani alle 9" to "Appuntamento con urgenza",
+            "appuntamento dalla nonna domenica alle 12" to "Nonna",
+            "appuntamento con il pediatra lunedì alle 9" to "Pediatra",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `who an appointment is with comes out of capitals as a name, and is cut as every title`() {
+        // "DOTT. VERDI IL"
+        val shouted = "APPUNTAMENTO CON DOTT. VERDI IL 12/12 ALLE 10"
+        assertThat(read(shouted).title?.said(shouted)).isEqualTo("DOTT. VERDI=Dott. Verdi")
+        assertThat(title("APPUNTAMENTO CON LA DOTT.SSA MARIA ROSSI DOMANI ALLE 10")).isEqualTo("Dott.ssa Maria Rossi")
+        assertThat(title("APPUNTAMENTO DAL DENTISTA DOMANI ALLE 10")).isEqualTo("Dentista")
+        // in capitals a word after "con" is no one's name by itself
+        assertThat(title("APPUNTAMENTO CON URGENZA DOMANI ALLE 10")).isEqualTo("Appuntamento con urgenza")
+
+        val long = "Appuntamento con Massimilianogiovanni Francescantonioluigi Montefeltrodellarovere " +
+            "Santacrocedigerusalemme domani alle 10"
+        assertThat(title(long)).isEqualTo("Massimilianogiovanni Francescantonioluigi")
+    }
+
+    @Test
+    fun `in English what is said of an appointment may stand right after its date`() {
+        // "Meeting", "Check-up"
+        assertThat(title("Tomorrow team meeting at 10")).isEqualTo("Team meeting")
+        assertThat(title("12 Dec dental check-up at 3pm")).isEqualTo("Dental check-up")
+        assertThat(title("On Friday at 3pm eye test with Dr. Lee")).isEqualTo("Eye test with Dr. Lee")
+    }
+
+    @Test
+    fun `an address, a link and a bracket left open are never in a title`() {
+        val titles = mapOf(
+            // "Scrivi a <info@example.com>"
+            "Scrivi a <info@example.com> per sabato alle 17" to "Scrivi",
+            "Scrivi (info@example.com) per il saggio" to "Scrivi",
+            "Dettagli [https://example.com/eventi/12] per sabato alle 17" to "Dettagli",
+            "Vedi \"www.example.com\" per sabato alle 17" to "Vedi",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `a subject is cleaned as a title is`() {
+        val text = "Ci vediamo il 12/12 alle 10 in sede."
+        val subjects = mapOf(
+            "Conferma prenotazione n. 482913 https://example.com/x" to "Conferma prenotazione",
+            "Prenotazione #482913 confermata" to "Prenotazione confermata",
+            "Ordine nr 77 spedito" to "Ordine spedito",
+            "Your booking no. 5512 is confirmed" to "Your booking is confirmed",
+            "Riunione di classe (info@example.com)" to "Riunione di classe",
+            "Pratica 2026118204 aperta" to "Pratica aperta",
+            // nothing left: as if there were no subject
+            "https://example.com/x" to "Ci vediamo in sede",
+            "n. 482913" to "Ci vediamo in sede",
+        )
+        for ((subject, title) in subjects) {
+            assertWithMessage(subject).that(title(text, subject = subject)).isEqualTo(title)
+        }
+    }
+
+    @Test
+    fun `the name of who sent a message is cut inside, and comes out of capitals`() {
+        // "Appuntamento ·", with nothing after its dot
+        val long = "Prenotazione il 12/12 alle 10 presso Supercalifragilistichespiralidosoeoltreognilimiteconosciuto"
+        val title = title(long)
+        assertThat(title).startsWith("Appuntamento · Supercalifragilistichespiralidoso")
+        assertThat(title?.length).isEqualTo(60)
+
+        // "Appuntamento · POLIAMBULATORIO SAN LUCA"
+        val shouted = "PRENOTAZIONE CONFERMATA IL 12/12 ALLE 10 PRESSO POLIAMBULATORIO SAN LUCA"
+        assertThat(read(shouted).title?.said(shouted))
+            .isEqualTo("POLIAMBULATORIO SAN LUCA=Appuntamento · Poliambulatorio San Luca")
+        val circle = "PRENOTAZIONE CONFERMATA IL 12/12 ALLE 10.\nOSPEDALE DI CIRCOLO"
+        assertThat(title(circle)).isEqualTo("Appuntamento · Ospedale di Circolo")
+        // a name's letters stay
+        assertThat(
+            title("PRENOTAZIONE CONFERMATA IL 12/12 ALLE 10.\nASL ESEMPIO"),
+        ).isEqualTo("Appuntamento · ASL Esempio")
+    }
+
+    @Test
+    fun `a picture that may label a place does not take the appointment's name for one`() {
+        // each had no title, and its name as the place
+        val template = "🏥 Visita cardiologica\n📅 12/12/2026 ⏰ 10:30\n📍 Via Roma 3, Milano"
+        assertThat(read(template).title?.said(template)).isEqualTo("Visita cardiologica=Visita cardiologica")
+        assertThat(place(template)).isEqualTo("Via Roma 3, Milano")
+
+        val pinned = "📌 Riunione genitori giovedì alle 18"
+        assertThat(title(pinned)).isEqualTo("Riunione genitori")
+        assertThat(read(pinned).place).isNull()
+    }
+
+    @Test
+    fun `a course is no street, and its price no title`() {
+        // the place was "Corso yoga 80", the title "Euro"
+        val text = "Corso yoga 80 euro, inizio lunedì alle 18"
+        assertThat(read(text).place).isNull()
+        assertThat(title(text)).isEqualTo("Corso yoga 80 euro, inizio")
+    }
 }

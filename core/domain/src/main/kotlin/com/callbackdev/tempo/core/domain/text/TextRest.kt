@@ -11,15 +11,20 @@ import java.util.Locale
  */
 internal class TextRest(private val text: String, val tokens: Tokens, found: TextFound) {
     private val read = BooleanArray(tokens.size)
+    private val date = BooleanArray(tokens.size)
     private val code = BooleanArray(tokens.size)
 
     init {
         (found.dates + found.times + found.lengths + found.vague).forEach { read.fill(true, it.from, it.to) }
+        found.dates.forEach { date.fill(true, it.from, it.to) }
         found.codes.forEach { code.fill(true, it.from, it.to) }
     }
 
     /** Whether the token at [k] is part of a date, a time, a length or a part of the day. */
     fun isRead(k: Int): Boolean = read.getOrElse(k) { false }
+
+    /** Whether the token at [k] is part of a date. */
+    fun isDate(k: Int): Boolean = date.getOrElse(k) { false }
 
     /** Whether the token at [k] is a phone number's or the number of something: never a field's (rule 10). */
     fun isCode(k: Int): Boolean = code.getOrElse(k) { false }
@@ -65,12 +70,43 @@ internal class TextRest(private val text: String, val tokens: Tokens, found: Tex
     fun sentence(indices: Iterable<Int>): String =
         capitalized(join(indices) { if (isShouted(it)) raw(it).lowercase(Locale.ROOT) else raw(it) })
 
-    private fun isShouted(k: Int): Boolean {
-        val token = tokens[k]
+    private fun isShouted(k: Int): Boolean =
+        isCapitals(k) && (tokens[k].text.length > ACRONYM_LETTERS || isPlain(tokens[k].text))
+
+    /** Whether the token at [k] is a word written all in capitals, two letters or more. */
+    fun isCapitals(k: Int): Boolean {
+        val token = tokens.at(k) ?: return false
         if (token.kind != TokenKind.WORD || token.text.length < 2) return false
-        val raw = raw(k)
-        if (raw.any { it.isLetter() && !it.isUpperCase() }) return false
-        return token.text.length > ACRONYM_LETTERS || isPlain(token.text)
+        return raw(k).none { it.isLetter() && !it.isUpperCase() }
+    }
+
+    /**
+     * The tokens at [indices] as a name is written. Where it is in capitals, each word comes out
+     * with its capital alone ("POLIAMBULATORIO SAN LUCA" is "Poliambulatorio San Luca"), the small
+     * words between them in lower case ("Ospedale di Circolo"), and the letters that are a name by
+     * themselves as they are ("ASL"). A name is in capitals when a word of it longer than such
+     * letters is, or when what it was read beside is ([loud]): "ANNA ROSA" alone could be either.
+     */
+    fun name(indices: Iterable<Int>, loud: Boolean = false): String {
+        val capitals = loud || indices.any { isCapitals(it) && tokens[it].text.length > ACRONYM_LETTERS }
+        if (!capitals) return said(indices)
+        var first = true
+        return join(indices) { k ->
+            val written = raw(k)
+            val word = tokens[k].text
+            val named = when {
+                !isCapitals(k) || word in TextLexicon.initials -> written
+
+                // "DOTT.SSA": the tail of a title, written against its full stop
+                !first && isTail(k) -> written.lowercase(Locale.ROOT)
+
+                !first && word in TextLexicon.small -> written.lowercase(Locale.ROOT)
+
+                else -> capitalized(written.lowercase(Locale.ROOT))
+            }
+            if (tokens[k].kind == TokenKind.WORD) first = false
+            named
+        }
     }
 
     /** A word of the language and no name's letters: in capitals it is only shouted. */
@@ -78,6 +114,9 @@ internal class TextRest(private val text: String, val tokens: Tokens, found: Tex
         word in TextLexicon.appointments || word in TextLexicon.weak || word in TextLexicon.linkers ||
             word in TextLexicon.articles ||
             word in TextLexicon.glue || word in TextLexicon.afterTitle
+
+    private fun isTail(k: Int): Boolean =
+        !tokens[k].spaced && tokens[k].text.length <= TAIL_LETTERS && tokens.isSymbol(k - 1, ".")
 
     /**
      * Whether the token at [k] ends a sentence: a new line, "!", "?", ";", or a full stop that is not
@@ -150,6 +189,9 @@ internal class TextRest(private val text: String, val tokens: Tokens, found: Tex
             }
             return value.substring(0, end).trimEnd(' ', ',', ';', ':', '-', '(')
         }
+
+        /** The tail of a title after its full stop is no longer than this: "Dott.ssa", "Sig.ra", "Sig.na". */
+        const val TAIL_LETTERS = 3
 
         /** The signs written against the word before them. */
         private const val CLOSING = ",.;:!?)"

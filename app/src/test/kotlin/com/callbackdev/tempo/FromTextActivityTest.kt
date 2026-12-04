@@ -237,6 +237,23 @@ class FromTextActivityTest {
     }
 
     @Test
+    fun `a calendar app gone since the sheet looked is said, in place of a button that does nothing`() {
+        allowCalendarApp()
+        ActivityScenario.launch<FromTextActivity>(selected(message)).use {
+            waitFor(FromTextTags.OPEN)
+            // Removed while the sheet was up: starting its page now fails, as it does on a phone.
+            shadowOf(app.packageManager)
+                .removeResolveInfosForIntent(CalendarIntents.insert(Instant.EPOCH), "org.example.calendar")
+            shadowOf(app).checkActivities(true)
+            compose.onNodeWithTag(FromTextTags.OPEN).performClick()
+            waitFor(FromTextTags.NO_APP)
+            compose.onNodeWithTag(FromTextTags.OPEN).assertDoesNotExist()
+            compose.onNodeWithTag(FromTextTags.CLOSE).assertExists()
+            assertThat(it.finishing()).isFalse()
+        }
+    }
+
+    @Test
     fun `Cancel closes the sheet and the activity with it`() {
         allowCalendarApp()
         ActivityScenario.launchActivityForResult<FromTextActivity>(selected(message)).use { scenario ->

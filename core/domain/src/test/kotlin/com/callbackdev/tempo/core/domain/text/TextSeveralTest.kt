@@ -146,6 +146,40 @@ class TextSeveralTest {
         assertThat(drafts(long).map { DraftNote.Cut in it.notes }).containsExactly(true, true)
     }
 
+    // The control review of Phase 11
+
+    @Test
+    fun `an appointment's alternatives never hold another appointment's date`() {
+        // the visit said again was the check-up's other date
+        val text = "Visita il 12/12 alle 10, controllo il 15/12 alle 9. " +
+            "Per la visita del 12/12 alle 10 portare la tessera."
+        val drafts = drafts(text)
+        assertThat(drafts.map { it.title?.value }).containsExactly("Visita", "Controllo").inOrder()
+        assertThat(drafts.flatMap { it.dateAlternatives }).isEmpty()
+
+        // said again at another hour: the same day is the other draft's still
+        val moved = "Visita il 12/12 alle 10, controllo il 15/12 alle 9. Il 12/12 porti la tessera."
+        assertThat(drafts(moved).flatMap { it.dateAlternatives }).isEmpty()
+    }
+
+    @Test
+    fun `the appointments past the fifth are no other dates of the fifth`() {
+        // days over the twelfth: no other reading of their figures to offer
+        val text = (13..19).joinToString("\n") { "Lezione di yoga $it/12 ore 18:00" }
+        val drafts = drafts(text)
+        assertThat(drafts.map { it.date?.value?.dayOfMonth }).containsExactly(13, 14, 15, 16, 17).inOrder()
+        assertThat(drafts.flatMap { it.dateAlternatives }).isEmpty()
+    }
+
+    @Test
+    fun `in Italian a place said with a is no verb, and each appointment keeps its word`() {
+        // one draft, at 8 in the morning
+        val text = "cena a casa mia il 5/1 alle 8, pranzo a Roma il 6/1 alle 13"
+        assertThat(drafts(text).map { "${it.title?.value} ${it.start?.value}" })
+            .containsExactly("Cena a casa mia 20:00", "Pranzo a Roma 13:00")
+            .inOrder()
+    }
+
     /** A draft in a line: its title, its date and its start, each as [said]. */
     private fun EventDraft.summary(text: String): String =
         "${title?.value} | ${date?.said(text)} | ${start?.said(text)}"

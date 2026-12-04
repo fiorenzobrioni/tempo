@@ -107,7 +107,9 @@ done by touch. Where a line of `adb` saves time, it is given as an aside.
      the same. In no case Tempo's Today, and the launcher only if the other app was closed
      meanwhile. Also: with the calendar app's editor open over the sheet, open the recents and
      come back to the editor; save; the sheet is still under it.
-   - Rotate the phone with the sheet up, corrected: the corrections stay.
+   - Rotate the phone with the sheet up, corrected: the corrections stay. Touch «Add a place»,
+     rotate before writing: the field is still there. Back from the editor with the event saved,
+     rotate on «Done»: it still says «Done».
 
 5. **The recents.** With the sheet up over a message, open the recents.
 

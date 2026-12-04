@@ -235,6 +235,86 @@ class TextPlacesTest {
         assertThat(place?.span?.of(text)).isEqualTo("Teatro Verdi*, piazza${NBSP}Duomo 1")
     }
 
+    // The control review of Phase 11
+
+    @Test
+    fun `a picture that is not only a place's labels a place where its line reads as one`() {
+        // 🏥 🏢 🏠 📌 stand before many things: the name of a visit, a note, a line that is a sentence
+        val none = listOf(
+            "🏥 Visita cardiologica\n📅 12/12/2026 ⏰ 10:30",
+            "📌 Riunione genitori giovedì alle 18",
+            "🏠 Sono a casa, ci vediamo domani alle 8",
+            "🏢 Colloquio lunedì alle 9",
+            "📌 Appuntamento dal dentista il 12/12",
+            // a note, a greeting
+            "📌 IMPORTANTE\nRiunione genitori giovedì alle 18",
+            "📌 Promemoria: riunione genitori giovedì alle 18",
+            "🏠 Ciao a tutti\nRiunione di condominio giovedì alle 18",
+        )
+        for (text in none) assertWithMessage(text).that(read(text).place).isNull()
+
+        assertThat(place("Visita il 12/12 alle 10\n🏥 Ospedale San Luca")).isEqualTo("Ospedale San Luca")
+        assertThat(place("Saggio il 12/12 alle 10\n🏠 via Roma 3, Milano")).isEqualTo("via Roma 3, Milano")
+        // 📍 and a word with its colon say a place whatever follows them
+        assertThat(place("📍 Visita cardiologica\n📅 12/12/2026")).isEqualTo("Visita cardiologica")
+        assertThat(place("Luogo: Sala riunioni\n📅 12/12/2026")).isEqualTo("Sala riunioni")
+    }
+
+    @Test
+    fun `a street's number counts nothing and costs nothing`() {
+        val none = listOf(
+            // "Corso yoga 80", "Corso yoga 10", "via Satispay 15"
+            "Corso yoga 80 euro, inizio lunedì alle 18",
+            "Corso yoga 10 lezioni da lunedì alle 18",
+            "paga via Satispay 15 euro entro venerdì",
+            "Corso nuoto 12 € a lezione, da lunedì alle 18",
+            "ti mando via mail 3 documenti entro venerdì",
+            "corso yoga 3 il lunedì alle 18",
+        )
+        for (text in none) assertWithMessage(text).that(read(text).place).isNull()
+
+        // a street still, with no "in" before it: after a sign, after its hour, after a name, on its own line
+        assertThat(place("Ci vediamo sabato alle 17, via Roma 3")).isEqualTo("via Roma 3")
+        assertThat(place("Ci vediamo sabato alle 17 via Roma 3")).isEqualTo("via Roma 3")
+        assertThat(place("Saggio sabato alle 17\nCorso Italia 45, Bergamo")).isEqualTo("Corso Italia 45, Bergamo")
+        assertThat(place("ci vediamo in corso Italia 45 domani")).isEqualTo("corso Italia 45")
+    }
+
+    @Test
+    fun `a word written with an apostrophe goes on a room's name`() {
+        // "sala d"
+        assertThat(place("ci vediamo in sala d'attesa domani alle 16")).isEqualTo("sala d'attesa")
+        assertThat(place("lezione lunedì alle 9 in aula d'informatica")).isEqualTo("aula d'informatica")
+    }
+
+    @Test
+    fun `at ours and at yours is no place`() {
+        val none = listOf(
+            "Visita il 12/12 presso di noi",
+            "Visita il 12/12 presso di voi alle 10",
+            "Visita il 12/12 presso noi",
+        )
+        for (text in none) assertWithMessage(text).that(read(text).place).isNull()
+    }
+
+    @Test
+    fun `an address and a bracket left open are never in a place`() {
+        assertThat(place("Visita il 12/12\n📍 Studio Rossi (info@studio.example)")).isEqualTo("Studio Rossi")
+        assertThat(place("Visita il 12/12\n📍 Studio Rossi <info@studio.example>")).isEqualTo("Studio Rossi")
+        assertThat(place("Visita il 12/12 presso Studio Rossi [www.studio.example]")).isEqualTo("Studio Rossi")
+    }
+
+    @Test
+    fun `a street's name of any length is read without going deeper at each word`() {
+        // one word after another, each joined to the next by its full stop: once a call for each
+        val text = "ci vediamo in via " + "A.".repeat(1_990) + " 3 domani"
+        var failure: Throwable? = null
+        val thread = Thread(null, { runCatching { read(text) }.onFailure { failure = it } }, "small stack", 256 * 1024L)
+        thread.start()
+        thread.join()
+        assertThat(failure).isNull()
+    }
+
     private companion object {
         val NBSP = Char(0x00A0).toString()
     }

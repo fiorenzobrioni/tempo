@@ -247,7 +247,8 @@ private fun DraftContent(state: FromTextUiState, actions: FromTextActions, modif
     var place by remember(state.text, state.which) {
         mutableStateOf(TextFieldValue(state.draft.place?.value.orEmpty()))
     }
-    var placeShown by remember(state.text, state.which) { mutableStateOf(state.draft.place != null) }
+    // Kept across a rotation: «Add a place» touched and not yet written in is still a field.
+    var placeShown by rememberSaveable(state.text, state.which) { mutableStateOf(state.draft.place != null) }
     val done = KeyboardActions(onDone = { focus.clearFocus() })
     val keys = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done)
 

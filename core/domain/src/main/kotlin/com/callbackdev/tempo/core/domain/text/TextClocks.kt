@@ -8,7 +8,10 @@ import java.time.LocalTime
  * nothing moves it. Otherwise an hour from 1 to 6 is the afternoon's, with its minutes in figures
  * too ("alle 3", "alle 4.30"): people write it so, a template writes the zero, and an appointment
  * in those hours of the night is rare. [digital]: its minutes are figures ("10:30"), which makes a
- * run of figures an hour where a figure alone would need a word to say so.
+ * run of figures an hour where a figure alone would need a word to say so. [less]: the minutes taken
+ * off the hour said, once it is known which half of the day it is in ("alle 7 meno un quarto" is
+ * 6:45, "a quarter to 1" 12:45). [part]: the part of the day said after it ("10 di sera"), which
+ * in a range speaks for the start too.
  */
 internal data class Clock(
     val hour: Int,
@@ -18,6 +21,8 @@ internal data class Clock(
     val digital: Boolean = false,
     val settled: Boolean = false,
     val pm: Boolean? = null,
+    val less: Int = 0,
+    val part: Daypart? = null,
 ) {
     /** The time this is, [daypart] being the part of the day said before it ("stasera alle 8"). */
     fun time(daypart: Daypart?): LocalTime {
@@ -27,18 +32,25 @@ internal data class Clock(
             hour in AFTERNOON_HOURS -> hour + HALF_DAY
             else -> hour
         }
-        return LocalTime.of(moved % DAY, minute)
+        return LocalTime.of(moved % DAY, minute).minusMinutes(less.toLong())
     }
 
     /** As written, on the 24-hour clock. */
-    val written: LocalTime get() = LocalTime.of(hour % DAY, minute)
+    val written: LocalTime get() = LocalTime.of(hour % DAY, minute).minusMinutes(less.toLong())
 
     fun said(pm: Boolean, to: Int = this.to): Clock {
         val moved = if (pm) (if (hour < HALF_DAY) hour + HALF_DAY else hour) else (if (hour == HALF_DAY) 0 else hour)
         return copy(hour = moved, to = to, settled = true, pm = pm)
     }
 
-    fun inThe(daypart: Daypart, to: Int): Clock = copy(hour = daypart.hour(hour), to = to, settled = true)
+    fun inThe(daypart: Daypart, to: Int): Clock =
+        copy(hour = daypart.hour(hour), to = to, settled = true, part = daypart)
+
+    /** This hour as [daypart]'s, where the text has not settled it: what the end of its range said. */
+    fun within(daypart: Daypart): Clock = copy(hour = daypart.hour(hour), settled = true)
+
+    /** This hour as it is written, and nothing moves it. */
+    fun asWritten(): Clock = copy(settled = true)
 
     private companion object {
         val AFTERNOON_HOURS = 1..6
@@ -80,7 +92,8 @@ internal class Clocks(private val tokens: Tokens) {
                 when {
                     named != null -> TimeRead(qualified(named))
 
-                    hour != null ->
+                    // "per le due settimane": so many of something
+                    hour != null && !counts(j + 1) ->
                         Clock(hour, 0, j, j + 1).let { TimeRead(qualified(if (minutes) spoken(it) else it)) }
 
                     else -> null
@@ -111,12 +124,16 @@ internal class Clocks(private val tokens: Tokens) {
         return TimeRead(start, end)
     }
 
-    /** The hour a number alone is, where one is expected: no "12th", no "10k". */
+    /** The hour a number alone is, where one is expected: no "12th", no "10k", no "4 persone". */
     fun hour(run: Run): Clock? {
         val after = tokens.at(run.to)
         if (after != null && after.kind == TokenKind.WORD && !after.spaced && meridiem(run.to) == null) return null
+        if (counts(run.to)) return null
         return clock(run, 0, 1)
     }
+
+    /** Whether the word at [j] says the figure before it counts something: "15 minuti", "4 persone", "5 days". */
+    private fun counts(j: Int): Boolean = tokens.word(j) in TextWords.units
 
     /** The numbers [a] until [b] of [run] as one clock time, or null. */
     private fun clock(run: Run, a: Int, b: Int): Clock? {
@@ -160,11 +177,11 @@ internal class Clocks(private val tokens: Tokens) {
         }
         if (tokens.isWord(j, "meno") && clock.hour > 0) {
             if (tokens.isWord(j + 1, "un") && tokens.isWord(j + 2, "quarto")) {
-                return clock.copy(hour = clock.hour - 1, minute = 45, to = j + 3)
+                return clock.copy(less = QUARTER, to = j + 3)
             }
             val minutes = quantity(j + 1)
             if (minutes != null && minutes in 5..25 && minutes % ROUND_MINUTES == 0) {
-                return clock.copy(hour = clock.hour - 1, minute = SIXTY - minutes, to = j + 2)
+                return clock.copy(less = minutes, to = j + 2)
             }
         }
         return clock
@@ -228,12 +245,12 @@ internal class Clocks(private val tokens: Tokens) {
         val k = if (tokens.isWord(j, "a")) j + 1 else j
         val minute = when {
             tokens.isWord(k, "half") && tokens.isWord(k + 1, "past") -> 30
-            tokens.isWord(k, "quarter") && tokens.isWord(k + 1, "past") -> 15
-            tokens.isWord(k, "quarter") && tokens.isWord(k + 1, "to") -> -15
+            tokens.isWord(k, "quarter") && tokens.isWord(k + 1, "past") -> QUARTER
+            tokens.isWord(k, "quarter") && tokens.isWord(k + 1, "to") -> -QUARTER
             else -> return null
         }
         val hour = quantity(k + 2)?.takeIf { it in 1..12 } ?: return null
-        return if (minute > 0) Clock(hour, minute, j, k + 3) else Clock(hour - 1, SIXTY + minute, j, k + 3)
+        return if (minute > 0) Clock(hour, minute, j, k + 3) else Clock(hour, 0, j, k + 3, less = -minute)
     }
 
     /**
@@ -245,6 +262,8 @@ internal class Clocks(private val tokens: Tokens) {
         var j = i + 1
         when (tokens[i].text) {
             "alle" -> {
+                // "grazie alle 3 colleghe": to them, at no hour
+                if (tokens.word(i - 1) in TextWords.notAnHour) return null
                 if (tokens.isWord(j, "ore")) j++
                 return at(j)?.let { connect(it, PLAIN) }
             }
@@ -259,7 +278,10 @@ internal class Clocks(private val tokens: Tokens) {
                 // "48 ore", "48h": so many hours, never an hour
                 if (tokens.isNumber(i - 1) && !afterPiece) return null
                 if (tokens.isSymbol(j, ".")) j++
-                return at(j)?.let { connect(it, PLAIN) }
+                val read = at(j) ?: return null
+                // "H24", "h 24": round the clock, and no midnight ("ore 24" is one)
+                if (tokens[i].text == "h" && read.start.hour == LAST_HOUR && !read.start.digital) return null
+                return connect(read, PLAIN)
             }
 
             "dalle" -> return at(afterHourWord(j))?.let { connect(it, UNTIL_ITALIAN) }
@@ -289,7 +311,8 @@ internal class Clocks(private val tokens: Tokens) {
             "at" -> {
                 if (tokens.isWord(j, "about", "around", "approximately")) j++
                 val read = at(j)?.let { connect(it, PLAIN) } ?: return null
-                // "at 3 Main Street", "at 3 locations": a bare figure after "at" is an hour unless it counts something
+                // "at 3 Main Street", "at 3 times the price": a bare figure after "at" is a street's, or it
+                // counts something
                 val bare = read.end == null && !read.start.digital && !read.start.settled
                 return read.takeIf { !bare || endsHour(read.to) }
             }
@@ -317,20 +340,30 @@ internal class Clocks(private val tokens: Tokens) {
     /**
      * [read] with the end that follows it, when one does: "- 16", "to 4pm", "fino alle 16", and after
      * "dalle", "tra le" and "between" their own "alle", "e le", "and". The end is read as an hour: it
-     * comes after one.
+     * comes after one. It is not taken on trust: a dash is also what stands between two things said,
+     * so after one, or after "to", a word is no hour unless it is an hour's name ("10:30 - sei pregato
+     * di…", but "10:30 - noon"), and a figure that counts something, or starts a date or a phone
+     * number, is no end ("20:00 - 4 persone", "ore 9 - 12 dicembre", "ore 10 - 02 1234567").
      */
     fun connect(read: TimeRead, words: Set<String>): TimeRead {
         if (read.end != null) return read
         var j = read.start.to
+        // an hour said in a word comes after Italian words that bring it in ("alle tre", "e le tre")
+        var italian = tokens.isWord(j, "fino", "alle", "e")
         when {
             tokens.isWord(j, "fino") && tokens.isWord(j + 1, "alle") -> j += 2
             tokens.isSymbol(j, "-") || tokens.word(j)?.let { it in words } == true -> j++
             else -> return read
         }
+        val from = j
         if (tokens.isWord(j, "alle", "le")) j++
-        val end = at(afterHourWord(j))?.takeIf { it.end == null }?.start ?: return read
-        // "ore 9 - 12 dicembre": the 12 is the date's
-        if (!end.digital && tokens.word(end.to) in TextWords.months) return read
+        j = afterHourWord(j)
+        italian = italian || j > from
+        if (!italian && tokens.at(j)?.kind == TokenKind.WORD && named(j) == null) return read
+        val end = at(j)?.takeIf { it.end == null }?.start ?: return read
+        // "ore 9 - 12 dicembre": the 12 is the date's; "ore 10 - 02 1234567": the 02 a phone number's
+        if (!end.digital && tokens.month(end.to) != null) return read
+        if (end.to == end.from + 1 && tokens.isNumber(end.to)) return read
         return TimeRead(read.start, end)
     }
 
@@ -343,8 +376,11 @@ internal class Clocks(private val tokens: Tokens) {
         val end = read.end ?: return read.start.time(daypart) to null
         var first = read.start
         val pm = end.pm
+        val part = end.part
         if (pm != null && !first.settled && first.hour in 1..12) {
             first = first.said(pm).takeIf { it.written <= end.written } ?: first.said(!pm)
+        } else if (part != null && daypart == null && !first.settled) {
+            first = within(first, part, end)
         }
         val from = first.time(daypart)
         if (end.settled) return from to end.written
@@ -356,6 +392,23 @@ internal class Clocks(private val tokens: Tokens) {
             else -> end.written
         }
         return from to to
+    }
+
+    /**
+     * The start of a range whose end said its part of the day: "dalle 8 alle 10 di sera" starts at
+     * 20, "dalle 6 alle 7 di mattina" at 6. That part's hour where it comes before the end, or else
+     * the hour as written ("dalle 10 alle 2 del pomeriggio" starts at 10); before neither, the range
+     * crosses midnight, and an evening's or a night's start is the late one ("dalle 11 alle 1 di notte").
+     */
+    private fun within(first: Clock, part: Daypart, end: Clock): Clock {
+        val said = first.within(part)
+        val written = first.asWritten()
+        return when {
+            said.written <= end.written -> said
+            written.written <= end.written -> written
+            part == Daypart.EVENING || part == Daypart.NIGHT -> said
+            else -> written
+        }
     }
 
     /**
@@ -382,6 +435,7 @@ internal class Clocks(private val tokens: Tokens) {
         private val AND_ITALIAN = setOf("e")
         private val AND_ENGLISH = setOf("and")
         private const val ROUND_MINUTES = 5
+        private const val QUARTER = 15
         private const val SIXTY = 60
         private const val LAST_HOUR = 24
         private const val HALF_DAY = 12L

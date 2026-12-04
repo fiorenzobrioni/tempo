@@ -41,14 +41,15 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
     /**
      * A run of figures as a date: "12/12", "12/12/2026", "12-12-26", "12.12.2026", "2026-12-12".
      * Two figures with a dash are never one ("9-12" is hours); two with a dot ("12.12") are read
-     * here, and it is the caller that knows whether a time was the likelier.
+     * here, and it is the caller that knows whether a time was the likelier. Two figures that count
+     * several of something are one or the other of them, and no date: "10/15 minuti", "3/4 persone".
      */
     fun ofRun(run: Run): DateRead? {
         val seps = run.seps
         val numbers = run.numbers
         if (seps.isEmpty() || seps[0] !in "/-." || seps.any { it != seps[0] }) return null
         return when {
-            numbers.size == 2 -> if (seps[0] == '-') null else numeric(numbers[0], numbers[1], null)
+            numbers.size == 2 -> if (seps[0] == '-' || counts(run.to)) null else numeric(numbers[0], numbers[1], null)
             numbers.size != 3 -> null
             numbers[0].text.length == YEAR_DIGITS -> iso(numbers)
             else -> year(numbers[2])?.let { numeric(numbers[0], numbers[1], it) }
@@ -68,7 +69,7 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
     fun dayAndMonth(i: Int): DateAt? {
         val day = day(i) ?: return null
         var j = afterOrdinal(i)
-        if (tokens.word(j) !in TextWords.months && !tokens.isWord(j, "di", "of")) {
+        if (tokens.month(j) == null && !tokens.isWord(j, "di", "of")) {
             // a span of days is read as its first: "dal 15 al 18 dicembre", "15 - 16 December"
             if (!tokens.isWord(j, "al", "to") && !tokens.isSymbol(j, "-")) return null
             val last = day(j + 1) ?: return null
@@ -81,10 +82,12 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
 
     /** "December 12", "Dec. 12th, 2026". */
     fun monthAndDay(i: Int): DateAt? {
-        val month = TextWords.months[tokens.word(i)] ?: return null
+        val month = tokens.month(i) ?: return null
         val j = afterMonth(i)
         val day = day(j) ?: return null
         val k = afterOrdinal(j)
+        // "giu 5 minuti": a figure that counts several of something is no day
+        if (counts(k)) return null
         val year = yearAt(k)
         return date(day, month, year?.first)?.let { DateAt(DateRead(it), year?.second ?: k) }
     }
@@ -105,12 +108,18 @@ internal class Days(private val tokens: Tokens, private val today: LocalDate, pr
         return null
     }
 
-    /** "giovedì 10 ore 9": with a figure after it, "ore" brings in the hour and counts no hours. */
-    private fun isHourWord(j: Int): Boolean = tokens.isWord(j, "ore", "h") && tokens.isNumber(j + 1)
+    /** "giovedì 10 ore 9", "12/12 h. 10": with a figure after it, "ore" brings in the hour and counts no hours. */
+    private fun isHourWord(j: Int): Boolean {
+        if (!tokens.isWord(j, "ore", "h")) return false
+        return tokens.isNumber(if (tokens.isSymbol(j + 1, ".")) j + 2 else j + 1)
+    }
 
-    /** The month's name at [j] with [day], and the year after it when there is one. */
-    private fun monthFrom(j: Int, day: Int): DateAt? {
-        val month = TextWords.months[tokens.word(j)] ?: return null
+    /** Whether the word at [j] says the figures before it count several of something ([TextWords.several]). */
+    private fun counts(j: Int): Boolean = tokens.word(j) in TextWords.several && !isHourWord(j)
+
+    /** The month's name at [j] with [day], and the year after it when there is one: "primo dicembre 2027". */
+    fun monthFrom(j: Int, day: Int): DateAt? {
+        val month = tokens.month(j) ?: return null
         val k = afterMonth(j)
         val year = yearAt(k)
         return date(day, month, year?.first)?.let { DateAt(DateRead(it), year?.second ?: k) }

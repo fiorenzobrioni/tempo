@@ -14,6 +14,7 @@ import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.domain.text.TextEvent
 import com.callbackdev.tempo.core.domain.text.WayBack
+import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.core.model.UserSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,7 +59,8 @@ import javax.inject.Inject
  *   calendar app the dates around the draft are read, in every calendar ([leaving]); when they
  *   come back, and at each change of the calendar for [REVEAL_WINDOW] after, the same dates are
  *   read again, and an event that was not there is the one they saved ([WayBack]): the sheet says
- *   so from then on ([FromTextUiState.Done]). None found, the proposal stands as it was.
+ *   so from then on ([FromTextUiState.Done]). None found, the proposal stands as it was;
+ * - a calendar app that did not open after all ([notOpened]) is said, not passed over in silence.
  *
  * Nothing runs once the sheet is gone: the flows stop five seconds after it (`WhileSubscribed`),
  * and there is no timer in it at all (§9).
@@ -98,13 +100,13 @@ class FromTextViewModel @Inject constructor(
      * reader came back.
      *
      * @property which the draft handed over, by its place among the text's.
-     * @property window the dates read, and read again on the way back.
+     * @property windows the dates read, and read again on the way back.
      * @property known the events they held, by their ids.
      * @property back the first return since; null while the reader is away.
      */
     private data class Awaiting(
         val which: Int,
-        val window: AgendaWindow,
+        val windows: List<AgendaWindow>,
         val known: Set<Long>,
         val back: Instant? = null,
     )
@@ -112,6 +114,12 @@ class FromTextViewModel @Inject constructor(
     private val reading = MutableStateFlow<Reading?>(null)
     private val rereads = MutableStateFlow(0)
     private val awaiting = MutableStateFlow<Awaiting?>(null)
+
+    /** The calendar app's page did not open when asked: until the reader's next return. */
+    private val refused = MutableStateFlow(false)
+
+    /** The sheet is going away to be drawn again: its coming back is not the reader's. */
+    private var turning = false
     private var reader: Job? = null
 
     private val settings: Flow<UserSettings> = settingsRepository.settings
@@ -130,16 +138,19 @@ class FromTextViewModel @Inject constructor(
     ) { date, _ -> date }
         .mapLatest { date ->
             val now = ZonedDateTime.now(clock)
+            val today = now.toLocalDate()
             lookBack(now)
             Snapshot(
                 date = date,
-                read = date?.let { source.read(AgendaWindow.of(it, it, now.zone)) },
+                // A date that has passed is not read: the sheet says it is past, and what that
+                // day held is no help (`DraftDay.of`).
+                read = date?.takeIf { it >= today }?.let { source.read(AgendaWindow.of(it, it, now.zone)) },
                 canOpen = CalendarIntents.canOpen(context, CalendarIntents.insert(now.toInstant())),
             )
         }
 
     /** Null until the text is read: the sheet comes up whole. */
-    val state: StateFlow<FromTextUiState?> = combine(reading, settings, snapshots, ::build)
+    val state: StateFlow<FromTextUiState?> = combine(reading, settings, snapshots, refused, ::build)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     init {
@@ -213,10 +224,41 @@ class FromTextViewModel @Inject constructor(
      * Back on the sheet: the permission, the calendar and the calendar app may all have changed.
      * The first return since an event was handed over starts the [REVEAL_WINDOW] in which the one
      * saved is looked for; a later return ends it (the reader left the editor without saving).
+     * A sheet drawn again ([turning]) is back too, but no return of the reader's: it ends nothing,
+     * though it starts the look where the phone was turned while the reader was away.
      */
     fun reread() {
-        awaiting.update { it?.takeIf { waiting -> waiting.back == null }?.copy(back = clock.instant()) }
+        val turned = turning
+        turning = false
+        awaiting.update { waiting ->
+            when {
+                waiting == null -> null
+                waiting.back == null -> waiting.copy(back = clock.instant())
+                turned -> waiting
+                else -> null
+            }
+        }
+        // A calendar app may be there now: looked for again, as the reader comes back.
+        if (!turned) refused.value = false
         rereads.value++
+    }
+
+    /**
+     * The sheet is going away to be drawn again at once (the phone turned): the [reread] that
+     * follows is the same visit to the sheet, not a return from the calendar app.
+     */
+    fun turning() {
+        turning = true
+    }
+
+    /**
+     * «Open in calendar» opened nothing: the app that took a new event is gone, or refused this
+     * one. Nothing was handed over, so nothing is looked for; and the sheet says no app can create
+     * the event, in place of a button that does nothing, until the reader comes back to it.
+     */
+    fun notOpened() {
+        awaiting.value = null
+        refused.value = true
     }
 
     /**
@@ -230,9 +272,18 @@ class FromTextViewModel @Inject constructor(
         val read = reading.value ?: return
         val date = read.draft.date?.value ?: return
         val now = ZonedDateTime.now(clock)
-        val window = WayBack.window(now.toLocalDate(), date, now.zone)
-        val held = source.read(window) as? CalendarRead.Read
-        awaiting.value = held?.let { Awaiting(read.which, window, WayBack.known(it.instances)) }
+        val windows = WayBack.windows(now.toLocalDate(), date, now.zone)
+        awaiting.value = held(windows)?.let { Awaiting(read.which, windows, WayBack.known(it)) }
+    }
+
+    /** What [windows] hold, in every calendar; null where the calendar cannot be read. */
+    private suspend fun held(windows: List<AgendaWindow>): List<EventInstance>? {
+        val instances = ArrayList<EventInstance>()
+        for (window in windows) {
+            val read = source.read(window) as? CalendarRead.Read ?: return null
+            instances += read.instances
+        }
+        return instances
     }
 
     /**
@@ -247,11 +298,11 @@ class FromTextViewModel @Inject constructor(
             awaiting.compareAndSet(waiting, null)
             return
         }
-        val read = source.read(waiting.window) as? CalendarRead.Read ?: return
-        val event = WayBack.saved(read.instances, waiting.known) ?: return
-        val saved = SavedEvent(event, CalendarIntents.canOpen(context, CalendarIntents.view(event)))
+        val instances = held(waiting.windows) ?: return
+        val event = WayBack.saved(instances, waiting.known) ?: return
+        val found = SavedEvent(event, CalendarIntents.canOpen(context, CalendarIntents.view(event)))
         if (awaiting.compareAndSet(waiting, null)) {
-            reading.update { it?.copy(saved = it.saved + (waiting.which to saved)) }
+            reading.update { it?.copy(saved = it.saved + (waiting.which to found)) }
         }
     }
 
@@ -259,7 +310,12 @@ class FromTextViewModel @Inject constructor(
         read?.copy(drafts = read.drafts.mapIndexed { n, draft -> if (n == read.which) change(draft) else draft })
     }
 
-    private fun build(reading: Reading?, settings: UserSettings, snapshot: Snapshot): FromTextUiState? {
+    private fun build(
+        reading: Reading?,
+        settings: UserSettings,
+        snapshot: Snapshot,
+        notOpened: Boolean,
+    ): FromTextUiState? {
         if (reading == null) return null
         return fromTextState(
             text = reading.text,
@@ -268,7 +324,7 @@ class FromTextViewModel @Inject constructor(
             settings = settings,
             // The read of another date, one correction ago, says nothing of this one.
             read = snapshot.read.takeIf { snapshot.date == reading.draft.date?.value },
-            canOpen = snapshot.canOpen,
+            canOpen = snapshot.canOpen && !notOpened,
             now = ZonedDateTime.now(clock),
             saved = reading.saved,
         )

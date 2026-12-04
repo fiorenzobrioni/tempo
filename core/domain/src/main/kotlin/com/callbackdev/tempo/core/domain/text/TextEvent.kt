@@ -41,10 +41,10 @@ object TextEvent {
         val rest = TextRest(read, tokens, found)
         val places = Places(rest).find()
         val titles = Titles(rest, places)
-        val reading = Reading(found, places, today, zone, cut = text.length > MAX_LENGTH)
+        val reading = Reading(found, rest, places, today, zone, cut = text.length > MAX_LENGTH)
 
         val appointments = appointments(found, titles.named, rest)
-        if (appointments.size > 1) return TextReading(reading.each(appointments, tokens.size))
+        if (appointments.drafted.size > 1) return TextReading(reading.each(appointments, tokens.size))
         return TextReading(listOf(reading.one(titles, subject)))
     }
 
@@ -67,17 +67,36 @@ object TextEvent {
         return NumericDateOrder.DAY_MONTH
     }
 
-    /** [MAX_LENGTH], or one less where that would cut a character of two halves. */
-    private fun readLength(text: String): Int = when {
-        text.length <= MAX_LENGTH -> text.length
-        Character.isHighSurrogate(text[MAX_LENGTH - 1]) -> MAX_LENGTH - 1
-        else -> MAX_LENGTH
+    /**
+     * How many characters of [text] are read (rule 11): all of it up to [MAX_LENGTH]. Of a longer
+     * one, [MAX_LENGTH] where a space stands there; where they fall inside a word or a run of
+     * figures, up to the last space before them, so nothing is read by its half ("12/12/20" of
+     * "12/12/2026"). A text with no space at all is cut at [MAX_LENGTH], never between the two
+     * halves of a character.
+     */
+    fun readLength(text: String): Int {
+        if (text.length <= MAX_LENGTH) return text.length
+        var end = MAX_LENGTH
+        while (end > 0 && !isBlank(text[end]) && !isBlank(text[end - 1])) end--
+        return when {
+            end > 0 -> end
+            Character.isHighSurrogate(text[MAX_LENGTH - 1]) -> MAX_LENGTH - 1
+            else -> MAX_LENGTH
+        }
     }
+
+    private fun isBlank(char: Char): Boolean = Character.isWhitespace(char) || Character.isSpaceChar(char)
 
     /** An appointment the text names by itself: a date with its time, and the word that says what it is. */
     private class Appointment(val date: DateFound, val title: TitleFound) {
         val from: Int get() = minOf(date.from, title.from)
     }
+
+    /**
+     * The appointments a text names: the ones it [drafted], and [all] the dates that are one's, the
+     * ones said twice and the ones past [MAX_DRAFTS] too. None of them is another's other date.
+     */
+    private class Appointments(val drafted: List<Appointment>, val all: Set<DateFound>)
 
     /**
      * Rule 16. The dates that have a time written beside them and a title of their own in their
@@ -87,12 +106,13 @@ object TextEvent {
      * text goes is its first date's to say: a title between two dates is one's, never either's. A
      * deadline's date is no appointment, and one said twice is one.
      */
-    private fun appointments(found: TextFound, titles: List<TitleFound>, rest: TextRest): List<Appointment> {
+    private fun appointments(found: TextFound, titles: List<TitleFound>, rest: TextRest): Appointments {
         val dates = found.dates.filter { !it.deadline && it.time != null }
-        val first = dates.firstOrNull() ?: return emptyList()
+        val first = dates.firstOrNull() ?: return Appointments(emptyList(), emptySet())
         val titleFirst = titles.any { it.to <= first.from && rest.sameSentence(it.to, first.from) }
         val seen = HashSet<Pair<LocalDate, LocalTime?>>()
         val appointments = ArrayList<Appointment>()
+        val all = HashSet<DateFound>()
         dates.forEachIndexed { n, date ->
             val title = if (titleFirst) {
                 val after = dates.getOrNull(n - 1)?.to ?: 0
@@ -101,16 +121,18 @@ object TextEvent {
                 val before = dates.getOrNull(n + 1)?.from ?: rest.tokens.size
                 titles.firstOrNull { it.from >= date.to && it.to <= before && rest.sameSentence(date.to, it.from) }
             }
-            if (title != null && seen.add(date.date.value to date.time?.start?.value)) {
-                appointments += Appointment(date, title)
+            if (title != null) {
+                all += date
+                if (seen.add(date.date.value to date.time?.start?.value)) appointments += Appointment(date, title)
             }
         }
-        return appointments.take(MAX_DRAFTS)
+        return Appointments(appointments.take(MAX_DRAFTS), all)
     }
 
     /** What one reading of a text builds its drafts from. */
     private class Reading(
         private val found: TextFound,
+        private val rest: TextRest,
         private val places: List<PlaceFound>,
         private val today: LocalDate,
         private val zone: ZoneId,
@@ -124,8 +146,12 @@ object TextEvent {
         fun one(titles: Titles, subject: String?): EventDraft {
             val ranked = found.dates.sortedWith(likeliest(today))
             val date = ranked.firstOrNull()
-            // A time after its label, then the one written beside the date, then the first that is no other date's.
-            val time = found.times.firstOrNull { it.labelled }
+            // The time written beside a date said in a sentence is that date's: a time after a label elsewhere
+            // ("Orario: 9-13", when a desk is open) does not take its place. Otherwise a time after its label,
+            // then the one beside the date, then the first that is no other date's.
+            val own = date?.time?.takeIf { !date.labelled }
+            val time = own
+                ?: found.times.firstOrNull { it.labelled }
                 ?: date?.time
                 ?: found.times.firstOrNull { it.date == null && !it.deadline }
             val notes = buildSet {
@@ -155,20 +181,25 @@ object TextEvent {
         /**
          * One draft for each of [appointments]. Each has what is written from its own words to the
          * next one's: its length, its place, and the dates with no title of their own, which stay its
-         * alternatives (the first draft has what comes before it too). A text that names one place
-         * names it for all of them.
+         * alternatives (the first draft has what comes before it too). No draft's date is another's
+         * alternative, by its day, and no date of an appointment the text names is: one said again, one
+         * past the fifth. A text that names one place names it for all of them.
          */
-        fun each(appointments: List<Appointment>, size: Int): List<EventDraft> {
-            val own = appointments.mapTo(HashSet()) { it.date }
+        fun each(named: Appointments, size: Int): List<EventDraft> {
+            val appointments = named.drafted
+            val theirs = appointments.mapTo(HashSet()) { it.date.date.value }
             return appointments.mapIndexed { n, appointment ->
                 val from = if (n == 0) 0 else appointment.from
                 val to = appointments.getOrNull(n + 1)?.from ?: size
-                val others = found.dates.filter { it !in own && it.from in from until to }.sortedBy { it.deadline }
+                val others = found.dates
+                    .filter { it !in named.all && it.date.value !in theirs && it.from in from until to }
+                    .sortedBy { it.deadline }
                 draft(
                     date = appointment.date,
                     time = appointment.date.time?.of(appointment.title),
                     length = found.lengths.firstOrNull { it.from in from until to },
                     others = others,
+                    taken = theirs,
                     title = appointment.title.title,
                     place = places.firstOrNull { it.from in from until to } ?: places.singleOrNull(),
                     notes = emptySet(),
@@ -178,9 +209,14 @@ object TextEvent {
 
         /**
          * Rule 5: the time of an appointment that [title] names. An evening's ("cena", "dinner") has
-         * its hour from 7 to 11 in the evening, where the text does not say which half of the day.
+         * its hour from 7 to 11 in the evening, where the text does not say which half of the day, and
+         * says both in one sentence: the dinner of another sentence moves no hour ("Grazie per la cena!
+         * Ci vediamo lunedì alle 8 in ufficio").
          */
-        private fun TimeFound.of(title: TitleFound?): TimeFound = evening?.takeIf { title?.evening == true } ?: this
+        private fun TimeFound.of(title: TitleFound?): TimeFound {
+            val moved = evening ?: return this
+            return if (title?.evening == true && rest.sameSentence(title.from, from)) moved else this
+        }
 
         private fun draft(
             date: DateFound?,
@@ -190,12 +226,13 @@ object TextEvent {
             title: DraftTitle?,
             place: PlaceFound?,
             notes: Set<DraftNote>,
+            taken: Set<LocalDate> = emptySet(),
         ): EventDraft = EventDraft(
             date = date?.date,
             start = time?.start,
             end = time?.end,
             length = length?.length,
-            dateAlternatives = if (date == null) emptyList() else alternatives(date, others),
+            dateAlternatives = if (date == null) emptyList() else alternatives(date, others, taken),
             notes = buildSet {
                 if (cut) add(DraftNote.Cut)
                 addAll(notes)
@@ -210,9 +247,17 @@ object TextEvent {
             place = place?.place,
         )
 
-        /** The chosen date's own other readings, then up to three of [others], the text's other dates. */
-        private fun alternatives(chosen: DateFound, others: List<DateFound>): List<Found<LocalDate>> {
-            val seen = hashSetOf(chosen.date.value)
+        /**
+         * The chosen date's own other readings, then up to three of [others], the text's other dates;
+         * none of them a day that is [taken], another draft's.
+         */
+        private fun alternatives(
+            chosen: DateFound,
+            others: List<DateFound>,
+            taken: Set<LocalDate>,
+        ): List<Found<LocalDate>> {
+            val seen = HashSet(taken)
+            seen += chosen.date.value
             val alternatives = ArrayList<Found<LocalDate>>()
             chosen.alternatives.forEach { if (seen.add(it)) alternatives += Found(it, chosen.date.span) }
             var count = 0

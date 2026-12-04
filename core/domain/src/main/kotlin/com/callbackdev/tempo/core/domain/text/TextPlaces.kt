@@ -74,7 +74,41 @@ internal class Places(private val rest: TextRest) {
     /** A label alone on its line speaks for the next one, as a date's does (rule 13). */
     private fun labelled(i: Int): PlaceFound? {
         val start = if (tokens.at(i + 1)?.kind == TokenKind.BREAK) i + 2 else i + 1
+        if (isWeak(i) && !readsAsPlace(start)) return null
         return free(i, start, PlaceForm.LABELLED)
+    }
+
+    /**
+     * Whether the label at [i] is a picture that stands before other things too: a hospital before
+     * the name of a visit, a pin before a note. It labels a place only where what follows
+     * [readsAsPlace]; 📍 and a word with its colon say one whatever follows them.
+     */
+    private fun isWeak(i: Int): Boolean = rest.raw(i).codePointAt(0) in WEAK_LABELS
+
+    /**
+     * Whether what stands from [start] to the end of its line, or to the next label, may be a place:
+     * it starts with no word that names an appointment ("🏥 Visita cardiologica", "📌 Appuntamento dal
+     * dentista"), a note ("📌 IMPORTANTE") or a greeting, and holds no date and no time ("📌 Riunione
+     * genitori giovedì alle 18", "🏠 Sono a casa, ci vediamo domani"): a line that says when is a
+     * sentence, and no address.
+     */
+    private fun readsAsPlace(start: Int): Boolean {
+        var first = true
+        var k = start
+        while (k < tokens.size && tokens[k].kind != TokenKind.BREAK && tokens[k].kind != TokenKind.LABEL) {
+            if (rest.isRead(k)) return false
+            if (first && tokens[k].kind == TokenKind.WORD) {
+                first = false
+                val word = tokens[k].text
+                if (word in TextLexicon.appointments || word in TextLexicon.trades || word in TextLexicon.weak ||
+                    word in TextLexicon.notes || word in TextLexicon.greetings
+                ) {
+                    return false
+                }
+            }
+            k++
+        }
+        return true
     }
 
     /**
@@ -129,7 +163,7 @@ internal class Places(private val rest: TextRest) {
         while (to > from) {
             val last = tokens[to - 1]
             val hangs = when (last.kind) {
-                TokenKind.SYMBOL -> last.isSymbol(",;:-(/'")
+                TokenKind.SYMBOL -> last.isSymbol(",;:-(/'<[\"")
                 TokenKind.WORD -> !last.capital && (last.text in TextLexicon.glue || last.text in HANGING)
                 else -> false
             }
@@ -151,9 +185,10 @@ internal class Places(private val rest: TextRest) {
 
     private fun place(from: Int, to: Int, intro: Int, form: PlaceForm): PlaceFound? {
         if (to <= from) return null
-        // a place has a word or a figure in it: a sign alone names none
+        // a place has a word or a figure in it: a sign alone names none, nor do "di noi", "da voi"
         if ((from until to).none {
-                tokens[it].kind == TokenKind.WORD || tokens[it].kind == TokenKind.NUMBER
+                tokens[it].kind == TokenKind.NUMBER ||
+                    (tokens[it].kind == TokenKind.WORD && tokens[it].text !in TextLexicon.noPlace)
             }
         ) {
             return null
@@ -167,6 +202,8 @@ internal class Places(private val rest: TextRest) {
      * "in" or "a" with a name in capitals: "in via di guarigione" is neither.
      */
     private fun street(i: Int): PlaceFound? {
+        val introduced = tokens.word(i - 1) in TextLexicon.beforeStreet
+        if (!introduced && isOtherWord(i)) return null
         var j = i + 1
         var words = 0
         var capital = false
@@ -178,10 +215,27 @@ internal class Places(private val rest: TextRest) {
         }
         if (words == 0) return null
         val numbered = houseNumber(j)
-        val introduced = tokens.word(i - 1) in TextLexicon.beforeStreet
         if (numbered == null && !(capital && introduced)) return null
         val to = town(numbered ?: j)
         return place(i, to, if (introduced) i - 1 else i, PlaceForm.STREET)
+    }
+
+    /**
+     * Whether the street's word at [i], with nothing before it that brings in a place, is the other
+     * word written the same: "via" as the way something is sent ("paga via Satispay", "ti mando via
+     * mail 3 documenti") after a plain word of the sentence, and "corso" as a course, written small
+     * with what it teaches written small too ("corso yoga 3"), as the dates read it ("corso 12
+     * dicembre"). With a capital, on its own line or after a sign, an hour or a name, a street's
+     * word is a street's.
+     */
+    private fun isOtherWord(i: Int): Boolean {
+        val street = tokens[i]
+        if (street.capital || (street.text != "via" && street.text != "corso")) return false
+        // "corso Italia", "corso 4 Novembre": a name in capitals is a street's
+        val named = tokens.at(if (tokens.isNumber(i + 1)) i + 2 else i + 1)?.capital == true
+        if (street.text == "corso" && !named) return true
+        val before = tokens.at(i - 1) ?: return false
+        return before.kind == TokenKind.WORD && !before.capital && !rest.isRead(i - 1) && before.text !in BEFORE_PLACE
     }
 
     /**
@@ -190,26 +244,31 @@ internal class Places(private val rest: TextRest) {
      * in a chat written without capitals, the first word whatever it is ("via roma 3").
      */
     private fun nameWord(j: Int, first: Boolean): Int? {
-        var k = j
-        // "4 Novembre", "25 Aprile": the day of a street's name
-        if (tokens.isNumber(k) && tokens.word(k + 1) in TextWords.months) return k + 2
-        while (tokens.word(k) in TextLexicon.particles && !tokens[k].capital) {
+        var from = j
+        var end: Int? = null
+        // one turn for each word joined to the one before by its sign: "S. Giovanni", "G. Verdi", "dell'Orto"
+        while (true) {
+            // "4 Novembre", "25 Aprile": the day of a street's name, where no date was read in it
+            if (tokens.isNumber(from) && tokens.month(from + 1) != null && !rest.isRead(from)) return from + 2
+            var k = from
+            while (tokens.word(k) in TextLexicon.particles && !tokens[k].capital) {
+                k++
+                if (tokens.isSymbol(k, "'")) k++
+            }
+            val token = tokens.at(k) ?: return end
+            if (token.kind != TokenKind.WORD || rest.isTaken(k)) return end
+            if (!token.capital) {
+                val plain = first && end == null && k == from && token.text !in TextLexicon.glue &&
+                    token.text !in TextLexicon.afterTitle
+                if (!plain) return end
+            }
             k++
-            if (tokens.isSymbol(k, "'")) k++
+            end = k
+            val joined = tokens.isSymbol(k, ".'") && !tokens[k].spaced && tokens.at(k + 1)?.kind == TokenKind.WORD &&
+                (!tokens[k + 1].spaced || token.text.length == 1 || token.text in TextLexicon.abbreviations)
+            if (!joined) return end
+            from = k + 1
         }
-        val token = tokens.at(k) ?: return null
-        if (token.kind != TokenKind.WORD || rest.isTaken(k)) return null
-        if (!token.capital) {
-            val plain = first && k == j && token.text !in TextLexicon.glue && token.text !in TextLexicon.afterTitle
-            if (!plain) return null
-        }
-        k++
-        // "S. Giovanni", "G. Verdi", "dell'Orto"
-        if (tokens.isSymbol(k, ".'") && !tokens[k].spaced && tokens.at(k + 1)?.kind == TokenKind.WORD) {
-            val attached = !tokens[k + 1].spaced || token.text.length == 1 || token.text in TextLexicon.abbreviations
-            if (attached) return nameWord(k + 1, first = false) ?: k
-        }
-        return k
     }
 
     /** The token after the house number at [j] ("3", ", 3", "n. 3", "3/A", "3 bis"), or null when there is none. */
@@ -226,9 +285,12 @@ internal class Places(private val rest: TextRest) {
         // after a street, "n. 3" is the number of its house, and no other number of something
         if (rest.isCode(k) && !numbered) return null
         if (!tokens.isAlone(k)) return null
+        // "80 euro", "12 €": what something costs
+        if (tokens.isAmount(tokens.runAt(k))) return null
         k++
-        // "10 minuti da via Roma" is said the other way round, but "via Roma 10 minuti" is no number of a house
-        if (tokens.word(k) in TextWords.units && tokens[k].spaced) return null
+        // "10 minuti da via Roma" is said the other way round, but "via Roma 10 minuti" is no number of a house,
+        // nor is what counts something: "10 lezioni", "4 persone"
+        if (tokens.word(k)?.let(::isCounted) == true && tokens[k].spaced) return null
         when {
             // "3a", "12B"
             isLetter(k) && !tokens[k].spaced -> k++
@@ -240,6 +302,9 @@ internal class Places(private val rest: TextRest) {
         }
         return k
     }
+
+    private fun isCounted(word: String): Boolean =
+        word in TextWords.units || word in TextWords.several || word in TextLexicon.appointments
 
     private fun isLetter(k: Int): Boolean =
         tokens.at(k)?.let { it.kind == TokenKind.WORD && it.text.length == 1 } == true
@@ -346,6 +411,10 @@ internal class Places(private val rest: TextRest) {
                         )
                     if (goesOn) break
                     j++
+                    // "sala d'attesa", "aula d'informatica": the word goes on past its apostrophe
+                    val elided = tokens.isSymbol(j, "'") && !tokens[j].spaced && !rest.isTaken(j + 1) &&
+                        tokens.at(j + 1)?.let { it.kind == TokenKind.WORD && !it.spaced } == true
+                    if (elided) j += 2
                 }
 
                 else -> break
@@ -369,6 +438,12 @@ internal class Places(private val rest: TextRest) {
 
         val STREETS = TextWords.streets + setOf("localita", "loc")
         val ARTICLES = setOf("il", "lo", "la", "i", "gli", "le", "l", "the")
+
+        /** 🏥 🏢 🏠 📌: before a place, and before much else. */
+        val WEAK_LABELS = setOf(0x1F3E5, 0x1F3E2, 0x1F3E0, 0x1F4CC)
+
+        /** Before a street's word, what makes it one whatever its capitals: "in via Roma", "presso corso Italia". */
+        val BEFORE_PLACE = TextLexicon.beforeStreet + setOf("presso", "da")
 
         /** At a place's end, what brought in the phone number that ended it. */
         val HANGING = setOf("tel", "telefono", "cell", "info", "phone") + TextWords.numberNames

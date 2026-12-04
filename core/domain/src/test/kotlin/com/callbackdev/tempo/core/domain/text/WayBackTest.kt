@@ -22,31 +22,71 @@ class WayBackTest {
 
     @Test
     fun `a date to come is looked for from yesterday to a month past it`() {
-        val dates = WayBack.dates(today, LocalDate.of(2026, 12, 12))
+        val dates = WayBack.dates(today, LocalDate.of(2026, 12, 12)).single()
         assertThat(dates.start).isEqualTo(LocalDate.of(2026, 12, 2))
         assertThat(dates.endInclusive).isEqualTo(LocalDate.of(2027, 1, 12))
     }
 
     @Test
     fun `a date that has passed is looked for from the day before it to a month from today`() {
-        val dates = WayBack.dates(today, LocalDate.of(2026, 11, 20))
+        val dates = WayBack.dates(today, LocalDate.of(2026, 11, 20)).single()
         assertThat(dates.start).isEqualTo(LocalDate.of(2026, 11, 19))
         assertThat(dates.endInclusive).isEqualTo(LocalDate.of(2027, 1, 3))
     }
 
     @Test
     fun `today's own date is looked for from yesterday`() {
-        val dates = WayBack.dates(today, today)
+        val dates = WayBack.dates(today, today).single()
         assertThat(dates.start).isEqualTo(LocalDate.of(2026, 12, 2))
         assertThat(dates.endInclusive).isEqualTo(LocalDate.of(2027, 1, 3))
     }
 
     @Test
-    fun `the read is the agenda's own window for those dates, in the phone's zone`() {
+    fun `a date two months away is still read with today, in one stretch`() {
+        val ahead = WayBack.dates(today, today.plusDays(62)).single()
+        assertThat(ahead.start).isEqualTo(LocalDate.of(2026, 12, 2))
+        assertThat(ahead.endInclusive).isEqualTo(LocalDate.of(2027, 3, 6))
+        val behind = WayBack.dates(today, today.minusDays(62)).single()
+        assertThat(behind.start).isEqualTo(LocalDate.of(2026, 10, 1))
+        assertThat(behind.endInclusive).isEqualTo(LocalDate.of(2027, 1, 3))
+    }
+
+    @Test
+    fun `a date years ahead is read with its own month, and today with its own, not the years between`() {
+        val (now, then) = WayBack.dates(today, LocalDate.of(2030, 12, 31))
+        assertThat(now.start).isEqualTo(LocalDate.of(2026, 12, 2))
+        assertThat(now.endInclusive).isEqualTo(LocalDate.of(2027, 1, 3))
+        assertThat(then.start).isEqualTo(LocalDate.of(2030, 12, 30))
+        assertThat(then.endInclusive).isEqualTo(LocalDate.of(2031, 1, 31))
+        assertThat(WayBack.dates(today, today.plusDays(63))).hasSize(2)
+    }
+
+    @Test
+    fun `a date long gone is read the same way, the earlier dates first`() {
+        val (then, now) = WayBack.dates(today, LocalDate.of(1961, 3, 12))
+        assertThat(then.start).isEqualTo(LocalDate.of(1961, 3, 11))
+        assertThat(then.endInclusive).isEqualTo(LocalDate.of(1961, 4, 12))
+        assertThat(now.start).isEqualTo(LocalDate.of(2026, 12, 2))
+        assertThat(now.endInclusive).isEqualTo(LocalDate.of(2027, 1, 3))
+    }
+
+    @Test
+    fun `the reads are the agenda's own windows for those dates, in the phone's zone`() {
         val date = LocalDate.of(2026, 12, 12)
-        assertThat(WayBack.window(today, date, Rome))
-            .isEqualTo(AgendaWindow.of(LocalDate.of(2026, 12, 2), LocalDate.of(2027, 1, 12), Rome))
-        assertThat(WayBack.window(today, date, NewYork).start).isEqualTo(at("2026-12-01T00:00", NewYork))
+        assertThat(WayBack.windows(today, date, Rome))
+            .containsExactly(AgendaWindow.of(LocalDate.of(2026, 12, 2), LocalDate.of(2027, 1, 12), Rome))
+        assertThat(WayBack.windows(today, date, NewYork).single().start).isEqualTo(at("2026-12-01T00:00", NewYork))
+        assertThat(WayBack.windows(today, LocalDate.of(2030, 12, 31), Rome)).containsExactly(
+            AgendaWindow.of(LocalDate.of(2026, 12, 2), LocalDate.of(2027, 1, 3), Rome),
+            AgendaWindow.of(LocalDate.of(2030, 12, 30), LocalDate.of(2031, 1, 31), Rome),
+        ).inOrder()
+    }
+
+    @Test
+    fun `an event that both reads hold is one event`() {
+        val trip = allDay(4, "2026-12-12")
+        assertThat(WayBack.known(before + before)).isEqualTo(known)
+        assertThat(WayBack.saved(before + trip + before + trip, known)).isEqualTo(trip)
     }
 
     @Test

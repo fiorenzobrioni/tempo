@@ -22,6 +22,9 @@ internal enum class TokenKind {
  * A piece of the text. [text] is what the reading compares: a word folded to lower case with no
  * accents, a number's digits, a symbol's one character. [start] and [end] point into the text as
  * received, so whatever is read keeps where it was. [spaced]: white space, or nothing, came before.
+ * [accented]: a word written with an accent, which [text] no longer shows ("giù" is no "giu").
+ * [bare]: a label that is a word alone, with no colon after it ("Tel 02 1234567"): it speaks for
+ * the figures right after it and for nothing else of its line ([TextLabels]).
  */
 internal class Token(
     val kind: TokenKind,
@@ -31,6 +34,8 @@ internal class Token(
     val spaced: Boolean,
     val capital: Boolean = false,
     val role: LabelRole? = null,
+    val accented: Boolean = false,
+    val bare: Boolean = false,
 ) {
     /** A number's value; -1 for one too long to be anything but a code. */
     val number: Int get() = if (kind == TokenKind.NUMBER && text.length <= MAX_DIGITS) text.toInt() else -1
@@ -61,6 +66,10 @@ internal class Tokens(private val list: List<Token>) {
     fun at(i: Int): Token? = list.getOrNull(i)
 
     fun word(i: Int): String? = at(i)?.takeIf { it.kind == TokenKind.WORD }?.text
+
+    /** The month the word at [i] names: none is written with an accent ("giù" is no "giu", June's short name). */
+    fun month(i: Int): Int? =
+        at(i)?.takeIf { it.kind == TokenKind.WORD && !it.accented }?.let { TextWords.months[it.text] }
 
     fun isWord(i: Int, vararg words: String): Boolean = at(i)?.isWord(*words) == true
 
@@ -118,6 +127,7 @@ internal class Tokens(private val list: List<Token>) {
 internal object TextTokens {
     fun of(text: String): List<Token> {
         val tokens = ArrayList<Token>(text.length / 3 + 1)
+        val asides = Asides(text)
         var spaced = true
         var i = 0
         while (i < text.length) {
@@ -133,7 +143,7 @@ internal object TextTokens {
                 i += width
                 continue
             }
-            val token = if (isSpace(point)) null else tokenAt(text, i, point, spaced)
+            val token = if (isSpace(point)) null else tokenAt(text, asides, i, point, spaced)
             if (token == null) {
                 spaced = true
                 i += width
@@ -146,8 +156,8 @@ internal object TextTokens {
         return tokens
     }
 
-    private fun tokenAt(text: String, i: Int, point: Int, spaced: Boolean): Token? {
-        val aside = asideEnd(text, i, spaced)
+    private fun tokenAt(text: String, asides: Asides, i: Int, point: Int, spaced: Boolean): Token? {
+        val aside = asides.end(i, spaced)
         return when {
             aside > i -> Token(TokenKind.ASIDE, "", i, aside, spaced)
 
@@ -185,18 +195,24 @@ internal object TextTokens {
 
     private fun word(text: String, from: Int, spaced: Boolean): Token {
         val folded = StringBuilder()
+        var accented = false
         var end = from
         while (end < text.length) {
             val point = text.codePointAt(end)
             if (isLetter(point)) {
+                val before = folded.length
                 fold(point, folded)
-            } else if (!isMark(point)) {
+                // one letter of the text, and not that letter in lower case: its accent was dropped
+                if (point >= ASCII && folded.length == before + 1 && folded[before].code < ASCII) accented = true
+            } else if (isMark(point)) {
+                accented = true
+            } else {
                 break
             }
             end += Character.charCount(point)
         }
         val upper = Character.isUpperCase(text.codePointAt(from))
-        return Token(TokenKind.WORD, folded.toString(), from, end, spaced, capital = upper)
+        return Token(TokenKind.WORD, folded.toString(), from, end, spaced, capital = upper, accented = accented)
     }
 
     /** [point] in lower case and without its accents: "Giovedì" and "giovedi" are one word. */
@@ -212,20 +228,79 @@ internal object TextTokens {
     }
 
     /**
-     * Where a link or an email address starting at [from] ends, or [from] when there is none: a
-     * link's "/2027/04/19/" is not a date. One with its scheme is seen anywhere; an address, or a
-     * site written with a path and no scheme ("example.com/prenota"), where a word would start.
+     * Where the links and the email addresses of a text end: a link's "/2027/04/19/" is not a date.
+     * A link with its scheme is seen anywhere, and so is an address, from where its name starts
+     * ("<info@example.com>", "email:mario@example.com"); a site written with a path and no scheme
+     * ("example.com/prenota") where a word would start: after a space, or after what opens a
+     * bracket or a quote. What closes one, and the comma or the full stop of the sentence, is not
+     * part of any of them.
+     *
+     * It remembers the run with no blank it last looked at, and where the next "@" and "/" of it
+     * are: a text that is one long run is still gone over once (rule 12).
      */
-    private fun asideEnd(text: String, from: Int, spaced: Boolean): Int {
-        val link = SCHEMES.any { text.regionMatches(from, it, 0, it.length, ignoreCase = true) }
-        if (!link && !spaced) return from
-        var end = from
-        while (end < text.length && !isBlank(text[end].code)) end++
-        if (link) return end
-        val at = (from + 1 until end).firstOrNull { text[it] == '@' }
-        if (at != null && text[at - 1].isLetterOrDigit() && hasDomain(text, at + 1, end)) return end
-        val slash = (from + 1 until end).firstOrNull { text[it] == '/' } ?: return from
-        return if (hasDomain(text, from, slash)) end else from
+    private class Asides(private val text: String) {
+        private var runEnd = 0
+        private var trimmedEnd = 0
+        private val at = Seek('@')
+        private val slash = Seek('/')
+        private var named = -1
+        private var nameStart = 0
+
+        /** Where the link or the address starting at [from] ends, or [from] when there is none. */
+        fun end(from: Int, spaced: Boolean): Int {
+            val link = SCHEMES.any { text.regionMatches(from, it, 0, it.length, ignoreCase = true) }
+            if (!link && text[from] in OPENING) return from
+            val end = runEnd(from)
+            if (end <= from) return from
+            if (link) return end
+            val at = at.next(from + 1, end)
+            if (at >= 0 && nameStart(at) == from && text[at - 1].isLetterOrDigit() && hasDomain(text, at + 1, end)) {
+                return end
+            }
+            if (!spaced && (from == 0 || text[from - 1] !in OPENING)) return from
+            val slash = slash.next(from + 1, end)
+            return if (slash >= 0 && hasDomain(text, from, slash)) end else from
+        }
+
+        /** Where the name before the "@" at [at] starts: letters, figures and the few signs a name is written with. */
+        private fun nameStart(at: Int): Int {
+            if (at != named) {
+                var start = at
+                while (start > 0 && (text[start - 1].isLetterOrDigit() || text[start - 1] in NAME_SIGNS)) start--
+                named = at
+                nameStart = start
+            }
+            return nameStart
+        }
+
+        /** The end of the run with no blank that holds [from], less what closes a sentence or a bracket. */
+        private fun runEnd(from: Int): Int {
+            if (from >= runEnd) {
+                var end = from
+                while (end < text.length && !isBlank(text[end].code)) end++
+                runEnd = end
+                while (end > from && text[end - 1] in CLOSING) end--
+                trimmedEnd = end
+            }
+            return trimmedEnd
+        }
+
+        /** The next [char] of the run, looked for once: asked again from further on, it is where it was. */
+        private inner class Seek(private val char: Char) {
+            private var from = 0
+            private var found = -1
+
+            /** The first [char] from [start] until [end], or -1. */
+            fun next(start: Int, end: Int): Int {
+                if (start < from || start > found) {
+                    var i = start
+                    while (i < runEnd && text[i] != char) i++
+                    from = start
+                    found = i
+                }
+                return if (found < end) found else -1
+            }
+        }
     }
 
     /** Whether [from] until [to] ends as a site's name does: a dot, then two letters or more. */
@@ -282,6 +357,15 @@ internal object TextTokens {
         isMark(point) || Character.getType(point) == Character.FORMAT.toInt() || point in SKIN_TONES
 
     private val SCHEMES = listOf("http://", "https://", "www.")
+
+    /** Between the letters and the figures of an address's name. */
+    private const val NAME_SIGNS = "._%+-"
+
+    /** What a site may stand right after, with no space: a bracket, a quote, a colon. */
+    private const val OPENING = "<([\"'\u00AB:"
+
+    /** What is written against an address and is not part of it. */
+    private const val CLOSING = ".,;:!?)>]\"'\u00BB"
     private val SKIN_TONES = 0x1F3FB..0x1F3FF
 
     /** What the chat apps wrap a word in to draw it bold, slanted, struck or as code. */

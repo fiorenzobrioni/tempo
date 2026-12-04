@@ -10,11 +10,20 @@ internal enum class Daypart {
     NIGHT,
     ;
 
-    /** [hour] as written, moved to this part of the day: "9 di sera" is 21, "3 di notte" stays 3. */
+    /**
+     * [hour] as written, moved to this part of the day: "9 di sera" is 21, "3 di notte" stays 3, and
+     * "12 di notte" is midnight.
+     */
     fun hour(hour: Int): Int = when (this) {
         MORNING -> hour
+
         AFTERNOON, EVENING -> if (hour in 1..11) hour + 12 else hour
-        NIGHT -> if (hour in 7..11) hour + 12 else hour
+
+        NIGHT -> when (hour) {
+            12 -> 0
+            in 7..11 -> hour + 12
+            else -> hour
+        }
     }
 }
 
@@ -149,13 +158,17 @@ internal object TextWords {
     /** Before a part of the day, a greeting or a habit: "buona serata", "every morning". */
     val notVague = setOf("buon", "buona", "good", "ogni", "every")
 
-    /** A span of days after "tra", "fra" or "in": how many days one unit is, or -1 for months. */
+    /**
+     * A span of days after "tra", "fra" or "in": how many days one unit is, or -1 for months. "sett"
+     * is weeks there ("tra 2 sett"), where no September can stand.
+     */
     val italianSpans = mapOf(
         "giorno" to 1,
         "giorni" to 1,
         "gg" to 1,
         "settimana" to 7,
         "settimane" to 7,
+        "sett" to 7,
         "mese" to -1,
         "mesi" to -1,
     )
@@ -227,11 +240,26 @@ internal object TextWords {
 
     val currencies = setOf("euro", "eur", "euros", "usd", "gbp", "chf", "dollari", "dollars", "pounds", "sterline")
 
+    /** Before two figures with a dot, what makes them a price and no hour: "Ticket 20.00", "totale: 15.50". */
+    val prices = setOf(
+        "ticket", "costo", "prezzo", "totale", "tariffa", "quota", "saldo", "acconto", "caparra", "pagare",
+        "cost", "price", "total", "fee", "fare", "deposit", "pay",
+    )
+
+    /** What a booking counts, when there are several: "4 persone", "2 adulti", "3 tickets". */
+    private val counted = setOf(
+        "persone", "people", "adulti", "adults", "bambini", "children", "kids", "ospiti", "guests",
+        "partecipanti", "pax", "posti", "seats", "coperti", "biglietti", "tickets", "notti", "nights",
+    )
+
     /** After a figure, what it counts: never the day of a month or an hour. */
-    val units = minutes.keys + italianSpans.keys + englishSpans.keys + setOf(
-        "persone",
+    val units = minutes.keys + italianSpans.keys + englishSpans.keys + counted + setOf(
         "persona",
-        "people",
+        "adulto",
+        "bambino",
+        "ospite",
+        "posto",
+        "biglietto",
         "anni",
         "anno",
         "years",
@@ -246,6 +274,20 @@ internal object TextWords {
         "rd",
         "th",
     )
+
+    /**
+     * After two figures, what makes them a count of one or the other and no date: "10/15 minuti",
+     * "3/4 persone", "2/3 giorni". Several of something, so in the plural: "il 25/12 giorno di
+     * festa" keeps its date. "ore" is here, and after a date it may bring in the hour instead
+     * ("12/12 ore 10"): the reading asks.
+     */
+    val several = setOf(
+        "minuti", "min", "mins", "minutes", "ore", "hours", "hrs", "giorni", "gg", "days", "settimane", "weeks",
+        "mesi", "months", "anni", "years", "volte", "times", "km", "kg",
+    ) + counted
+
+    /** Before "alle", what makes it "to the" and brings in no hour: "grazie alle 3 colleghe". */
+    val notAnHour = setOf("grazie", "insieme", "rispetto", "merito", "base", "riferimento")
 
     /** A street's word: the figures of "via XX Settembre 20" and "piazza 4 Novembre" are no date. */
     val streets = setOf("via", "viale", "piazza", "piazzale", "corso", "largo", "vicolo", "strada", "lungomare")

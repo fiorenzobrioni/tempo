@@ -52,8 +52,9 @@ class FromTextActivity : ComponentActivity() {
             return
         }
         enableEdgeToEdge()
-        // Once: drawn again after a rotation, or back after the process was put away, the view
-        // model has its text already and keeps what the reader corrected.
+        // Once: drawn again after a rotation, the view model has its text already and keeps what
+        // the reader corrected; back after the process was put away, it has read the text again
+        // from its saved state, as it was the first time.
         viewModel.start(handed.text, handed.subject, numericOrder())
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -67,9 +68,20 @@ class FromTextActivity : ComponentActivity() {
         }
     }
 
-    /** «Open in calendar»: the calendar app's new-event page, where the reader saves the event or does not. */
+    override fun onStop() {
+        // Turned with the sheet up: the sheet that comes back is the same visit, not a return
+        // from the calendar app, and the look for the event saved there goes on.
+        if (isChangingConfigurations) viewModel.turning()
+        super.onStop()
+    }
+
+    /**
+     * «Open in calendar»: the calendar app's new-event page, where the reader saves the event or
+     * does not. An app that was there when the sheet looked and takes nothing now (removed
+     * meanwhile, or refusing this event) is said on the sheet, never a touch that does nothing.
+     */
     private fun open(event: FilledEvent) {
-        runCatching { startActivity(CalendarIntents.insert(event)) }
+        runCatching { startActivity(CalendarIntents.insert(event)) }.onFailure { viewModel.notOpened() }
     }
 
     /** «See in calendar»: the event as saved, on its own page. */

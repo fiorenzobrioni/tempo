@@ -118,6 +118,28 @@ class CalendarIntentsTest {
     }
 
     @Test
+    fun `notes as long as the door takes travel whole, and longer ones are cut and say so`() {
+        val whole = "x".repeat(CalendarIntents.NOTES_LENGTH)
+        assertThat(sent(whole)).isEqualTo(whole)
+
+        val page = "A page shared whole. ".repeat(5_000)
+        assertThat(sent(page)).isEqualTo(page.take(CalendarIntents.NOTES_LENGTH) + "…")
+    }
+
+    @Test
+    fun `notes are never cut in the middle of a character of two halves`() {
+        // The cut would fall between the two halves of the last face.
+        val faces = "x".repeat(CalendarIntents.NOTES_LENGTH - 1) + "😀".repeat(10)
+
+        assertThat(sent(faces)).isEqualTo("x".repeat(CalendarIntents.NOTES_LENGTH - 1) + "…")
+    }
+
+    /** The notes the calendar app is handed for an event whose notes are [description]. */
+    private fun sent(description: String): String? = CalendarIntents.insert(
+        visit.copy(description = description),
+    ).getStringExtra(CalendarContract.Events.DESCRIPTION)
+
+    @Test
     fun `a filled event with an end that is not after its start lasts an hour`() {
         val intent = CalendarIntents.insert(visit.copy(end = visit.begin))
         assertThat(intent.end()).isEqualTo(visit.begin.plus(CalendarIntents.NEW_EVENT_LENGTH))

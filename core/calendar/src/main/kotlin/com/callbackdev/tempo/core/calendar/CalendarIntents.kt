@@ -62,8 +62,19 @@ object CalendarIntents {
         // with nothing, where its own hint belongs.
         event.title?.takeIf { it.isNotBlank() }?.let { intent.putExtra(Events.TITLE, it) }
         event.place?.takeIf { it.isNotBlank() }?.let { intent.putExtra(Events.EVENT_LOCATION, it) }
-        event.description?.takeIf { it.isNotBlank() }?.let { intent.putExtra(Events.DESCRIPTION, it) }
+        event.description?.takeIf { it.isNotBlank() }?.let { intent.putExtra(Events.DESCRIPTION, notes(it)) }
         return intent
+    }
+
+    /**
+     * An event's notes as they are handed over: whole up to [NOTES_LENGTH], and cut there with a
+     * mark that says so, never in the middle of a character of two halves. An intent travels in
+     * one transaction with everything else in it, and one too large opens nothing at all.
+     */
+    private fun notes(text: String): String {
+        if (text.length <= NOTES_LENGTH) return text
+        val end = if (Character.isHighSurrogate(text[NOTES_LENGTH - 1])) NOTES_LENGTH - 1 else NOTES_LENGTH
+        return text.substring(0, end) + CUT_MARK
     }
 
     /** The calendar app on the day of [moment]. */
@@ -90,4 +101,13 @@ object CalendarIntents {
      * day is said of the event handed over.
      */
     val NEW_EVENT_LENGTH: Duration = DraftDay.UNSAID_LENGTH
+
+    /**
+     * The longest notes handed to the calendar app: far more than a message, a page pasted whole
+     * at most, and well under what an intent may carry.
+     */
+    const val NOTES_LENGTH = 20_000
+
+    /** What ends notes that were cut. */
+    const val CUT_MARK = "…"
 }

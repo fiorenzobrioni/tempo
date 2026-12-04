@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -453,6 +454,19 @@ class FromTextScreenTest {
         tag(FromTextTags.PLACE).performTextReplacement("School")
         assertThat(places.last()).isEqualTo("School")
         compose.assertAccessible()
+    }
+
+    @Test
+    fun `a place field added and not yet written in is still there when the sheet is drawn again`() {
+        val state = s.state(s.WHOLE_DAY)
+        val restore = StateRestorationTester(compose)
+        restore.setContent { TempoTheme { SheetFrame { FromTextContent(state, FromTextActions()) } } }
+        tag(FromTextTags.ADD_PLACE).performClick()
+        tag(FromTextTags.PLACE).assertExists()
+        // The phone turned: the sheet comes back from what it saved.
+        restore.emulateSavedInstanceStateRestore()
+        tag(FromTextTags.PLACE).assertExists()
+        tag(FromTextTags.ADD_PLACE).assertDoesNotExist()
     }
 
     @Test
