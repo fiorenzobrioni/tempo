@@ -101,4 +101,20 @@
     <string name="from_text_propose_next">Propose the next one</string>
     <string name="from_text_see">See in calendar</string>
     <string name="from_text_finish">Done</string>
+
+    <!-- The sheet's own field, where the reader writes the event (Phase 12). Its heading. -->
+    <string name="from_text_write">Write an event</string>
+    <!-- The field's label, which a screen reader says too: the guide's words. -->
+    <string name="from_text_field">The event, in your words</string>
+    <!-- The empty field's example. -->
+    <string name="from_text_example">Dinner with Marco Friday at 8pm</string>
+    <!-- Under the empty field: what Tempo does with the words. -->
+    <string name="from_text_promise">Tempo reads the day, the time and the place. Nothing is kept.</string>
+    <string name="from_text_paste">Paste</string>
+    <!-- Words written with no date yet. -->
+    <string name="from_text_when">When? Write it, or choose:</string>
+    <!-- %1$s the time read. -->
+    <string name="from_text_when_time">At %1$s: which day? Write it, or choose:</string>
+    <!-- Beside «Done», for the next event written in the same sheet. -->
+    <string name="from_text_write_another">Write another</string>
 </resources>

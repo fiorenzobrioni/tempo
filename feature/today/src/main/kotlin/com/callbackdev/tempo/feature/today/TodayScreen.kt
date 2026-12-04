@@ -59,7 +59,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -147,6 +146,7 @@ import com.callbackdev.tempo.core.designsystem.components.MonthDays
 import com.callbackdev.tempo.core.designsystem.components.MonthGridEdge
 import com.callbackdev.tempo.core.designsystem.components.MonthWeekdays
 import com.callbackdev.tempo.core.designsystem.components.MonthWeeks
+import com.callbackdev.tempo.core.designsystem.components.NewEventFab
 import com.callbackdev.tempo.core.designsystem.components.REVEAL_MILLIS
 import com.callbackdev.tempo.core.designsystem.components.RevealItem
 import com.callbackdev.tempo.core.designsystem.components.StatusCard
@@ -212,6 +212,7 @@ fun TodayRoute(
     onOpenSettings: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenMonth: (LocalDate?) -> Unit,
+    onWriteEvent: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -260,6 +261,13 @@ fun TodayRoute(
                 viewModel.onNewEventOpened()
                 launch(CalendarIntents.insert(begin, end))
             },
+            writeEvent = {
+                // The sheet stands over this page, which is paused under it, not stopped: back on
+                // the page, the event saved from the sheet is found and glows, as after the
+                // calendar app's own new event.
+                viewModel.onNewEventOpened()
+                onWriteEvent()
+            },
             openDay = { launch(CalendarIntents.openDay(it)) },
             openClock = { current.doors.clockPackage?.let { ClockApp.open(context, it) }?.let(launch) },
             openGuide = {
@@ -285,6 +293,8 @@ class TodayActions(
     val openEvent: (EventInstance) -> Unit = {},
     /** A new event from its start to its end, in the calendar app. */
     val newEvent: (begin: Instant, end: Instant) -> Unit = { _, _ -> },
+    /** Tempo's own field, where the reader writes the event in words: the new-event button's long touch. */
+    val writeEvent: () -> Unit = {},
     val openDay: (Instant) -> Unit = {},
     /** The phone's clock app, by its front door: from the time, and from the alarm's line. */
     val openClock: () -> Unit = {},
@@ -817,7 +827,8 @@ private fun LazyListScope.agendaContent(
  * The new-event button, at the page's bottom corner (over the agenda's pane on a large screen):
  * its icon alone. Its label stood beside it at the top of the page, over the list's last rows on
  * the first screen, for a button the reader learns the first day (PLANNING.md §15, 10 Nov 2026);
- * a screen reader still hears what it does.
+ * a screen reader still hears what it does. A touch is the calendar app's new event at the next
+ * half hour; a long touch, Tempo's field, the event written in words (step 12.3).
  *
  * In the scheme's second colour, the page's one warm note: in the accent's it wore now's colour
  * without being now (PLANNING.md §15, 26 Nov 2026).
@@ -830,21 +841,19 @@ private fun NewEventButton(
     modifier: Modifier = Modifier,
 ) {
     if (!state.doors.canCreate) return
-    FloatingActionButton(
+    NewEventFab(
         onClick = {
             val begin = nextHalfHour(state.now.toInstant(), state.now.zone)
             actions.newEvent(begin, begin.plus(CalendarIntents.NEW_EVENT_LENGTH))
         },
+        onLongClick = actions.writeEvent,
+        contentDescription = stringResource(DesignR.string.agenda_new_event),
         modifier = modifier
             .navigationBarsPadding()
             .padding(gutter)
             .padding(ScreenMargin)
             .testTag(TodayTags.NEW_EVENT),
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Icon(TempoIcons.Plus, contentDescription = stringResource(DesignR.string.agenda_new_event))
-    }
+    )
 }
 
 /** A state's card on the page's column. */

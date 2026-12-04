@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -33,7 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * The README's picture of the sheet (docs/screenshots), drawn from [FromTextSample]. Run with
+ * The README's pictures of the sheet (docs/screenshots), drawn from [FromTextSample]: a text handed
+ * over, and an event written in the field. Run with
  * `./gradlew :feature:fromtext:testDebugUnitTest -PupdateScreenshots`; skipped otherwise.
  */
 @RunWith(AndroidJUnit4::class)
@@ -69,15 +71,60 @@ class ReadmeScreenshots {
                 }
             }
         }
+        save("from-text.png")
+    }
+
+    /**
+     * The field, opened from the home screen: "Dinner with Marco Friday at 8pm" written, what was
+     * read underlined in it, and the proposal under it on a Friday with drinks before the dinner.
+     * The window is the sheet's height and a band of the home screen above it: on the phone the
+     * keyboard is under the sheet, and the picture is of the sheet.
+     */
+    @Test
+    @Config(qualifiers = "en-rUS-w393dp-h600dp-xhdpi")
+    fun writeEvent() {
+        val sample = FromTextSample
+        val state = sample.written(sample.DINNER_WRITTEN, events = listOf(sample.drinks))
+        compose.setContent {
+            TempoTheme {
+                Box(Modifier.fillMaxSize()) {
+                    HomeScreen()
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM)))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    ) { FromTextContent(state, FromTextActions()) }
+                }
+            }
+        }
+        save("write-event.png")
+    }
+
+    private fun save(name: String) {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val dir = File(checkNotNull(output)).apply { mkdirs() }
-        File(dir, "from-text.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File(dir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private companion object {
         const val SCRIM = 0.32f
     }
+}
+
+/**
+ * A stand-in for the home screen the field opens over: a wallpaper in the scheme's own colours,
+ * no launcher's look.
+ */
+@Composable
+private fun HomeScreen() {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)),
+        ),
+    )
 }
 
 /**

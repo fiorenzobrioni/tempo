@@ -147,6 +147,40 @@ object TempoIcons {
         }
     }
 
+    /**
+     * A calendar's page with a pencil where the new event's plus stands: an event written in words
+     * (the launcher's «Write event», copied into `ic_shortcut_write_event_foreground.xml`).
+     */
+    val Write: ImageVector by lazy {
+        icon("write") {
+            moveTo(6f, 5f)
+            lineTo(18f, 5f)
+            curveTo(19.1f, 5f, 20f, 5.9f, 20f, 7f)
+            lineTo(20f, 18f)
+            curveTo(20f, 19.1f, 19.1f, 20f, 18f, 20f)
+            lineTo(6f, 20f)
+            curveTo(4.9f, 20f, 4f, 19.1f, 4f, 18f)
+            lineTo(4f, 7f)
+            curveTo(4f, 5.9f, 4.9f, 5f, 6f, 5f)
+            close()
+            moveTo(4f, 9.5f)
+            lineTo(20f, 9.5f)
+            moveTo(8f, 3f)
+            lineTo(8f, 6.5f)
+            moveTo(16f, 3f)
+            lineTo(16f, 6.5f)
+            // The pencil, its point at the lower left, centred on the plus's centre (12, 14.75).
+            moveTo(9.35f, 17.4f)
+            lineTo(9.7f, 15.21f)
+            lineTo(12.81f, 12.1f)
+            lineTo(14.65f, 13.94f)
+            lineTo(11.54f, 17.05f)
+            close()
+            moveTo(9.7f, 15.21f)
+            lineTo(11.54f, 17.05f)
+        }
+    }
+
     val Bell: ImageVector by lazy {
         icon("bell") {
             moveTo(6f, 16.5f)
@@ -200,6 +234,28 @@ object TempoIcons {
             lineTo(16f, 9f)
             moveTo(8f, 12.5f)
             lineTo(13f, 12.5f)
+        }
+    }
+
+    /** A clipboard with a text on it: what was copied, pasted. */
+    val Paste: ImageVector by lazy {
+        icon("paste") {
+            // The board, open at the top where its clip stands.
+            moveTo(9f, 5f)
+            lineTo(7f, 5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 5f, y1 = 7f)
+            lineTo(5f, 19f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 7f, y1 = 21f)
+            lineTo(17f, 21f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 19f, y1 = 19f)
+            lineTo(19f, 7f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 17f, y1 = 5f)
+            lineTo(15f, 5f)
+            roundRect(9f, 3f, 15f, 7f, 1.2f)
+            moveTo(9f, 12f)
+            lineTo(15f, 12f)
+            moveTo(9f, 15.5f)
+            lineTo(13f, 15.5f)
         }
     }
 

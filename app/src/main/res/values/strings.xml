@@ -3,4 +3,7 @@
     <string name="app_name" translatable="false">Tempo</string>
     <string name="shortcut_new_event">New event</string>
     <string name="shortcut_new_event_long">New event in your calendar</string>
+    <!-- The second shortcut: the sheet's own field, where the reader writes the event. -->
+    <string name="shortcut_write_event">Write event</string>
+    <string name="shortcut_write_event_long">Write an event in words</string>
 </resources>

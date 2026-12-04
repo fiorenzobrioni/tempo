@@ -3,6 +3,7 @@ package com.callbackdev.tempo.feature.fromtext
 import com.callbackdev.tempo.core.calendar.CalendarRead
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.TextEvent
+import com.callbackdev.tempo.core.domain.text.WrittenText
 import com.callbackdev.tempo.core.model.Availability
 import com.callbackdev.tempo.core.model.CalendarInfo
 import com.callbackdev.tempo.core.model.EventInstance
@@ -65,6 +66,13 @@ object FromTextSample {
     val savedVisit = timed(20, "2026-12-12T10:30", "2026-12-12T11:15", "Cardiologist", work).copy(color = work.color)
     val savedTrip = allDay(21, "2026-12-12", 1, "School trip", personal).copy(color = personal.color)
 
+    /** What a reader writes in the sheet's own field (Phase 12), in their words. */
+    const val DINNER_WRITTEN = "Dinner with Marco Friday at 8pm"
+    const val DINNER_WRITTEN_IT = "Cena con Marco venerdì alle 20"
+
+    /** Friday 4 December, the dinner's day: drinks before it. */
+    val drinks = timed(7, "2026-12-04T18:30", "2026-12-04T19:30", "Drinks with Anna", work)
+
     val settings = UserSettings(onboardingCompleted = true)
 
     fun at(local: String): ZonedDateTime = LocalDateTime.parse(local).atZone(zone)
@@ -108,6 +116,51 @@ object FromTextSample {
             saved = saved,
         )
     }
+
+    /**
+     * The sheet opened on its own field, with [text] written in it and read, as the view model
+     * builds it (PLANNING.md §11 step 12.2).
+     *
+     * @param day the date the month had chosen, from the month's door.
+     * @param pasted the text came by «Paste».
+     * @param saved the drafts found saved, for «Done».
+     */
+    fun written(
+        text: String = DINNER_WRITTEN,
+        events: List<EventInstance> = emptyList(),
+        day: LocalDate? = null,
+        pasted: Boolean = false,
+        which: Int = 0,
+        settings: UserSettings = this.settings,
+        saved: Map<Int, SavedEvent> = emptyMap(),
+        correct: (DraftEdit) -> DraftEdit = { it },
+    ): FromTextUiState {
+        val drafts = if (text.isEmpty()) listOf(DraftEdit()) else drafts(text)
+        val shown = drafts.mapIndexed { n, draft -> if (n == which) correct(draft) else draft }
+        return fromTextState(
+            text = text,
+            drafts = shown,
+            which = which,
+            settings = settings,
+            read = if (shown[which].date == null) null else CalendarRead.Read(calendars, events),
+            canOpen = true,
+            now = now,
+            saved = saved,
+            written = Written(day, WrittenText.isMessage(text, pasted)),
+        )
+    }
+
+    /** [text] in the field, not read yet: the state the sheet shows during the pause in the typing. */
+    fun unread(text: String): FromTextUiState = fromTextState(
+        text = text,
+        drafts = listOf(DraftEdit()),
+        which = 0,
+        settings = settings,
+        read = null,
+        canOpen = true,
+        now = now,
+        written = Written(null, attachable = false),
+    )
 
     fun proposal(
         text: String = BOOKING,

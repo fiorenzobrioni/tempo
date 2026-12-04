@@ -80,6 +80,7 @@
 
     <string name="agenda_open_day">Apri il giorno nel tuo calendario</string>
     <string name="agenda_new_event">Nuovo evento</string>
+    <string name="agenda_write_event">Scrivi un evento</string>
     <string name="agenda_all_day">Tutto il giorno</string>
     <string name="agenda_day_of">Giorno %1$d di %2$d</string>
     <string name="agenda_left">Ancora %1$s</string>

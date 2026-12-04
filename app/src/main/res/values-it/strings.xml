@@ -3,4 +3,6 @@
     <!-- The name is the same in both languages (values/). -->
     <string name="shortcut_new_event">Nuovo evento</string>
     <string name="shortcut_new_event_long">Nuovo evento nel tuo calendario</string>
+    <string name="shortcut_write_event">Scrivi evento</string>
+    <string name="shortcut_write_event_long">Scrivi un evento a parole</string>
 </resources>

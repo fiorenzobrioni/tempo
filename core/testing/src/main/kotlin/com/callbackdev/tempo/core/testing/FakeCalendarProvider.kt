@@ -1,4 +1,4 @@
-package com.callbackdev.tempo.feature.fromtext
+package com.callbackdev.tempo.core.testing
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -13,9 +13,10 @@ import com.callbackdev.tempo.core.model.EventInstance
 
 /**
  * A stand-in for the system Calendar Provider, registered under its real authority by the view
- * model's tests: the sheet's day is read through the real `ContentResolver`, by the real source,
- * for the window asked. It answers as the provider does, with the instances that overlap the
- * window, and counts what it was asked.
+ * models' tests (`Robolectric.setupContentProvider`): a page's or the sheet's dates are read through
+ * the real `ContentResolver`, by the real source, for the window asked. It answers as the provider
+ * does, with the instances that overlap the window, and counts what it was asked. `:core:calendar`
+ * keeps its own, which also misses columns and revokes the permission mid-read.
  */
 class FakeCalendarProvider : ContentProvider() {
     override fun onCreate(): Boolean = true

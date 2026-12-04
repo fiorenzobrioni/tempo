@@ -152,3 +152,30 @@ of the current period is not here: it is in `PLANNING.md`, short, and searched t
   - L1110: Step 10.5 built: Today on a large screen, the month under the clock (26 Nov 2026)
   - L1211: Phase 10 checked on the phone and the tablet (owner, 26 Nov 2026)
   - L1221: The review before Phase 10's merge: seven findings (owner, 26 Nov 2026)
+
+## [04-phase-11.md](04-phase-11.md): PLANNING, archive 04: the widgets' finishes, and from a text to an event, 26 November to 4 December 2026
+
+- L13: 11. Delivery phases
+  - L17: Phase 11 — From a text to an event (owner, 3 Dec 2026)
+- L368: 15. Decisions log and open questions
+  - L370: Log since 26 Nov 2026, after archive 03
+  - L372: The review's fixes checked on the phone (owner, 26 Nov 2026)
+  - L393: A finish for the widgets' ground (owner, 1 Dec 2026)
+  - L418: The finishes reviewed: the aurora two lights, and the small things (owner, 1 Dec 2026)
+  - L484: The finishes checked on the phone (owner, 1 Dec 2026)
+  - L498: The CI goes through Google's mirror, and runs once for a push (owner, 1 Dec 2026)
+  - L519: A card's settings: the process's work, and settled as they close (owner, 1 Dec 2026)
+  - L544: A card's settings checked on the phone (owner, 1 Dec 2026)
+  - L556: From a text to an event: the owner's answers (owner, 3 Dec 2026)
+  - L613: Labels in a template, and the third door a phase (owner, 3 Dec 2026)
+  - L651: Step 11.1 built (owner, 3 Dec 2026)
+  - L761: An hour from 1 to 6 is the afternoon's, with its minutes too (owner, 3 Dec 2026)
+  - L794: Step 11.2 built (owner, 3 Dec 2026)
+  - L912: An evening's word moves an hour from 7 to 11 to the evening (owner, 3 Dec 2026)
+  - L948: Step 11.3 built (owner, 3 Dec 2026)
+  - L1083: Step 11.4 built (owner, 3 Dec 2026)
+  - L1220: Step 11.5 built (owner, 3 Dec 2026)
+  - L1397: Step 11.6 built (owner, 3 Dec 2026)
+  - L1460: The review before 11.7, and its corrections (owner, 4 Dec 2026)
+  - L1570: The titles the review had left, corrected (owner, 4 Dec 2026)
+  - L1629: Phase 11 checked on the phone (owner, 4 Dec 2026)

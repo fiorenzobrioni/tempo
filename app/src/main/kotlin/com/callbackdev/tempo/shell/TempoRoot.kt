@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -77,6 +78,10 @@ fun TempoRoot(settings: UserSettings) {
 private fun MainPages() {
     val backStack = rememberNavBackStack(TodayKey)
     val reduced = reducedMotion()
+    val context = LocalContext.current
+    // The field's sheet, from the new-event button's long touch: in this task, over the page
+    // (PLANNING.md §11 step 12.3); the month gives it its chosen day.
+    val writeEvent: (LocalDate?) -> Unit = { day -> context.startActivity(Door.writing(context, day)) }
     val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
     Surface(Modifier.fillMaxSize()) {
         NavDisplay(
@@ -92,6 +97,7 @@ private fun MainPages() {
                         onOpenSettings = { backStack.add(SettingsKey) },
                         onOpenGuide = { backStack.add(GuideKey) },
                         onOpenMonth = { date -> backStack.add(MonthKey(date?.toEpochDay())) },
+                        onWriteEvent = { writeEvent(null) },
                     )
                 }
                 entry<MonthKey> { key ->
@@ -99,6 +105,7 @@ private fun MainPages() {
                         onBack = goBack,
                         onOpenSettings = { backStack.add(SettingsKey) },
                         openOn = key.day?.let(LocalDate::ofEpochDay),
+                        onWriteEvent = writeEvent,
                     )
                 }
                 entry<SettingsKey> { SettingsRoute(onBack = goBack, onOpenGuide = { backStack.add(GuideKey) }) }

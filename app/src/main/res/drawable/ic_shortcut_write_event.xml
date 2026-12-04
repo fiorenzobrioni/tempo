@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The "Write event" shortcut's mark (PLANNING.md §8, §11 step 12.3): the page with a pencil in
+     white over the launcher icon's ground, as an adaptive icon in the shape of
+     ic_shortcut_new_event.xml, so the two stand side by side in the launcher's long press with
+     the same mask and the same air. The glyph is the themed layer too, read by its alpha. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_shortcut_write_event_foreground" />
+    <monochrome android:drawable="@drawable/ic_shortcut_write_event_foreground" />
+</adaptive-icon>

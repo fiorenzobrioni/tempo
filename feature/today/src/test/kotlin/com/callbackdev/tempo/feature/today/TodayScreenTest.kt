@@ -33,6 +33,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -43,6 +44,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.calendar.CalendarDoors
@@ -275,6 +277,26 @@ class TodayScreenTest {
                 listOf("15:00 to 15:45, Dentist, Via Roma 3, in Personal"),
             ),
         )
+    }
+
+    @Test
+    fun `a long touch on the new-event button opens the field, and a touch is still the calendar app's`() {
+        var written = 0
+        var created: Instant? = null
+        draw(actions = TodayActions(newEvent = { begin, _ -> created = begin }, writeEvent = { written++ }))
+        val button = compose.onNodeWithTag(TodayTags.NEW_EVENT)
+        // A screen reader offers the long touch by its own words: "double-tap and hold to write an event".
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label).isEqualTo("Write an event")
+        button.performTouchInput { longClick() }
+        assertThat(written).isEqualTo(1)
+        assertThat(created).isNull()
+        button.performClick()
+        assertThat(created).isEqualTo(TodaySample.at("2026-10-07T10:30").toInstant())
+        assertThat(written).isEqualTo(1)
+        button.performSemanticsAction(SemanticsActions.OnLongClick)
+        assertThat(written).isEqualTo(2)
+        compose.assertAccessible()
     }
 
     @Test

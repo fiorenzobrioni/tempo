@@ -44,6 +44,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** The month drawn from states (PLANNING.md §11 Phase 9: UI tests on states, not databases). */
@@ -140,6 +141,25 @@ class MonthScreenTest {
         compose.onNodeWithContentDescription("New event on Thursday 26 November").performClick()
         // Another day: the same time of day.
         assertThat(created?.first).isEqualTo(MonthSample.at("2026-11-26T10:30").toInstant())
+    }
+
+    @Test
+    fun `a long touch on the button opens the field on the chosen day, and a touch is still the calendar app's`() {
+        val written = mutableListOf<LocalDate>()
+        var created: Instant? = null
+        draw(actions = MonthActions(newEvent = { begin, _ -> created = begin }, writeEvent = { written += it }))
+        val button = compose.onNodeWithTag(MonthTags.NEW_EVENT)
+        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label).isEqualTo("Write an event")
+        button.performTouchInput { longClick() }
+        assertThat(written).containsExactly(MonthSample.date("2026-11-12"))
+        assertThat(created).isNull()
+        day("2026-11-26").performClick()
+        button.performTouchInput { longClick() }
+        assertThat(written).containsExactly(MonthSample.date("2026-11-12"), MonthSample.date("2026-11-26")).inOrder()
+        button.performClick()
+        assertThat(created).isEqualTo(MonthSample.at("2026-11-26T10:30").toInstant())
+        assertThat(written).hasSize(2)
+        compose.assertAccessible()
     }
 
     @Test

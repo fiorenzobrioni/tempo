@@ -33,9 +33,11 @@ already use.
 Tempo only reads. It cannot write your calendar, so it can never damage it.
 
 A date written in a message can become an event too: select the text in any app, pick
-«Create event», and Tempo proposes the event it read there for your calendar app to save. Tempo
-reads a text only when you hand it one. It has no access to your messages, your email or your
-notifications, it keeps no copy of the text, and it sends it nowhere.
+«Create event», and Tempo proposes the event it read there for your calendar app to save. Or
+write the event in your own words, «Dinner with Marco Friday at 8pm», and Tempo reads it as you
+type. Tempo reads a text only when you hand it one or write it in its field. It has no access to
+your messages, your email or your notifications, it keeps no copy of the text, and it sends it
+nowhere.
 
 ## Screenshots
 
@@ -54,6 +56,9 @@ notifications, it keeps no copy of the text, and it sends it nowhere.
     <td align="center"><img src="docs/screenshots/guide.png" width="250" alt="The guide: what Tempo does, then where your events come from: your calendars and your choice, all-day events keeping their date, declined and cancelled events, work calendars"><br><sub><b>The guide</b>, in the app</sub></td>
     <td align="center"><img src="docs/screenshots/month.png" width="250" alt="The month: November 2026 in whole weeks, today the 12th on the accent, under the dates a dot for each event with a time in its calendar's colour and a bar across the days of a conference, a birthday and a weekend away; under the month Thursday 12 November with its five events, the meeting under way with 40 minutes left, and the New event button"><br><sub><b>The month</b>: which days are taken, at a glance</sub></td>
     <td align="center"><img src="docs/screenshots/from-text.png" width="250" alt="A sheet over a message from a clinic: Create event, the title Cardiology visit, Sat, Dec 12, 10:30 AM until 11:30 AM, the place San Luca Medical Centre, the sentence You're free from 9:30 AM to 12:00 PM, the switch Attach the message, then the message with its title, date, time and place underlined, and the buttons Cancel and Open in calendar"><br><sub><b>From a message</b>: the event read in it, for your calendar app to save</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="3"><img src="docs/screenshots/write-event.png" width="250" alt="A sheet over the home screen: Write an event, the field with Dinner with Marco Friday at 8pm, the title, the day and the time underlined in it, then Fri, Dec 4, 8:00 PM until 9:00 PM, the sentence You're free from 7:30 PM, the title Dinner with Marco, All day off, an empty Place, and the buttons Cancel and Open in calendar"><br><sub><b>In your words</b>: the event read as you type it</sub></td>
   </tr>
   <tr>
     <td align="center" colspan="3"><img src="docs/screenshots/today-tablet.png" width="760" alt="Today on a tablet held sideways, in two panes: on the left the date with the month and settings buttons, the time at 10:20 AM beside a large clock face with the day's events on its ring, the sentence Design review until 11:00 AM, then 3 more today, tomorrow's alarm, the all-day events, and under them October 2026 as a small month with dots and bars under its dates and today's 7 on a blue disc; on the right the morning folded, the meeting under way on its card with 40 minutes left, two free hours, the rest of the day's events, tomorrow in full and Friday, and the New event button"><br><sub><b>On a tablet</b>: the time and the month beside the day</sub></td>
