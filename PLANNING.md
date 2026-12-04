@@ -20,7 +20,8 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone, checked by the owner (nothing to correct); step 12.3, the doors, the same day, checked by the owner on the phone; step 12.4, the guide, the README and the changelog, the same day; step 12.5, the owner's checks on the final APK, the same day, nothing to correct; a review of the pull request before the merge, the same day, and its four fixes. Built and checked: PR #40, out of draft, waits for the owner's merge; then Phase 12 is closed and its log archived with the next release. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **Closed since 1.1.0, not yet released** (continued): Phase 12, an event written in Tempo (4 Dec 2026, PR #40, merged on 4 Dec 2026; ADR 0007). Its steps 12.0 to 12.5 were built and checked by the owner on the phone the same day, and reviewed before the merge and again after it (§15, «A correction follows its appointment»: PR #41, on `claude/review-fixes`, whose merge is the owner's). Its plan and its steps stay in §11, and its log in §15, until archive 05: at the next release, or when the log passes ~80 KB, whichever first (46 KB on 4 Dec 2026). What it brings is in `CHANGELOG.md`'s `[Unreleased]`.
+- **In progress**: no phase. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -438,6 +439,8 @@ Each phase ends with a merged PR, green CI and its acceptance criteria met. Phas
 **Phases 9 and 10: closed.** The month and the time's door (23 Nov 2026) and Today's two grounds, the graphic review (26 Nov 2026): their plans, their steps 9.1 to 9.6 and 10.1 to 10.6 and their acceptance are in `docs/planning/03-phases-9-10.md`, §11, with the log of their decisions (§15 there). TalkBack on Phase 10's new places, the one check of 10.6 not run, is a box in §15's Open.
 
 **Phase 11: closed.** From a text to an event (3 to 4 Dec 2026, PR #39): its plan, its steps 11.0 to 11.7 and their acceptance are in `docs/planning/04-phase-11.md`, §11, with the log of its decisions (§15 there); ADR 0006 holds what it decided. Its preamble and its rules are where Phase 12's sessions read how a step was worked and what the sheet is.
+
+**Phase 12: closed.** An event written in Tempo (4 Dec 2026, PR #40; ADR 0007): every step below is done. Its plan and its steps stay here until archive 05 takes them with the log of its decisions (State, above).
 
 ### Phase 12 — An event written in Tempo (owner, 3 Dec 2026; planned on 4 Dec 2026)
 
@@ -1469,3 +1472,9 @@ both fixed on `claude/review-fixes`.
   the second branch was never taken; and `coerceToText` ignores the styled text anyway and reads
   what the item's address points to, which the comment promised never to do. Now the item's text
   alone; `a styled text copied is pasted as its words` passes unchanged.
+
+Then, on «Sì, aggiorna State e pushalo sulla PR #41»: State still said PR #40 waited for the
+owner's merge and Phase 12 was in progress. Phase 12 is now under «Closed since 1.1.0, not yet
+released», nothing is in progress, and §11 says Phase 12 is closed. Not archived: the log is 46
+KB, under «How it is made»'s ~80 KB, and no release has come since 1.1.0; archive 05 comes with
+the next one.
