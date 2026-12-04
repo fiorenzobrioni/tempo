@@ -677,6 +677,9 @@ class FromTextViewModelTest {
         assertThat(state.date).isEqualTo(LocalDate.of(2026, 12, 4))
         assertThat(state.draft.start?.value).isEqualTo(LocalTime.of(20, 0))
         assertThat(state.draft.title).isNotNull()
+        // The collector above is resumed on the reading's thread, the test's on its own: it may
+        // not have added the last state yet (seen on CI, 4 Dec 2026). Waited for, then weighed.
+        runBlocking { withTimeout(WAIT_MILLIS) { while (words !in seen) delay(10) } }
         // Nothing between the empty field and the last keystroke was ever read.
         assertThat(seen.toSet()).containsExactly("", words)
     }

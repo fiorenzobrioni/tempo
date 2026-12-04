@@ -1478,3 +1478,10 @@ owner's merge and Phase 12 was in progress. Phase 12 is now under «Closed since
 released», nothing is in progress, and §11 says Phase 12 is closed. Not archived: the log is 46
 KB, under «How it is made»'s ~80 KB, and no release has come since 1.1.0; archive 05 comes with
 the next one.
+
+On the pull request's first CI run, «Una delle due CI in corso è fallita»: `the words are read
+once the typing pauses, and a burst of keystrokes once` (`FromTextViewModelTest`) failed with the
+last state missing from its list, `[""]`, though the test had just waited for that state. The
+list is filled by a collector resumed on the reading's thread, the test's wait on its own, and
+the test read the list before the other thread had added to it: a race in the test, which
+PR #40's runs had won. It now waits for the list too before weighing it.
