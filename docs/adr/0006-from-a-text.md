@@ -99,4 +99,5 @@ moment the reader can give Tempo by hand, from any app, with no permission at al
 - A third door, a sentence typed or pasted in Tempo ("cena con Marco venerdì alle 20"): wanted,
   with the same parser and sheet, after this phase (owner, 3 Dec 2026; PLANNING.md §11, Phase
   12). Phase 11 keeps it possible: its sheet reads whatever text it is given, as often as given.
+  Decided on 4 Dec 2026 in ADR 0007.
 - Recurring appointments read from words ("ogni lunedì"): the calendar app's editor sets them.
