@@ -530,6 +530,21 @@ class TextEventTest {
         for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
     }
 
+    @Test
+    fun `an evening's word that names a moment moves the hour of its sentence still`() {
+        val starts = mapOf(
+            // the title is no dinner, and the hour is the evening's
+            "Dopo cena ci vediamo alle 9 da me" to "21:00",
+            "Prima di cena passo da te alle 7" to "19:00",
+            "After dinner let's meet at 9 at my place" to "21:00",
+            // of another sentence, it moves none
+            "Ci sentiamo dopo cena. Ci vediamo lunedì alle 8 in ufficio." to "08:00",
+            // and no other moment does
+            "Dopo pranzo ci vediamo alle 9 da me" to "09:00",
+        )
+        for ((text, start) in starts) assertWithMessage(text).that("${read(text).start?.value}").isEqualTo(start)
+    }
+
     /** The words of [text] its draft says are a part of the day and no hour. */
     private fun vagueTimes(text: String): List<String> =
         read(text).notes.filterIsInstance<DraftNote.VagueTime>().map { it.span.of(text) }

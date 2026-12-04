@@ -157,6 +157,17 @@ internal class TextRest(private val text: String, val tokens: Tokens, found: Tex
         return false
     }
 
+    /**
+     * Whether the word at [k], written after a figure, is what the figure counts: "10 lezioni", "4
+     * persone", "3 mesi". The figure is no number of a house, and what it counts no title.
+     */
+    fun isCounted(k: Int): Boolean {
+        val word = tokens.at(k) ?: return false
+        return word.kind == TokenKind.WORD && word.spaced && (
+            word.text in TextWords.units || word.text in TextWords.several || word.text in TextLexicon.appointments
+            )
+    }
+
     /** Whether the word at [k] is written with a capital and is no word of a date ("Domani", "Lunedì"). */
     fun isName(k: Int): Boolean {
         val token = tokens.at(k) ?: return false

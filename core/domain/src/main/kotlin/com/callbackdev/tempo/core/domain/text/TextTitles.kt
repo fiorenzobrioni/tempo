@@ -17,9 +17,11 @@ internal class TitleFound(val from: Int, val to: Int, val title: DraftTitle, val
  * 2. [sender]: a word that says there is an appointment and not which, with the place of care or
  *    business that sent it ("Appuntamento · Centro Medico Aurora"): what the message does not say
  *    is not made up;
- * 3. [sentence]: the first sentence without its greeting, its date, its time and its place.
+ * 3. [sentence]: the sentence that says when, without its greeting, its date, its time and its
+ *    place; the text's first where that one has no words of its own.
  *
- * An email's subject stands between the last two, and is the caller's to place.
+ * An email's subject stands between the last two, and is the caller's to place. An appointment's
+ * word that names a moment ("dopo cena", "before the meeting") is none of these.
  */
 internal class Titles(private val rest: TextRest, private val places: List<PlaceFound>) {
     private val tokens = rest.tokens
@@ -38,8 +40,18 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
     /** The first word that says there is an appointment and not which, by its language. */
     private var weak: Tongue? = null
 
+    /** The tokens of a moment an appointment's word names: "dopo cena", "before the meeting". */
+    private val inMoment = BooleanArray(tokens.size)
+    private val eveningMoments = ArrayList<Int>()
+
     /** Every title the text names, in its order. */
     val named: List<TitleFound> = named()
+
+    /**
+     * Where an evening's word names a moment and no appointment ("dopo cena", "before dinner"): the
+     * hour said in its sentence is the evening's still (rule 5).
+     */
+    val evenings: List<Int> get() = eveningMoments
 
     // 1. The lexicon
 
@@ -48,14 +60,41 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         var k = 0
         while (k < tokens.size) {
             val title = if (tokens[k].kind == TokenKind.WORD && !isOthers(k)) titleAt(k) else null
-            if (title == null) {
-                k++
-            } else {
-                found += title
-                k = maxOf(title.to, k + 1)
+            val moment = title?.let(::momentOf)
+            when {
+                title == null -> k++
+
+                moment != null -> {
+                    // the word and what brings it in: what follows is the sentence going on ("…passo da te")
+                    val end = twoWords(k) ?: (k + 1)
+                    inMoment.fill(true, moment, end)
+                    if (title.evening) eveningMoments += moment
+                    k = end
+                }
+
+                else -> {
+                    found += title
+                    k = maxOf(title.to, k + 1)
+                }
             }
         }
         return found
+    }
+
+    /**
+     * Where the moment starts that [title] names, when it names one and not the appointment: "dopo
+     * cena", "prima della visita", "after dinner", "before the meeting" say when something else is.
+     */
+    private fun momentOf(title: TitleFound): Int? {
+        var k = title.from - 1
+        if (tokens.isSymbol(k, "'") && !tokens[k].spaced) k--
+        if (tokens.word(k) in TextLexicon.articles) k--
+        if (rest.isTaken(k)) return null
+        return when {
+            tokens.word(k) in TextLexicon.beforeMoment -> k
+            tokens.word(k) in TextLexicon.ofWords && tokens.isWord(k - 1, "prima") -> k - 1
+            else -> null
+        }
     }
 
     /** Whether the token at [k] is read already, or part of a place or of a sender's name. */
@@ -67,10 +106,13 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         val tongue = TextLexicon.appointments[word]
         val two = twoWords(k)
         return when {
-            tongue != null -> if (isVerb(k + 1, tongue) || isGone(k, k + 1)) null else appointment(k, k + 1, tongue)
+            tongue != null -> {
+                val other = isVerb(k + 1, tongue) || isGone(k, k + 1) || isCount(k)
+                if (other) null else appointment(k, k + 1, tongue)
+            }
 
             two != null -> {
-                val other = isVerb(two, Tongue.ENGLISH) || isGone(k, two)
+                val other = isVerb(two, Tongue.ENGLISH) || isGone(k, two) || isCount(k)
                 if (other) null else appointment(k, two, Tongue.ENGLISH)
             }
 
@@ -128,6 +170,22 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         if (tokens.word(before) in TextLexicon.gone) return true
         return tokens.word(before) in TextLexicon.lastSpans && tokens.isWord(before - 1, "last")
     }
+
+    /**
+     * Whether the appointment's word at [k] is what a figure counts of something else, and no
+     * appointment: "Corso yoga 10 lezioni", "pacchetto da 10 lezioni". The figure follows a word of
+     * the sentence; where it starts one ("2 visite questa settimana"), or follows its article ("le 3
+     * lezioni di prova"), the word is the appointment still.
+     */
+    private fun isCount(k: Int): Boolean {
+        val counts = tokens.isNumber(k - 1) && tokens.isAlone(k - 1) && !isOthers(k - 1) && tokens[k].spaced
+        if (!counts) return false
+        val before = tokens.at(k - 2) ?: return false
+        return before.kind == TokenKind.WORD && !rest.isTaken(k - 2) && !isArticle(k - 2)
+    }
+
+    private fun isArticle(k: Int): Boolean =
+        tokens.word(k).let { it in TextLexicon.articles || it in TextLexicon.determiners }
 
     /**
      * An appointment's word from [head] until [end], with what is said of it. In Italian that comes
@@ -487,25 +545,61 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
             TextLexicon.formulas.any { word in it }
     }
 
-    // 3. The first sentence
+    // 3. A sentence
 
     /**
-     * The first sentence that leaves something to say, without its greeting, its formula, its date,
-     * its time and its place, no longer than [MAX_LENGTH] and cut at a word. Its span when the words
-     * kept are one run of the text. Null for a text with no words of its own ("12/12 alle 10").
+     * The title made of a sentence, without its greeting, its formula, its date, its time and its
+     * place, no longer than [MAX_LENGTH] and cut at a word. Its span when the words kept are one run
+     * of the text. Null for a text with no words of its own ("12/12 alle 10").
      *
-     * The first, not the date's own: a message says what it is about before it says when.
+     * The sentence is the one that holds [at], the draft's date or else its time: what a message
+     * says where it says when is the event ("Come stai? Ci vediamo giovedì alle 18 al bar" is "Ci
+     * vediamo al bar"). Where that sentence has no words of its own ([isOwn]: "Saggio di danza.
+     * Sabato alle 17 in palestra."), and for a text that says no when, the first sentence of the
+     * text that leaves something to say.
      */
-    fun sentence(): DraftTitle? {
-        var k = 0
-        while (k < tokens.size) {
+    fun sentence(at: Piece?): DraftTitle? = at?.let(::own) ?: made(0, tokens.size, at = null)
+
+    /** The title made of the sentence that holds [at], when it has words of its own. */
+    private fun own(at: Piece): DraftTitle? {
+        var from = at.from
+        while (from > 0 && !closes(from - 1)) from--
+        var to = at.to
+        while (to < tokens.size && !closes(to)) to++
+        return made(from, to, at.from)
+    }
+
+    private fun closes(k: Int): Boolean = rest.endsSentence(k) || tokens[k].kind == TokenKind.LABEL
+
+    /**
+     * The first title the clauses from [from] until [to] leave; with [at], where what says when
+     * stands, the first that [isOwn].
+     */
+    private fun made(from: Int, to: Int, at: Int?): DraftTitle? {
+        var k = from
+        while (k < to) {
             val start = opening(k)
+            if (start >= to) break
             val kept = ArrayList<Int>()
             val end = clause(start, kept)
-            title(kept)?.let { return it }
+            val title = title(kept)
+            if (title != null && (at == null || isOwn(kept, at))) return title
             k = maxOf(end, k + 1)
         }
         return null
+    }
+
+    /**
+     * Whether the words [kept] of the sentence that says when, at [at], are its own: something said
+     * before it ("Ci vediamo giovedì…", "Ti aspetto domani…"), or after it two words at least that
+     * no preposition brings in ("Sabato alle 17 tutti in palestra"). What only says where, with whom
+     * or how ("…in palestra", "…at the gym", "…puntuali") leaves the title to the text's first
+     * sentence.
+     */
+    private fun isOwn(kept: List<Int>, at: Int): Boolean {
+        if (kept.first() < at) return true
+        val words = kept.count { tokens[it].kind == TokenKind.WORD }
+        return words >= OWN_WORDS && tokens[kept.first()].text !in TextLexicon.tails
     }
 
     /** Past what a message opens with from [start]: signs, a greeting and its name, a reminder's formula. */
@@ -581,22 +675,34 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
      * ("…dopodomani nel pomeriggio, mi faccia sapere"), and so does a dash right after one ("…ore
      * 20:00 - 4 persone") and the words between two of them, which are kept ("Giovedì calcetto alle
      * 20") unless they stand between two dates. A code, a phone number and a link end it too: they
-     * are never in a title; and "presso", where what follows it was no place ("presso di noi").
+     * are never in a title; and "presso", where what follows it was no place ("presso di noi"); and
+     * what something costs or how many there are ("Corso yoga 80 euro", "Corso yoga 10 lezioni"). A
+     * moment an appointment's word names is passed over ("Dopo cena ci vediamo…").
      */
     private fun clause(start: Int, kept: MutableList<Int>): Int {
         var passed = false
         var dated = false
         var before = 0
+        // the token after the last figures looked at: "45,90" is asked once what it counts, at its "45"
+        var figures = start
         var k = start
         while (k < tokens.size) {
             val token = tokens[k]
             val left = rest.isRead(k) || inPlace[k]
+            val asked = token.kind == TokenKind.NUMBER && !left && k >= figures
+            val counted = if (asked) afterCount(k) else null
+            if (asked) figures = tokens.runAt(k).to
             when {
                 token.kind == TokenKind.BREAK || token.kind == TokenKind.LABEL || rest.endsSentence(k) -> return k + 1
 
                 k > start && rest.gap(k) && kept.isNotEmpty() -> return k
 
                 rest.isCode(k) || rest.isLongNumber(k) || token.kind == TokenKind.ASIDE -> return k + 1
+
+                inMoment[k] -> Unit
+
+                // "80 euro", "10 lezioni", "4 persone": what it costs and how many are never what it is called
+                counted != null -> return counted
 
                 left -> {
                     unhang(kept, parted = true)
@@ -637,6 +743,28 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
     }
 
     /**
+     * The token after what the figure at [k] costs or counts, with its word: "80 euro", "€ 120", "10
+     * lezioni", "4 persone", "3 mesi". Null for a figure that does neither, and for one that an
+     * article or a preposition brings in, which is said of the thing ("tavolo per 4 persone", "i 18
+     * anni di Luca", "addebito di 45,90 EUR"): the price and the count that end a title are the ones
+     * set beside it.
+     */
+    private fun afterCount(k: Int): Int? {
+        val before = tokens.word(k - 1)
+        if (isArticle(k - 1) || before in TextLexicon.tails) return null
+        val run = tokens.runAt(k)
+        val after = tokens.at(run.to)
+        val priced = after != null &&
+            (after.isSymbol(MONEY) || (after.kind == TokenKind.WORD && after.text in TextWords.currencies))
+        return when {
+            priced -> run.to + 1
+            tokens.isSymbol(k - 1, MONEY) -> run.to
+            rest.isCounted(run.to) -> run.to + 1
+            else -> null
+        }
+    }
+
+    /**
      * Takes from the end of [kept] the words that brought in what was just left out: "alle ore", "is
      * on". [parted]: what was left out may be a part of the day, and the word that says how far into
      * it goes too ("nel tardo pomeriggio", "in the early morning").
@@ -645,7 +773,7 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         while (kept.isNotEmpty()) {
             val last = tokens[kept.last()]
             val hangs = when (last.kind) {
-                TokenKind.SYMBOL -> last.isSymbol("',-(:.°#<[\"")
+                TokenKind.SYMBOL -> last.isSymbol(HANGING)
 
                 TokenKind.WORD ->
                     last.text in TextLexicon.glue || last.text in BEFORE_NUMBER ||
@@ -726,6 +854,7 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         private const val SENDER_WORDS = 6
         private const val SENDER_BEFORE = 3
         private const val GREETING_REACH = 4
+        private const val OWN_WORDS = 2
         private const val CASA_DI_CURA = 3
         private const val NAME_WORDS = 2
         private const val KEPT_TOKENS = 2 * MAX_LENGTH
@@ -736,6 +865,12 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         /** Figures this many are a code's, in a subject as in the text. */
         private const val CODE_DIGITS = 5
         private const val LEADING = ",.;:-)!?'\">]"
+
+        /** The sign a price is said in: "12 €", "€ 12". */
+        private const val MONEY = "€\$£"
+
+        /** The signs that hang at a title's end, where what followed them was left out: "Corso nuoto €". */
+        private const val HANGING = "',-(:.°#<[\"$MONEY"
 
         /** At a title's end, what brought in the number that ended it: "Prenotazione n.", "chiami il numero". */
         private val BEFORE_NUMBER = setOf("n", "nr", "num", "numero", "tel")

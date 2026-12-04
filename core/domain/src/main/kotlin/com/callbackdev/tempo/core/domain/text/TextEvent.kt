@@ -41,7 +41,7 @@ object TextEvent {
         val rest = TextRest(read, tokens, found)
         val places = Places(rest).find()
         val titles = Titles(rest, places)
-        val reading = Reading(found, rest, places, today, zone, cut = text.length > MAX_LENGTH)
+        val reading = Reading(found, rest, places, titles.evenings, today, zone, cut = text.length > MAX_LENGTH)
 
         val appointments = appointments(found, titles.named, rest)
         if (appointments.drafted.size > 1) return TextReading(reading.each(appointments, tokens.size))
@@ -134,6 +134,7 @@ object TextEvent {
         private val found: TextFound,
         private val rest: TextRest,
         private val places: List<PlaceFound>,
+        private val evenings: List<Int>,
         private val today: LocalDate,
         private val zone: ZoneId,
         private val cut: Boolean,
@@ -141,7 +142,7 @@ object TextEvent {
         /**
          * The text's one event: the likeliest of its dates (rule 4), the time that goes with it, and
          * the title in the order rule 14 says: an appointment named, a weak word with who sent it,
-         * the email's subject, the first sentence.
+         * the email's subject, the sentence that says when.
          */
         fun one(titles: Titles, subject: String?): EventDraft {
             val ranked = found.dates.sortedWith(likeliest(today))
@@ -166,7 +167,7 @@ object TextEvent {
             val title = named?.title
                 ?: titles.sender()
                 ?: Titles.ofSubject(subject)
-                ?: titles.sentence()
+                ?: titles.sentence(date ?: time)
             return draft(
                 date = date,
                 time = time?.of(named),
@@ -211,11 +212,13 @@ object TextEvent {
          * Rule 5: the time of an appointment that [title] names. An evening's ("cena", "dinner") has
          * its hour from 7 to 11 in the evening, where the text does not say which half of the day, and
          * says both in one sentence: the dinner of another sentence moves no hour ("Grazie per la cena!
-         * Ci vediamo lunedì alle 8 in ufficio").
+         * Ci vediamo lunedì alle 8 in ufficio"). An evening's word that names a moment there moves it
+         * too, whatever the title ("Dopo cena ci vediamo alle 9").
          */
         private fun TimeFound.of(title: TitleFound?): TimeFound {
             val moved = evening ?: return this
-            return if (title?.evening == true && rest.sameSentence(title.from, from)) moved else this
+            val named = title?.evening == true && rest.sameSentence(title.from, from)
+            return if (named || evenings.any { rest.sameSentence(it, from) }) moved else this
         }
 
         private fun draft(

@@ -203,7 +203,7 @@ internal class Places(private val rest: TextRest) {
      */
     private fun street(i: Int): PlaceFound? {
         val introduced = tokens.word(i - 1) in TextLexicon.beforeStreet
-        if (!introduced && isOtherWord(i)) return null
+        val doubtful = !introduced && isOtherWord(i)
         var j = i + 1
         var words = 0
         var capital = false
@@ -216,6 +216,8 @@ internal class Places(private val rest: TextRest) {
         if (words == 0) return null
         val numbered = houseNumber(j)
         if (numbered == null && !(capital && introduced)) return null
+        // the other word written the same, unless all of an address is there: "ci vediamo via Roma 3 domani"
+        if (doubtful && !(capital && numbered != null && endsWell(numbered))) return null
         val to = town(numbered ?: j)
         return place(i, to, if (introduced) i - 1 else i, PlaceForm.STREET)
     }
@@ -226,7 +228,8 @@ internal class Places(private val rest: TextRest) {
      * mail 3 documenti") after a plain word of the sentence, and "corso" as a course, written small
      * with what it teaches written small too ("corso yoga 3"), as the dates read it ("corso 12
      * dicembre"). With a capital, on its own line or after a sign, an hour or a name, a street's
-     * word is a street's.
+     * word is a street's; and so it is anywhere with its name's capital and its number, where it
+     * [endsWell].
      */
     private fun isOtherWord(i: Int): Boolean {
         val street = tokens[i]
@@ -236,6 +239,19 @@ internal class Places(private val rest: TextRest) {
         if (street.text == "corso" && !named) return true
         val before = tokens.at(i - 1) ?: return false
         return before.kind == TokenKind.WORD && !before.capital && !rest.isRead(i - 1) && before.text !in BEFORE_PLACE
+    }
+
+    /**
+     * Whether a street that nothing brought in ends at [k] as an address does: with the text, a
+     * sign, a date or an hour, a capital, or a word the sentence goes on with ("ci vediamo via Roma 3
+     * domani", "…via Roma 3 alle 10"). A thing after its number is what was sent: "via PEC 3
+     * documenti", "via WhatsApp 2 foto".
+     */
+    private fun endsWell(k: Int): Boolean {
+        val next = tokens.at(k) ?: return true
+        if (next.kind != TokenKind.WORD || rest.isTaken(k) || next.capital) return true
+        return next.text in TextLexicon.glue || next.text in TextLexicon.afterTitle ||
+            next.text in TextLexicon.afterPlace
     }
 
     /**
@@ -290,7 +306,7 @@ internal class Places(private val rest: TextRest) {
         k++
         // "10 minuti da via Roma" is said the other way round, but "via Roma 10 minuti" is no number of a house,
         // nor is what counts something: "10 lezioni", "4 persone"
-        if (tokens.word(k)?.let(::isCounted) == true && tokens[k].spaced) return null
+        if (rest.isCounted(k)) return null
         when {
             // "3a", "12B"
             isLetter(k) && !tokens[k].spaced -> k++
@@ -302,9 +318,6 @@ internal class Places(private val rest: TextRest) {
         }
         return k
     }
-
-    private fun isCounted(word: String): Boolean =
-        word in TextWords.units || word in TextWords.several || word in TextLexicon.appointments
 
     private fun isLetter(k: Int): Boolean =
         tokens.at(k)?.let { it.kind == TokenKind.WORD && it.text.length == 1 } == true

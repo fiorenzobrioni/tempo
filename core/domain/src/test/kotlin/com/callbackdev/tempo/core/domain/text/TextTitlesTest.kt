@@ -6,7 +6,8 @@ import org.junit.Test
 
 /**
  * The title a text gives its event (PLANNING.md §4.8, rule 14): an appointment by its word, a weak
- * word with who sent it, the email's subject, the first sentence. Read on Thursday 3 December 2026.
+ * word with who sent it, the email's subject, the sentence that says when or else the text's first.
+ * Read on Thursday 3 December 2026.
  */
 class TextTitlesTest {
     // The lexicon
@@ -517,9 +518,10 @@ class TextTitlesTest {
     @Test
     fun `an appointment that is gone is not the one the text proposes`() {
         val titles = mapOf(
-            "Grazie per la cena di ieri! Ci vediamo lunedì alle 8 in ufficio." to "Grazie per la cena di ieri",
+            // a title is made of the sentence that says when
+            "Grazie per la cena di ieri! Ci vediamo lunedì alle 8 in ufficio." to "Ci vediamo in ufficio",
             "Dopo la riunione scorsa, ci vediamo lunedì alle 10" to "Dopo la riunione scorsa, ci vediamo",
-            "Thanks for yesterday's dinner. See you on Monday at 8" to "Thanks for yesterday's dinner",
+            "Thanks for yesterday's dinner. See you on Monday at 8" to "See you",
             "After last week's meeting, see you on Monday at 10" to "After last week's meeting, see you",
         )
         for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
@@ -650,6 +652,98 @@ class TextTitlesTest {
         // the place was "Corso yoga 80", the title "Euro"
         val text = "Corso yoga 80 euro, inizio lunedì alle 18"
         assertThat(read(text).place).isNull()
-        assertThat(title(text)).isEqualTo("Corso yoga 80 euro, inizio")
+        assertThat(title(text)).isEqualTo("Corso yoga")
+    }
+
+    // The second round of the review: the sentence that says when
+
+    @Test
+    fun `a title made of a sentence is made of the one that holds the date`() {
+        val titles = mapOf(
+            // each was its text's first sentence: "Come stai", "Tutto bene, grazie", "Ho parlato con Anna"…
+            "Ciao Marco, come stai? Ci vediamo giovedì alle 18 al bar." to "Ci vediamo al bar",
+            "Tutto bene, grazie. Ti aspetto domani alle 15 in ufficio." to "Ti aspetto in ufficio",
+            "Ho parlato con Anna. Facciamo sabato alle 11 da me?" to "Facciamo da me",
+            "Buongiorno, ho ricevuto il preventivo. Possiamo sentirci lunedì alle 10?" to "Possiamo sentirci",
+            "Thanks for yesterday! Let's meet on Monday at 9 at the office." to "Let's meet at the office",
+            // with no date, the sentence that holds the time
+            "Sono in ritardo. Arrivo alle 18 in stazione." to "Arrivo in stazione",
+            // its greeting and its formula left out, as the first sentence's are
+            "Tutto confermato. Gentile cliente, la aspettiamo domani alle 9." to "La aspettiamo",
+            // after the date, two words at least that no preposition brings in
+            "Tutto confermato. Sabato alle 17 tutti in palestra." to "Tutti in palestra",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+
+        val text = "Ciao Marco, come stai? Ci vediamo giovedì alle 18."
+        assertThat(read(text).title?.said(text)).isEqualTo("Ci vediamo=Ci vediamo")
+    }
+
+    @Test
+    fun `a sentence that only says when and where leaves the title to the text's first`() {
+        val titles = mapOf(
+            "Saggio di danza. Sabato alle 17 in palestra." to "Saggio di danza",
+            "Saggio di danza. Sabato alle 17." to "Saggio di danza",
+            "Saggio di danza. Sabato alle 17 con i genitori." to "Saggio di danza",
+            "Recital of the year. On Saturday at 5pm at the gym." to "Recital of the year",
+            "Saggio di danza!\nSabato 12 dicembre alle 17, puntuali" to "Saggio di danza",
+            "Riunione di condominio straordinaria\n📅 12/12/2026\n⏰ 18:00" to "Riunione di condominio straordinaria",
+            // alone, it is all there is to say
+            "Sabato alle 17 in palestra" to "In palestra",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `what names the appointment, who sent it and the subject still come before any sentence`() {
+        assertThat(title("Come stai? La visita di controllo è andata bene. Ci vediamo giovedì alle 18"))
+            .isEqualTo("Visita di controllo")
+        val sent = "Centro Medico Aurora. La sua prenotazione è confermata. La aspettiamo giovedì alle 18."
+        assertThat(title(sent)).isEqualTo("Appuntamento · Centro Medico Aurora")
+        assertThat(title("Come stai? Ci vediamo giovedì alle 18", subject = "Saggio di fine anno"))
+            .isEqualTo("Saggio di fine anno")
+    }
+
+    @Test
+    fun `a count and a price are no title, and end one`() {
+        // "4 persone"
+        assertThat(read("sabato 12/12 ore 20:00 - 4 persone").title).isNull()
+        val titles = mapOf(
+            // "Lezioni": a word of the lexicon right after the figure that counts it is a count
+            "Corso yoga 10 lezioni da lunedì alle 18" to "Corso yoga",
+            "Corso nuoto € 120 da lunedì alle 18" to "Corso nuoto",
+            "Abbonamento 3 mesi da lunedì alle 18" to "Abbonamento",
+            // brought in by a preposition or an article, they are said of the thing
+            "Tavolo per 4 persone sabato alle 20" to "Tavolo per 4 persone",
+            "Pacchetto da 10 lezioni da lunedì alle 18" to "Pacchetto da 10 lezioni",
+            "Festa per i 18 anni di Luca sabato alle 21" to "Festa per i 18 anni di Luca",
+            // counted after its article, or where the sentence starts, it is the appointment still
+            "le 3 lezioni di prova da lunedì alle 18" to "Lezioni di prova",
+            "3 lezioni di prova da lunedì alle 18" to "Lezioni di prova",
+            "2 visite questa settimana: lunedì alle 9 e giovedì alle 10" to "Visite questa settimana",
+            // and a figure a date or an hour took counts nothing
+            "sabato 12 riunione alle 18" to "Riunione",
+            "alle 10 lezione di yoga domani" to "Lezione di yoga",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
+
+    @Test
+    fun `after dopo, prima di, after and before an appointment's word names a moment`() {
+        val titles = mapOf(
+            // "Cena"
+            "Dopo cena ci vediamo alle 9 da me" to "Ci vediamo da me",
+            "Prima di cena passo da te alle 7" to "Passo da te",
+            "Dopo la visita ci vediamo al bar alle 10" to "Ci vediamo al bar",
+            "Dopo l'aperitivo andiamo al cinema sabato alle 9" to "Andiamo al cinema",
+            "After dinner let's meet at 9 at my place" to "Let's meet at my place",
+            "Before the meeting, call me tomorrow at 9" to "Call me",
+            // the appointment the text does name
+            "Dopo la visita, controllo il 15/12 alle 9" to "Controllo",
+            "Cena dopo il cinema sabato alle 9" to "Cena",
+            // an ordinal, and no moment
+            "prima visita lunedì alle 9" to "Prima visita",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
     }
 }

@@ -281,6 +281,27 @@ class TextPlacesTest {
     }
 
     @Test
+    fun `a street with its name's capital and its number needs nothing to bring it in`() {
+        // the title was "Ci vediamo via Roma 3", and no place
+        val text = "ci vediamo via Roma 3 domani alle 10"
+        assertThat(place(text)).isEqualTo("via Roma 3")
+        assertThat(title(text)).isEqualTo("Ci vediamo")
+        assertThat(place("ci vediamo corso 4 Novembre 3 domani")).isEqualTo("corso 4 Novembre 3")
+        assertThat(place("ti aspetto via Garibaldi 12, Bergamo alle 9")).isEqualTo("via Garibaldi 12, Bergamo")
+        assertThat(place("ci troviamo corso Italia 45")).isEqualTo("corso Italia 45")
+
+        val none = listOf(
+            // no number, no capital, an amount, a count, a thing
+            "ci vediamo via Roma domani alle 10",
+            "ci vediamo via roma 3 domani alle 10",
+            "paga via Satispay 15 euro entro venerdì",
+            "inviare via PEC 3 documenti entro venerdì",
+            "invia via WhatsApp 2 foto entro venerdì",
+        )
+        for (other in none) assertWithMessage(other).that(read(other).place).isNull()
+    }
+
+    @Test
     fun `a word written with an apostrophe goes on a room's name`() {
         // "sala d"
         assertThat(place("ci vediamo in sala d'attesa domani alle 16")).isEqualTo("sala d'attesa")

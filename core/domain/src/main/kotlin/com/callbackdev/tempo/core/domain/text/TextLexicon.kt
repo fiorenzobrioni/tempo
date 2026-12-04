@@ -61,6 +61,23 @@ internal object TextLexicon {
      */
     val gone: Set<String> = setOf("ieri", "scorso", "scorsa", "passato", "passata", "yesterday")
 
+    /**
+     * Before an appointment's word, what makes of it a moment something else is said by: "dopo cena",
+     * "after the meeting", "before lunch". "prima di" does too, and is read with its "di".
+     */
+    val beforeMoment: Set<String> = setOf("dopo", "after", "before")
+
+    /**
+     * What brings in where, with whom or how, after a sentence has said when: "…in palestra", "…da
+     * me", "…con i genitori", "…at the gym". Words so brought in are no title a sentence makes while
+     * another sentence has one.
+     */
+    val tails: Set<String> = (
+        "in a ad al allo alla all ai agli alle da dal dallo dalla dall dai dagli dalle con presso nel nello nella " +
+            "nell nei negli nelle su sul sullo sulla sull sui sulle tra fra per di del dello della dell dei delle " +
+            "davanti dentro fuori vicino at in on to with for by from near inside outside"
+        ).split(' ').toSet()
+
     /** After "last", what makes it a time that was: "last week's meeting", "dinner last night". */
     val lastSpans: Set<String> = setOf("night", "week", "month", "year", "time", "weekend")
 
@@ -151,7 +168,7 @@ internal object TextLexicon {
             "slitta fissato fissata fissati fissate confermato confermata confermati confermate previsto prevista " +
             "previsti previste prenotato prenotata programmato programmata spostato spostata anticipato anticipata " +
             "posticipato posticipata rinviato rinviata annullato annullata cancellato cancellata partire " +
-            "ore oggi qui li " +
+            "ore oggi qui li dopo prima " +
             "the an on at in for to from by is are was will has have had starts begins ends takes and or but if " +
             "that this next your our my scheduled booked confirmed moved cancelled canceled rescheduled please"
         ).split(' ').toSet()
