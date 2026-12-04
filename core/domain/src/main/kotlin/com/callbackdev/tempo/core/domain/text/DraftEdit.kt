@@ -135,7 +135,7 @@ data class DraftEdit(
         val from = start?.value
         val until = end?.value
         val moved = if (from != null && until != null && time != from) {
-            Chosen(time.plus(Duration.between(from, until).let { if (it.isNegative) it.plusDays(1) else it }))
+            Chosen(time.plus(lasting(from, until)))
         } else {
             end
         }

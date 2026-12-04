@@ -4,9 +4,11 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.PersistableBundle
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.core.app.ApplicationProvider
@@ -157,6 +160,51 @@ class FromTextFieldTest {
         )
         draw(s.written(""))
         tag(FromTextTags.PASTE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a clip longer than the field holds is pasted as its beginning, and the field takes no more`() {
+        val page = "Cena domani alle 20 da Luca. ".repeat(FIELD_LENGTH / 20)
+        clipboard().setPrimaryClip(ClipData.newPlainText("page", page))
+        val pasted = mutableListOf<String>()
+        draw(s.written(""), FromTextActions(paste = { pasted += it }))
+        tag(FromTextTags.PASTE).performClick()
+        assertThat(pasted.single()).isEqualTo(page.take(FIELD_LENGTH))
+        tag(FromTextTags.FIELD).assert(hasText(page.take(FIELD_LENGTH)))
+        tag(FromTextTags.FIELD).performTextInput("!")
+        tag(FromTextTags.FIELD).assert(hasText(page.take(FIELD_LENGTH)))
+    }
+
+    @Test
+    fun `the field is saved as its text and its cursor, without its history`() {
+        val field = TextFieldState("Cena domani", TextRange(4))
+        field.edit { append(" alle 20") }
+        val saved = checkNotNull(with(FieldSaver) { SaverScope { true }.save(field) })
+        assertThat(saved).isEqualTo(listOf("Cena domani alle 20", 4, 4))
+        val back = FieldSaver.restore(saved)
+        assertThat(back?.text.toString()).isEqualTo("Cena domani alle 20")
+        assertThat(back?.selection).isEqualTo(TextRange(4))
+    }
+
+    @Test
+    fun `a file copied is no text to paste`() {
+        clipboard().setPrimaryClip(
+            ClipData(
+                ClipDescription("notes.pdf", arrayOf("application/pdf", ClipDescription.MIMETYPE_TEXT_URILIST)),
+                ClipData.Item(android.net.Uri.parse("content://files/notes.pdf")),
+            ),
+        )
+        draw(s.written(""))
+        tag(FromTextTags.PASTE).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a styled text copied is pasted as its words`() {
+        clipboard().setPrimaryClip(ClipData.newHtmlText("message", s.TWO_VISITS, "<p>${s.TWO_VISITS}</p>"))
+        val pasted = mutableListOf<String>()
+        draw(s.written(""), FromTextActions(paste = { pasted += it }))
+        tag(FromTextTags.PASTE).performClick()
+        assertThat(pasted).containsExactly(s.TWO_VISITS)
     }
 
     // The words, underlined in place

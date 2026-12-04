@@ -55,6 +55,13 @@ class DoorTest {
         assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "18/12/2026"))).isEqualTo(Door.Written(day = null))
         assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "2026-02-30"))).isEqualTo(Door.Written(day = null))
         assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, 20261218L))).isEqualTo(Door.Written(day = null))
+        // Outside the month's pages: the last date there is has no day after it.
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "+999999999-12-31")))
+            .isEqualTo(Door.Written(day = null))
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "3000-01-01"))).isEqualTo(Door.Written(day = null))
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "1899-12-31"))).isEqualTo(Door.Written(day = null))
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "2099-12-31")))
+            .isEqualTo(Door.Written(day = LocalDate.of(2099, 12, 31)))
     }
 
     @Test

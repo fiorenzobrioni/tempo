@@ -29,24 +29,31 @@ import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
  */
 internal object Clips {
     /**
-     * A text the reader may be offered to paste: some text, and not marked sensitive (a password a
-     * password manager copied is never offered).
+     * A text the reader may be offered to paste: words, plain or styled, and not marked sensitive
+     * (a password a password manager copied is never offered). Not any kind of text: a file copied in
+     * a file manager is described as `text/uri-list`, and what it holds is an address, or a whole
+     * file to be read, not words written.
      */
     fun offers(description: ClipDescription?): Boolean {
-        if (description == null || !description.hasMimeType(ANY_TEXT)) return false
+        if (description == null || WORDS.none(description::hasMimeType)) return false
         return description.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) != true
     }
 
-    /** The clip's text, read now: on the reader's touch, and at no other moment. */
+    /**
+     * The clip's text, read now: on the reader's touch, and at no other moment. Its words, or a
+     * styled text's words without its styles; never what an address in it points to, which Android
+     * would read on the main thread.
+     */
     fun text(context: Context, clipboard: ClipboardManager): String? {
         if (!offers(clipboard.primaryClipDescription)) return null
         val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
         val item = clip.getItemAt(0)
-        return (item.text ?: item.coerceToText(context))?.toString()?.takeIf { it.isNotBlank() }
+        val words = item.text ?: item.htmlText?.let { item.coerceToText(context) }
+        return words?.toString()?.takeIf { it.isNotBlank() }
     }
 
-    /** Text of any kind: plain, styled, a link. */
-    private const val ANY_TEXT = "text/*"
+    /** Words: plain, or styled. */
+    private val WORDS = arrayOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_HTML)
 }
 
 /**

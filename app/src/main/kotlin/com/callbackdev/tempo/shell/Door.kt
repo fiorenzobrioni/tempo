@@ -4,7 +4,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import com.callbackdev.tempo.FromTextActivity
+import com.callbackdev.tempo.core.domain.month.MonthPages
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeParseException
 
 /**
@@ -73,13 +75,19 @@ internal sealed interface Door {
 
         /**
          * The month's date. Only Tempo writes this intent, but an explicit intent can be written by
-         * anyone who names the activity: a date that is not one opens the field with none.
+         * anyone who names the activity: a date that is not one opens the field with none, and so
+         * does a date outside the month's pages, which no page of Tempo's chooses: Material's date
+         * picker would open on today instead, and at the far end of what a date can be, the day
+         * after it (a whole day's end) is an exception.
          */
         private fun Intent.day(): LocalDate? = try {
-            getStringExtra(EXTRA_DAY)?.let(LocalDate::parse)
+            getStringExtra(EXTRA_DAY)?.let(LocalDate::parse)?.takeIf { YearMonth.from(it) in PAGES }
         } catch (_: DateTimeParseException) {
             // An extra of another kind is null already: the Bundle answers so and logs it.
             null
         }
+
+        /** The months the month's pages hold. */
+        private val PAGES = MonthPages.FIRST..MonthPages.LAST
     }
 }

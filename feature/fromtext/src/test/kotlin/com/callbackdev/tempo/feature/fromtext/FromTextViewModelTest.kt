@@ -834,6 +834,21 @@ class FromTextViewModelTest {
     }
 
     @Test
+    fun `a reading still waiting that brings notes the sheet never offered hands nothing over`() {
+        val model = writing()
+        val line = "Cena domani alle 20"
+        model.type(line)
+        val shown = checkNotNull(model.proposal { it.text == line }.filled)
+        assertThat(shown.description).isNull()
+        model.typingPause = Duration.ofHours(1)
+        // A new line makes the text a message, whose words go into the notes.
+        model.type("$line\nPorta il vino")
+        assertThat(model.leave(shown)).isNull()
+        val now = checkNotNull(model.proposal { it.text.endsWith("vino") }.filled)
+        assertThat(model.leave(now)?.description).isEqualTo("$line\nPorta il vino")
+    }
+
+    @Test
     fun `with nothing waiting, the event shown is handed over`() {
         val model = writing()
         model.type("cena domani alle 20")

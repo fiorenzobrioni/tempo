@@ -6,6 +6,7 @@ import org.junit.Test
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 /**
  * The reader's corrections kept apart from the reading and weighed against each new one (PLANNING.md
@@ -119,6 +120,44 @@ class DraftCorrectionTest {
         val draft = moved.written("cena domani dalle 20 alle 23").draft
         assertThat(draft.start?.value).isEqualTo(time("20:30"))
         assertThat(draft.endTime).isEqualTo(time("23:00"))
+    }
+
+    @Test
+    fun `an end set keeps its length when the words start the event at another time`() {
+        val ended = corrected("cena domani alle 20").withEnd(time("22:00"))
+        assertThat(ended.written("cena domani alle 20 da Luca").draft.endTime).isEqualTo(time("22:00"))
+        val later = ended.written("cena domani alle 23").draft
+        assertThat(later.start?.value).isEqualTo(time("23:00"))
+        assertThat(later.endTime).isEqualTo(time("01:00"))
+        val times = checkNotNull(later.times(ZoneId.of("Europe/Rome")))
+        assertThat(Duration.between(times.begin, times.end)).isEqualTo(Duration.ofHours(2))
+        assertThat(ended.written("cena domani alle 18").draft.endTime).isEqualTo(time("20:00"))
+    }
+
+    @Test
+    fun `an end set over a corrected start keeps its length when the words start the event anew`() {
+        val ended = corrected("cena domani").withStart(time("20:30")).withEnd(time("22:00"))
+        val draft = ended.written("cena domani alle 21").draft
+        assertThat(draft.start?.value).isEqualTo(time("21:00"))
+        assertThat(draft.endTime).isEqualTo(time("22:30"))
+    }
+
+    @Test
+    fun `the end a moved start carried goes with that start when the words start the event anew`() {
+        val moved = corrected("cena domani dalle 20 alle 22").withStart(time("20:30"))
+        assertThat(moved.written("cena domani dalle 20 alle 22 da Luca").draft.endTime).isEqualTo(time("22:30"))
+        val draft = moved.written("cena domani dalle 19 alle 22").draft
+        assertThat(draft.start?.value).isEqualTo(time("19:00"))
+        assertThat(draft.endTime).isEqualTo(time("22:00"))
+    }
+
+    @Test
+    fun `an end set, then a start moved, keeps the end's length over a start written anew`() {
+        val both = corrected("cena domani alle 20").withEnd(time("22:00")).withStart(time("21:00"))
+        assertThat(both.draft.endTime).isEqualTo(time("23:00"))
+        val draft = both.written("cena domani alle 19").draft
+        assertThat(draft.start?.value).isEqualTo(time("19:00"))
+        assertThat(draft.endTime).isEqualTo(time("21:00"))
     }
 
     @Test

@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
@@ -69,6 +68,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -268,14 +268,15 @@ internal fun FromTextContent(state: FromTextUiState, actions: FromTextActions, m
         }
         return
     }
-    val field = rememberTextFieldState(state.text)
+    val field = rememberSaveable(saver = FieldSaver) { TextFieldState(state.text, TextRange(state.text.length)) }
     val latest by rememberUpdatedState(actions)
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.collect { latest.type(it) }
     }
     val inField = remember(actions, field) {
         actions.copy(
-            paste = { text ->
+            paste = { clip ->
+                val text = clip.take(FIELD_LENGTH)
                 field.setTextAndPlaceCursorAtEnd(text)
                 actions.paste(text)
             },

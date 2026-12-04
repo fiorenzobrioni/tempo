@@ -1,11 +1,13 @@
 package com.callbackdev.tempo.feature.fromtext
 
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,6 +18,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -63,6 +66,7 @@ internal fun EventField(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
+    val longest = remember { InputTransformation.maxLength(FIELD_LENGTH) }
     // Read as a yes or no, so a keystroke does not draw the field again.
     val empty by remember(field) { derivedStateOf { field.text.isEmpty() } }
     OutlinedTextField(
@@ -75,6 +79,7 @@ internal fun EventField(
             null
         },
         textStyle = MaterialTheme.typography.bodyLarge,
+        inputTransformation = longest,
         outputTransformation = underlines,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
@@ -94,6 +99,24 @@ internal fun EventField(
         }
     }
 }
+
+/**
+ * The longest text the field holds, and what the view model keeps in the saved state too. A change that
+ * would make it longer (a keyboard's paste of a whole page) is not made, and «Paste» puts in the
+ * clip's beginning ([FromTextContent]): Android carries the field's saved text with everything
+ * else the sheet saves as it goes behind the calendar app, in a transaction of a bounded size.
+ */
+internal const val FIELD_LENGTH = 50_000
+
+/**
+ * The field's text and cursor, kept across a rotation and the process put away; not its history of
+ * changes, which `rememberTextFieldState` keeps too, each paste a whole text again in the saved
+ * state.
+ */
+internal val FieldSaver = listSaver<TextFieldState, Any>(
+    save = { listOf(it.text.toString(), it.selection.start, it.selection.end) },
+    restore = { (text, start, end) -> TextFieldState(text as String, TextRange(start as Int, end as Int)) },
+)
 
 /** What a reading underlined, and the text it was read in. */
 internal data class ReadMarks(val text: String, val marks: List<DraftMark>)

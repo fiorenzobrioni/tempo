@@ -46,6 +46,11 @@ stands under it, and a reader who corrects the proposal while still writing.
    in silence. The title and the place the reader wrote stay theirs whatever the words say.
    Corrections are kept as values (a start moved and the end it carried, each its own), weighed
    against each reading, so a correction replayed never moves a value written after it.
+   An end the reader set says how long the event lasts as much as when it ends: where the words
+   then start the event at another time, it keeps that length and moves with the start, as a start
+   moved with its chip moves it ("alle 20" ended at 22:00, then written "alle 23", ends at 01:00,
+   never at 22:00 of the next day). An end the sheet carried along with a start the reader moved
+   goes with that start. (The review before the merge, PLANNING.md §15, 4 Dec 2026.)
 
 4. **Only what was shown is handed over.** A reading still waiting for its pause when «Open in
    calendar» is touched is made at once; if it changes the event, the sheet shows the new
@@ -54,7 +59,10 @@ stands under it, and a reader who corrects the proposal while still writing.
 5. **The clipboard only on the reader's touch.** A «Paste» chip is drawn in the empty field when
    the clipboard holds text, which Android tells from the clip's description without its content
    and without a notice. The content is read only when the chip is touched, and Android then says
-   that Tempo pasted. A clip marked sensitive is not offered.
+   that Tempo pasted. A clip marked sensitive is not offered, nor one that holds no words (a
+   file copied in a file manager, described as a list of addresses): only plain or styled text,
+   whose words are pasted and never what an address in the clip points to. The field holds what
+   the saved state keeps (`SAVED_LENGTH`): a longer clip is pasted as its beginning.
 
 6. **The message goes with the event only when it is a message.** «Attach the message» is drawn
    for a text that is more than a sentence typed (a line break, or over 100 characters) or came

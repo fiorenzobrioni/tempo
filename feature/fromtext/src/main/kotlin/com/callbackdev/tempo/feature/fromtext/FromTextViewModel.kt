@@ -431,10 +431,14 @@ class FromTextViewModel @Inject constructor(
         return (state as? FromTextUiState.Proposal)?.filled
     }
 
-    /** The same event in the calendar, whatever its notes. */
+    /**
+     * The same event in the calendar, with notes where the sheet showed it would have them: the
+     * notes' words may be the text as it now is, but notes the sheet never offered (the last
+     * keystroke made the text a message) are a change the reader has not seen.
+     */
     private fun FilledEvent.sameEvent(other: FilledEvent) =
         title == other.title && place == other.place && begin == other.begin && end == other.end &&
-            allDay == other.allDay
+            allDay == other.allDay && (description == null) == (other.description == null)
 
     /** What [windows] hold, in every calendar; null where the calendar cannot be read. */
     private suspend fun held(windows: List<AgendaWindow>): List<EventInstance>? {
@@ -523,6 +527,6 @@ class FromTextViewModel @Inject constructor(
          * The longest text kept in the saved state, which Android carries in a transaction with
          * everything else the task saves: well under what one may hold.
          */
-        const val SAVED_LENGTH = 50_000
+        const val SAVED_LENGTH = FIELD_LENGTH
     }
 }

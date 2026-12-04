@@ -59,12 +59,31 @@ sealed interface DraftCorrection {
      * The end the reader set, which speaks for the length too; or, [moved], the end the sheet
      * carried along with a start they moved, which leaves the length as it was. Its words are the
      * end's and the length's: either written anew is the reader's new word on it.
+     *
+     * [from] is the start the end was set or carried for. Where the words then start the event at
+     * another time (PLANNING.md §15, 4 Dec 2026, «The review before the merge»), the end the reader
+     * set keeps what it said of the length, and moves with the start as the sheet's own gesture
+     * moves it ([DraftEdit.withStart]): "alle 20" ended at 22:00, then written "alle 23", ends at
+     * 01:00, never at 22:00 the next day. An end the sheet carried belongs to the start it was
+     * carried with, and is no word of the reader's on any other: it goes with that start.
      */
-    data class End(val time: LocalTime, val over: LocalTime?, val overLength: Duration?, val moved: Boolean = false) :
-        DraftCorrection {
+    data class End(
+        val time: LocalTime,
+        val over: LocalTime?,
+        val overLength: Duration?,
+        val from: LocalTime,
+        val moved: Boolean = false,
+    ) : DraftCorrection {
         override fun holds(read: DraftEdit) = read.end?.value == over && read.length?.value == overLength
 
-        override fun applyTo(draft: DraftEdit) = if (moved) draft.endMovedTo(time) else draft.withEnd(time)
+        override fun applyTo(draft: DraftEdit): DraftEdit {
+            val start = draft.start?.value ?: return draft
+            return when {
+                start == from -> if (moved) draft.endMovedTo(time) else draft.withEnd(time)
+                moved -> draft
+                else -> draft.withEnd(start.plus(lasting(from, time)))
+            }
+        }
     }
 
     /** The reader's word on the whole day, over the start the text said. */
@@ -115,13 +134,14 @@ data class CorrectedDraft(val read: DraftEdit, val corrections: List<DraftCorrec
         val carried = draft.withStart(time).end?.takeIf { it != draft.end }
         val start = DraftCorrection.Start(time, read.start?.value)
         if (carried == null) return adding(start)
-        return adding(start, DraftCorrection.End(carried.value, read.end?.value, read.length?.value, moved = true))
+        val end = DraftCorrection.End(carried.value, read.end?.value, read.length?.value, from = time, moved = true)
+        return adding(start, end)
     }
 
     /** The end; nothing, where there is no start for it to end (as the sheet has it). */
     fun withEnd(time: LocalTime): CorrectedDraft {
-        if (draft.start == null) return this
-        return adding(DraftCorrection.End(time, read.end?.value, read.length?.value))
+        val from = draft.start?.value ?: return this
+        return adding(DraftCorrection.End(time, read.end?.value, read.length?.value, from))
     }
 
     fun withWholeDay(on: Boolean) = adding(DraftCorrection.WholeDay(on, read.start?.value))
@@ -130,6 +150,10 @@ data class CorrectedDraft(val read: DraftEdit, val corrections: List<DraftCorrec
 
     private fun adding(vararg made: DraftCorrection) = copy(corrections = corrections + made)
 }
+
+/** How long an event from [from] to [until] lasts: an end before its start is the next day's, as [DraftEdit.times] has it. */
+internal fun lasting(from: LocalTime, until: LocalTime): Duration =
+    Duration.between(from, until).let { if (it.isNegative) it.plusDays(1) else it }
 
 /** What this reading says of [part], as read: the value a [DraftCorrection.Drop] answered. */
 internal fun DraftEdit.said(part: DraftPart): Any? = when (part) {
