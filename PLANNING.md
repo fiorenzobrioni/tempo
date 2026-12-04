@@ -19,7 +19,7 @@
 - **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). What came in after is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.6 done and the pull request opened; 11.7 next, the owner's checks on the phone on the CI's APK). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 11, from a text to an event (§11; planned on 3 Dec 2026, ADR 0006; on `claude/from-text`; steps 11.0 to 11.7 done, the last the owner's checks on the phone on 4 Dec 2026; PR #39 is ready for the owner's merge, and archive 04 follows it). Planned after it: Phase 12, an event written in Tempo (§11, outlined; detailed by 12.0 at Phase 11's close). Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -767,7 +767,7 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
   - **The changelog**: `[Unreleased]`, Added, in the shape of the entries there.
   - The first run gains nothing: the feature is found in the selection menu and in the guide.
 
-- [ ] **11.7 On the phone, before the merge** (owner; the APK of the branch from Android CI).
+- [x] **11.7 On the phone, before the merge** (owner; the APK of the branch from Android CI).
   `docs/device-checks/from-text.md`, in short: (1) «Crea evento» in the selection menu of
   Messages (Samsung's and Google's), WhatsApp, Gmail, Chrome; Share → Tempo from the same apps,
   Gmail's with its subject as the title when the body has none. (2) The proposal on the corpus's
@@ -779,7 +779,8 @@ place, and one local commit, "Step 11.N: <the step's title>". No push unless the
   no message in the sheet's thumbnail. (6) With the calendar permission off: the proposal, and the
   line about the day. (7) TalkBack on the sheet: the order, the underlined parts, the switches. (8)
   The cold start from the selection menu feels immediate. Then the pull request, the phase's
-  title, the owner's merge.
+  title, the owner's merge. Done by the owner on 4 Dec 2026 (§15, «Phase 11 checked on the
+  phone»): "mi sembra ok", on the whole.
 
 ### Phase 12 — An event written in Tempo (owner, 3 Dec 2026; after Phase 11)
 
@@ -2150,3 +2151,32 @@ guard, and over it on CI's. A run is now asked at its first figure only (`Tokens
 0.65 ms, and twice the text takes twice the time. Six texts of this round's rules joined the
 guard's list (figures and commas, counts, moments, short sentences), each read in under 1.5 ms.
 Measured again after it: the same gates, green.
+
+### Phase 11 checked on the phone (owner, 4 Dec 2026)
+
+The APK of commit `ff093fc` (PR #39), from the CI's run of the push: the branch with the
+review's corrections and the two entries above. The owner, of step 11.7's checks
+(`docs/device-checks/from-text.md`): "Ho fatto i test indicati e mi sembra ok". The word is on
+the whole. Not said one by one: which calendar apps the hand-off was tried on, and whether
+TalkBack (check 7) could be run, which on 26 Nov 2026 the owner had no way to do (Open, «TalkBack
+on Phase 10's new places»); the tests pin the sheet's labels, its roles and its touch targets,
+and what a device adds is the order and how it reads aloud. Step 11.7's box in §11 is ticked.
+
+**What the entry above left, asked again.** The owner: "Le cose che restano sbagliate pensi che
+si possono sistemare con semplicità o meglio per ora lasciare così?" Answered, each case looked at
+in the code: left as they are. An announcement told from small talk needs a list of verbs; "Dopo
+la visita cardiologica…" needs to know which word belongs to the appointment, and a rule on a
+word's ending would take "Dopo la visita passa da me" with it; "passa via Verdi 12 quando vuoi"
+cannot be let in without "via PEC 3" coming back as a place, and a place made up is worse than
+one missing; the English cases are grammar. One is a line of the lexicon: "festa", "compleanno",
+"party", "birthday" as an appointment's words would title "Festa di compleanno di Luca! Vi
+aspettiamo…" by its first sentence. Not added now: the words this review found wrong were nearly
+all words a list had let in ("test", "class", the small "via"), "festa" is a holiday too, and
+"Buon compleanno! Ci vediamo sabato alle 20" would be titled "Compleanno". They are better chosen
+from the messages the owner receives, after some weeks of use; nothing is built or planned of
+it. All but one of these are titles and places, seen on the sheet and corrected there before the
+hand-off; "at 3 locations", read as 15:00, is the one that proposes a time. The owner then: "Si,
+spunta la casella e pusha tutto. Poi faccio merge."
+
+With this entry the pull request is ready for the owner's merge. After it, the box in Open:
+archive 04, and Phase 12's step 12.0.
