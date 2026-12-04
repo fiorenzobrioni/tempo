@@ -279,8 +279,8 @@ its list. Redesigned around a dial after the first cards on the phone (owner, 8 
 - **An event written in Tempo** (Phase 12, ADR 0007): a second launcher shortcut, «Write
   event», and a long touch on the new-event button open the same sheet with an empty field. The
   reader writes "cena con Marco venerdì alle 20", or pastes a text, and the proposal forms under
-  the words as they are typed; a correction made with a chip stays while they write on. The
-  clipboard is read only when the reader touches «Paste».
+  the words as they are typed; a correction made with a chip holds until they write that part
+  anew. The clipboard is read only when the reader touches «Paste».
 - **No notifications in v1**: the calendar app already reminds the reader of their events, and a
   second reminder from Tempo would be noise. So Tempo does not ask for the notification
   permission either.
@@ -353,7 +353,7 @@ corrections and the additions, each with its reason.
 | Data source | The system Calendar Provider (`Instances`, `Calendars`), through the `ContentResolver` | Every account the phone syncs is already there, with no account, no network and no library |
 | Writing | None: the reader's calendar app, through `ACTION_VIEW` and `ACTION_INSERT` | No write permission, no way to damage the reader's calendar, no editor to build and keep right |
 | A text into an event | Only a text the reader hands over («Create event» in the selection menu, Share), read on the phone, proposed, then saved in the calendar app's editor | No SMS or notification permission, nothing in the background, nothing stored; the calendar app keeps the last word (ADR 0006) |
-| An event written in Tempo | The same sheet opened empty, from a second launcher shortcut and a long touch on the new-event button; read as the reader types, their corrections kept | A text that is in no app yet; no new permission or filter; the clipboard read only on the reader's touch (ADR 0007) |
+| An event written in Tempo | The same sheet opened empty, from a second launcher shortcut and a long touch on the new-event button; read as the reader types, a correction holding until that part is written anew | A text that is in no app yet; no new permission or filter; the clipboard read only on the reader's touch (ADR 0007) |
 | Storage | No database: DataStore for the settings and the widgets' looks | There is nothing of Tempo's to store; the provider is the truth. Room joins the stack the day a feature needs a table (none in v1) |
 | Widget | Jetpack Glance, `SizeMode.Exact`, a plain `Column`, the system `TextClock` for the clock | The family's widget technology; exact sizes; no scrolling; a clock that costs nothing |
 | Refresh | Content-URI-triggered job on calendar changes; inexact non-wakeup alarm at the next event boundary and at midnight; exempt broadcasts for time, zone and language | Event-driven, never periodic. No exact alarms and no `SCHEDULE_EXACT_ALARM`: a card that drops a finished event a few minutes late is acceptable; one that drains the battery is not |

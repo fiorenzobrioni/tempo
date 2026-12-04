@@ -484,8 +484,15 @@ cannot keep one is stopped and asked):
   never its content; Android shows no notice for it), only while the field is empty and the sheet
   has the window's focus (Android gives the clipboard to no other app). A clip marked sensitive
   (`ClipDescription.EXTRA_IS_SENSITIVE`: a password a password manager copied) is not offered.
-- What the reader corrects with a chip or a picker stays theirs while they go on typing (owner,
-  4 Dec 2026): a correction is never lost to a keystroke, and never silently undone.
+- The last word is the reader's, part by part (owner, 4 Dec 2026, answer 4 as refined by the
+  plan's review the same day). A correction of the date, the times or the whole day holds while
+  the words of its part still say what they said when it was made; when the reader writes that
+  part anew, the words win and the correction goes. The title and the place the reader wrote stay
+  theirs whatever the words say. Nothing is ignored in silence: a value corrected is not
+  underlined, and words that take over are underlined again.
+- The sheet hands over only what it has shown: a reading still waiting for its pause when «Open
+  in calendar» is touched is made at once, and if it changes what the event would be, the sheet
+  shows the new proposal and opens nothing.
 - Every string in English and Italian; dates and times through the locale's patterns
   (`DateTimeText`), never a fixed order. The new-event colour is the scheme's second one, as
   `NewEventButton`'s: the accent stays "now".
@@ -497,27 +504,41 @@ cannot keep one is stopped and asked):
   answers»); archive 04 made, after PR #39's merge; ADR 0007; VISION (System surfaces, the idea
   moved from the post-1.0 list); this plan, which divides the outline's step 12.1 in two (the
   reading as the reader types, then the field) and so numbers the steps after it one higher.
+  Reviewed the same day at the owner's request, and corrected in five points (§15, «Phase 12's
+  plan reviewed: five corrections»): the hand-off of a reading still pending, a text given again
+  unchanged, the last word part by part, the field's layout under the keyboard, and a check on
+  the phone after 12.2.
 
 - [ ] **12.1 Reading as the reader types** (`:core:domain`, `:feature:fromtext`'s view model; no
   screen). The sheet draws as before; the view model learns a text that changes.
   - **The corrections, kept as what they are** (`:core:domain`, `text/DraftCorrection.kt`). Today
     a correction changes the draft in place (`DraftEdit.withDate`, …), so a new reading of the text
     could only start from nothing. A `DraftCorrection`, sealed: `Title(text)`, `Place(text)`,
-    `Date(date)`, `Start(time)`, `End(time)`, `WholeDay(on)`, `Drop(part)`; and
-    `DraftEdit.corrected(by: List<DraftCorrection>): DraftEdit`, the corrections applied in their
-    order through the `DraftEdit` functions that exist (`withTitle`, `withPlace`, `withDate`,
-    `withStart`, `withEnd`, `withWholeDay`, `without`), so their rules hold unchanged: a start moved
-    carries its end along, an end the reader set speaks for the length, a date the reader picks
-    among the alternatives is that alternative. «Or: Fri 13 Dec» (`choose(index)`) is recorded as
-    `Date(that date)`: an index means nothing to another reading. What a reading draws in the
-    field is what the draft still says (`marks()`): a value the reader set by hand stands nowhere
-    in the text (`Chosen.span` null) and so is not underlined, which tells the reader at a glance
-    which words still count.
-  - **The rule for a text that changes** (`corrected` applied to a new reading): every correction is
-    kept and applied again, in its order, to the draft the new text gives. A correction of a draft
-    that the new text no longer has (two appointments typed, then the second erased) goes with it.
-    `Drop(part)` is kept too, but only Phase 11's message offers it (its menu); the field has no
-    menu: the reader changes the words.
+    `Date(date, over)`, `Start(time, over)`, `End(time, over)`, `WholeDay(on, over)`,
+    `Drop(part, over)`. `over` is what the reading said of that part when the correction was made,
+    as read and before any correction (the date read, the start read, the end read, the start read
+    for the whole day; null where the text said none of it): the words the correction answered.
+    A correction is a value, never a movement: where the sheet's `withStart` carries the end along
+    (a start moved on a draft with both), the end it carried is recorded too, as its own
+    `End(time, over = the end read)`; so a start applied again never moves an end written after
+    it. «Or: Fri 13 Dec» (`choose(index)`) is recorded as `Date(that date, over)`: an index means
+    nothing to another reading. What a reading draws in the field is what the draft still says
+    (`marks()`): a value the reader set by hand stands nowhere in the text (`Chosen.span` null)
+    and so is not underlined, which tells the reader at a glance which words still count.
+  - **The rule for a text that changes**: `DraftEdit.corrected(read: DraftEdit, by:
+    List<DraftCorrection>): Corrected(draft, kept)`, pure. Each correction, in its order, is
+    weighed against the new reading (`read`, as the parser gives it): `Title` and `Place` are
+    always applied (the reader's own words for them, whatever the text says now); the others are
+    applied while the new reading says of their part what `over` says (the same value, however
+    it is written: "alle 20" made "alle ore 20" changes nothing), and otherwise dropped, for good:
+    the reader wrote that part anew, and their last word is the words (owner, 4 Dec 2026). Applied
+    means set as a value (a start set does not carry the end: `withStart`'s carrying is the
+    sheet's gesture, recorded as above, not a rule of the replay). `kept` is the list less what
+    was dropped, which the view model keeps for the next reading. A correction of a draft that the
+    new text no longer has (two appointments typed, then the second erased) goes with it.
+    `Drop(part)` is weighed as the others, but only Phase 11's message offers it (its menu); the
+    field has no menu: the reader changes the words. For a text handed over, which never changes,
+    every `over` holds and every correction is applied, as today.
   - **The text, measured** (`:core:domain`, `text/WrittenText.kt`): `WrittenText.isMessage(text,
     pasted): Boolean`, true when the text came by «Paste», holds a line break, or is longer than
     `SENTENCE_LENGTH` (100 characters): what is more than a sentence typed, which is when «Attach
@@ -527,15 +548,28 @@ cannot keep one is stopped and asked):
     them, each draft's corrections (`List<List<DraftCorrection>>`); the draft on screen is the one
     read with its corrections applied. Every `set…` records a correction in place of changing the
     draft. For a handed text the result is the same as today's, and Phase 11's tests pass
-    unchanged: that is this refactor's proof. New:
+    unchanged but for `leaving`'s new argument (below): that is this refactor's proof. New:
     - `write(day: LocalDate?, order: NumericDateOrder)`, called once by the activity for the
       field's door (as `start` is for the other two): an empty text, the `written` door in the
       state, and `day`, the date the month had chosen (null from the shortcut and from Today).
-    - `type(text: String, pasted: Boolean = false)`: the field's text, at each change. It is read
-      after `TYPING_PAUSE` (the next call cancels a pending one), off the main thread, as `load`
-      reads; the corrections are kept; the drafts found saved (`Done`) and the reader away in the
-      calendar app (`awaiting`) belong to the old text and go. `pasted` stays true once a paste
-      came, until the field is emptied.
+    - `type(text: String, pasted: Boolean = false)`: the field's text, at each change. **The text
+      it already has is no change**: the same text given again (the field's flow emits its text
+      anew when the sheet is drawn again, after a rotation, after the process came back) does
+      nothing at all, so the reader away in the calendar app is still looked for when they come
+      back, and «Done» comes as it should. A text that differs is read after `TYPING_PAUSE` (the
+      next call cancels a pending one), off the main thread, as `load` reads; the corrections are
+      weighed against it (above); the drafts found saved (`Done`) and the reader away
+      (`awaiting`) belong to the old text and go. `pasted` stays true once a paste came, until the
+      field is emptied.
+    - `leaving()` becomes `suspend fun leaving(shown: FilledEvent): FilledEvent?`. **A reading
+      still waiting for its pause is made at once** (the pause cancelled, the reading awaited):
+      "alle 20" typed and «Open in calendar» touched 100 ms later must not hand over the "alle 2"
+      the sheet was still showing. Then: if the event as it now stands is `shown`, the one the
+      sheet drew under the reader's finger, the dates around it are read as now and it is
+      returned, and the caller opens it; if the reading changed it (its date, its times, its
+      title or its place), null: nothing opens, and the sheet draws the new proposal, which the
+      reader confirms with a second touch. The sheet never hands over what it has not shown.
+      `FromTextRoute` opens what `leaving` returns, not what it was given.
     - `clear()`: «Write another» (12.2): the text, the corrections and what was saved, gone; the
       door and its `day` stay.
     - The saved state keeps the field's door, its `day`, the text (as now: `KEY_TEXT`, under
@@ -546,22 +580,47 @@ cannot keep one is stopped and asked):
     `WrittenText.isMessage`). An empty field is `NoDate` with an empty text: the sheet draws the
     field and nothing under it. `Proposal.filled` attaches the text only where `attach` is on and,
     for the field, `attachable` too.
-  - **Tests first** (`DraftCorrectionTest`, `WrittenTextTest`): each correction applied to a fresh
-    reading; the order kept (a start, then an end; an end, then a start); a date corrected that
-    the next reading no longer offers among its alternatives; a correction for the second draft
-    when the text loses it; the measure at 100 and 101 characters, with a line break, with a paste.
+  - **Tests first** (`DraftCorrectionTest`, `WrittenTextTest`), each case named for what the reader
+    did:
+    - the text unchanged: every correction applied, in its order (a start, then an end; an end,
+      then a start), as Phase 11's sheet gives today;
+    - "alle 20", the start corrected to 20:30, then " da Luca" typed: 20:30 kept (its part says
+      20:00 still), the place read;
+    - "alle 20", corrected to 20:30, then "alle 20" rewritten "alle 21": 21:00, underlined, the
+      correction dropped; and "alle 20" rewritten "alle ore 20": 20:30 kept;
+    - "alle 20", corrected to 20:30, then " fino alle 22" typed: 20:30 to 22:00 (the start set
+      as a value moves no end);
+    - "dalle 20 alle 22", the start moved to 20:30 (the end carried to 22:30, recorded as its
+      own), then "alle 22" rewritten "alle 23": 20:30 to 23:00;
+    - no time in the text, a time added by the chip (`over` null), then words typed with no time:
+      kept; then "alle 21" typed: the words win;
+    - the whole day set over a timed text, then the time rewritten: timed again, at the new time;
+    - a date picked among the alternatives, then the text's date rewritten: the new date, its own
+      alternatives;
+    - the title and the place corrected, then the words that made them rewritten: the reader's
+      title and place kept;
+    - a correction for the second draft when the text loses it;
+    - `WrittenText`: the measure at 100 and 101 characters, with a line break, with a paste.
+
     `FromTextViewModelTest`, in virtual time (`runTest`, `advanceTimeBy`): nothing read before the
     pause, one read after a burst of keystrokes; "cena con Marco venerdì alle 20" typed a word at
-    a time gives the dinner, Friday, 20:00; the start corrected to 20:30, then " da Luca" typed,
-    keeps 20:30 and changes the place; an empty field, then "domani" (a date, all day); the field
-    emptied: `NoDate`, empty, `pasted` false; the calendar read once for a date that stays the same
-    through many keystrokes (a counting fake source); `clear()`; the door, the day, the text and
-    `pasted` back from the saved state. Every Phase 11 test of the view model unchanged and green.
+    a time gives the dinner, Friday, 20:00; the cases above through `type` and the `set…`
+    functions; an empty field, then "domani" (a date, all day); the field emptied: `NoDate`,
+    empty, `pasted` false; the calendar read once for a date that stays the same through many
+    keystrokes (a counting fake source); `clear()`; the door, the day, the text and `pasted` back
+    from the saved state. **The two hazards the review found**: "alle 2" read, "alle 20" typed and
+    `leaving` called before the pause: null, nothing handed over, the state showing 20:00, and a
+    second `leaving` returning the 20:00 event; `leaving` with the event shown and no reading
+    pending: that event. And the event handed over, the same text given again by `type` (the
+    rotation's emit) while the reader is away, the event added to the fake source, `reread`:
+    `Done`. Every Phase 11 test of the view model green, changed only where it calls `leaving`.
 
-- [ ] **12.2 The field in the sheet** (`:feature:fromtext`, `:core:designsystem`).
+- [ ] **12.2 The field in the sheet** (`:feature:fromtext`, `:core:designsystem`; in `:app`, the
+  door and the shortcut the check on the phone needs, last bullet).
   - **The field**: Material 3's `OutlinedTextField` on a `TextFieldState` (the state-based field of
     the Compose in the catalog, foundation 1.12), at the sheet's top under the header «Write an
-    event», three lines high to start and growing to six, then scrolling inside itself;
+    event», two lines high to start and growing to five, then scrolling inside itself (a sentence
+    takes one or two; the room under it is the proposal's, below);
     `bodyLarge`; sentences capitalised; the keyboard's action «Done» closes the keyboard, so the
     proposal shows whole (never opens the calendar app: a key pressed by mistake hands nothing
     over). Focused as the sheet comes up, the keyboard with it (`FocusRequester` and the
@@ -574,8 +633,14 @@ cannot keep one is stopped and asked):
     `OutputTransformation` (`TextFieldBuffer.addStyle`, which styles and changes no character).
     The spans belong to the text that was read: a mark is drawn only where the field's text, up to
     the mark's end, is still that text, so typing at the end keeps the earlier marks and an edit
-    before a mark hides it until the next reading. No menu on a mark: a touch in the field puts
-    the cursor there, as in every field.
+    before a mark hides it until the next reading. The word the keyboard is still composing (the
+    state's composition range) is not underlined by Tempo: the keyboard draws its own line there,
+    and two lines on one word read as a fault. No menu on a mark: a touch in the field puts the
+    cursor there, as in every field. **Built first in the step, and pinned by a test before the
+    rest**: the transformation reads the marks from snapshot state, and the field must draw them
+    again when a reading changes them under a text that did not change (the pause ends after the
+    last keystroke). If foundation 1.12 does not run the transformation again on that read, the
+    marks go into the transformation's own state keyed by the text, and the entry says which.
   - **Under the empty field**: the example as its placeholder, «Cena con Marco venerdì alle 20» /
     "Dinner with Marco Friday at 8pm"; one quiet line, «Tempo reads the day, the time and the
     place. Nothing is kept.» / «Tempo legge il giorno, l'ora e il luogo. Non conserva nulla.»;
@@ -592,11 +657,22 @@ cannot keep one is stopped and asked):
     as the reader wrote them. With a time read and no date, the sentence says it: «At 20:00: which
     day? Write it, or choose:» / «Alle 20:00: che giorno? Scrivilo, o scegli:». Never Phase 11's
     «I couldn't find a date in this text.» under a field being written: it is not finished.
-  - **Under a date**: Phase 11's proposal, as it is (the title field, the date and the times as
-    chips, «Or: …», all day, the place, the day's sentence, the notes), with no «From the message»
-    block: the field is the message, underlined in place. «Attach the message» drawn only where
-    `written.attachable`. The foot, «Cancel» and «Open in calendar», stays above the keyboard
-    (`imePadding` on the sheet's content; Robolectric draws no keyboard: the phone's check, 12.5).
+  - **Under a date, in the order a reader with the keyboard up needs it.** With the keyboard up, a
+    phone leaves the sheet about 350 to 400 dp; Phase 11's order (the title field first, then the
+    chips, all day, the place, and the day's sentence last) would put the day's sentence, the
+    reason to write here rather than in the calendar app, under the keyboard, and set a second
+    text field right under the one being typed in. For a written text the proposal is ordered:
+    1. the date and the times as chips, with «Or: …» (Phase 11's `DateAndTimes` row, without its
+       switch);
+    2. the day's sentence and the notes (Phase 11's `Day`);
+    3. then, under them, what is changed less often: the title field (filled with the title read,
+       labelled «Title»), «All day», the place, «Attach the message» where `written.attachable`.
+
+    Header, field, chips, sentence and foot fit the room the keyboard leaves on a phone; the rest
+    is a scroll away, and the keyboard's «Done» shows it whole. No «From the message» block: the
+    field is the message, underlined in place. A text handed over keeps Phase 11's order: the
+    reader there reads the message, and has no keyboard up. The foot, «Cancel» and «Open in
+    calendar», stays above the keyboard (`imePadding` on the sheet's content).
   - **How it forms**: the proposal grows under the field (`animateContentSize` with the theme's
     springs, its parts fading in with `TempoMotion.effects`; a plain fade under reduced motion),
     never a jump; the sheet stays expanded (`skipPartiallyExpanded`, as now) and is never taller
@@ -604,29 +680,52 @@ cannot keep one is stopped and asked):
   - **«Done» for the field**: Phase 11's, with «Write another» / «Scrivine un altro» (a
     `TextButton` beside «Done»; `clear()`, the field focused again, the keyboard up): several
     events written one after another without leaving the sheet.
-  - **What a screen reader hears**: the field labelled «The event, in your words» / «L'evento,
-    con parole tue»; the day's sentence keeps its polite live region, so a blind reader hears
-    "That day is free." once the date is understood, after their own typing echo; no other live
-    region while typing (the chips would chatter at each pause).
+  - **What a screen reader hears**: the field labelled «The event, in your words» / «L'evento, a
+    parole tue» (the words of the guide's chapter, 12.4); the day's sentence keeps its polite live
+    region, so a blind reader hears "That day is free." once the date is understood, after their
+    own typing echo; no other live region while typing (the chips would chatter at each pause).
   - **Tests** (`FromTextScreenTest`, from states, the field's added to Phase 11's): the empty field
     with and without «Paste»; the field with marks, and a mark hidden for a text edited before it;
-    `NoDate` written, with the month's day and without it, with a time and without; the proposal
-    written, short (no switch) and long (the switch); «Done» with «Write another»;
-    `assertAccessible()`, `walkPage()` at twice the text size, on an open foldable and on a phone on
-    its side; the screenshots in both themes, looked at. A Robolectric test of «Paste» with a
-    `ClipboardManager` holding a text, an empty one, and a sensitive one. `ContrastTest` gains
-    nothing if the underline's pairing is Phase 11's (it is the same ink on the same ground).
+    the marks drawn again when the state's marks change and the text does not; the composing word
+    not underlined; `NoDate` written, with the month's day and without it, with a time and
+    without; the proposal written, short (no switch) and long (the switch), in its order; «Done»
+    with «Write another»; `assertAccessible()`, `walkPage()` at twice the text size, on an open
+    foldable and on a phone on its side; the screenshots in both themes, looked at. **The room
+    under the keyboard**: the sheet drawn in a window 411 dp wide and 400 dp high (a phone's
+    height less its keyboard; Robolectric draws no keyboard, so the window stands for it), "Cena
+    con Marco venerdì alle 20" in the field and a day with an event that evening: the field, the
+    chips, the day's sentence and «Open in calendar» on screen with nothing scrolled; the same at
+    360 dp wide. A Robolectric test of «Paste» with a `ClipboardManager` holding a text, an empty
+    one, and a sensitive one. `ContrastTest` gains nothing if the underline's pairing is Phase
+    11's (it is the same ink on the same ground).
+  - **The field on the phone, before the doors** (owner, 4 Dec 2026, the plan's review). How a
+    `ModalBottomSheet` lives with the keyboard (the sheet's height as the keyboard rises, the foot
+    above it, no jump as the proposal grows) is what no test here can see, and the riskiest part
+    of the phase. So the field must be reachable on the phone at 12.2's end, and the owner's phone
+    is on no adb: 12.2 brings forward from 12.3 the activity's door (the `WRITE_EVENT` action,
+    the `Door`, `write`) and the second launcher shortcut, the shortcut wearing «New event»'s
+    icon until 12.3 draws its own; with their tests (`FromTextActivityTest`: the action gives the
+    view model `write`, and the sheet opens empty; `HandedTextTest` becomes the `Door`'s; the two
+    shortcuts published in both languages, «New event» first, and published once). Then the branch is pushed and the phase's pull
+    request opened as a draft, marked not to merge (Android CI builds the APK for a pull request).
+    The owner's checks: the keyboard up at once; the field, the chips, the day's sentence and the
+    foot in view while typing; the proposal forming without a jump; the underlines following the
+    words and none on the word being composed; «Paste»; a correction by a chip, then that part
+    rewritten. What they find is corrected before 12.3, in an entry of its own.
 
-- [ ] **12.3 The doors** (`:app`, `:feature:today`, `:feature:month`, `:core:designsystem`).
-  - **The activity** (`FromTextActivity`): a third way in, an explicit intent with the action
-    `com.callbackdev.tempo.action.WRITE_EVENT` and, from the month, `EXTRA_DAY` (an ISO date).
-    `HandedText.of` becomes the activity's `Door` (`:app`, `shell/`): `Handed(text, subject)` or
-    `Written(day)`; an intent that is neither finishes as now. `Written` calls `write(day, order)`;
-    the rest (the theme, the recents, the hand-off, «See in calendar») is Phase 11's.
-  - **The shortcut** (`NewEventShortcut`, renamed `LauncherShortcuts`): two dynamic shortcuts,
-    «New event» first (rank 0) as now, then «Write event» / «Scrivi evento», long label «Write an
-    event in words» / «Scrivi un evento a parole» (rank 1), its intent the activity's action.
-    Published again when either's words are not the app's (as now). Its icon,
+- [ ] **12.3 The doors** (`:app`, `:feature:today`, `:feature:month`, `:core:designsystem`). The
+  activity's door and the second shortcut are built by 12.2 (for the check on the phone); this
+  step gives the month its day, the shortcut its icon, and the two pages their long touch.
+  - **The activity** (`FromTextActivity`, as 12.2 leaves it): a third way in, an explicit intent
+    with the action `com.callbackdev.tempo.action.WRITE_EVENT` and, from the month, `EXTRA_DAY`
+    (an ISO date; 12.3 adds it). `HandedText.of` became the activity's `Door` (`:app`, `shell/`):
+    `Handed(text, subject)` or `Written(day)`; an intent that is neither finishes as now.
+    `Written` calls `write(day, order)`; the rest (the theme, the recents, the hand-off, «See in
+    calendar») is Phase 11's.
+  - **The shortcut** (`NewEventShortcut`, renamed `LauncherShortcuts` by 12.2): two dynamic
+    shortcuts, «New event» first (rank 0) as now, then «Write event» / «Scrivi evento», long label
+    «Write an event in words» / «Scrivi un evento a parole» (rank 1), its intent the activity's
+    action. Published again when either's words are not the app's (as now). 12.3 draws its icon,
     `ic_shortcut_write_event`, an adaptive icon in the shape of `ic_shortcut_new_event`'s (the
     launcher's ground, a white glyph, the themed layer the glyph): the calendar page with a pencil
     where the plus is, drawn in `TempoIcons`' stroke as `TempoIcons.Write` and copied into the
@@ -638,7 +737,10 @@ cannot keep one is stopped and asked):
     phone's haptic answers the long press and a screen reader says "double-tap and hold to write
     an event". `TodayActions.writeEvent: () -> Unit`, `MonthActions.writeEvent: (LocalDate) ->
     Unit` (the chosen day), wired in `TempoRoot` to the activity's intent. Drawn only where the
-    button is (a calendar app takes a new event).
+    button is (a calendar app takes a new event). **The button must not change by a pixel**: before
+    the edit, Today's and the month's screenshots that show it are copied aside (the memory notes'
+    way: `cleanTestDebugUnitTest`, `--no-build-cache`), and after it they are compared with PIL,
+    pressed state aside; any difference is a fault of the new surface, not a new look.
   - **Over Today, the event made is revealed**: the sheet opened from Today stands in Tempo's own
     task, over the page (its window is translucent: Today is paused, not stopped). The page's
     `onNewEventOpened()` is called as the field opens, so when the sheet goes and Today resumes,
@@ -646,9 +748,8 @@ cannot keep one is stopped and asked):
     window starts at that resume, `TodayViewModel.reread`). The same on the month. A test pins
     it: the page's keys taken at the long touch, the event added while away, the glow at the
     resume.
-  - **Tests**: `FromTextActivityTest` gains the field's door (the view model told `write`, the day
-    from the month, an intent with a bad day read as none); the two shortcuts published, in both
-    languages, and published once; `TodayScreenTest` and `MonthScreenTest`: the long touch calls
+  - **Tests**: `FromTextActivityTest` gains the month's day (the view model told `write` with it,
+    an intent with a bad day read as none; 12.2 pinned the door itself and the two shortcuts); `TodayScreenTest` and `MonthScreenTest`: the long touch calls
     `writeEvent` (with the chosen day on the month), the touch still `newEvent`, the long-click
     label there, `assertAccessible()`. `:app:assembleDebug` installable.
   - **Documents**: §8 gains the third door and the second shortcut; §10 says again that no
@@ -659,8 +760,8 @@ cannot keep one is stopped and asked):
 - [ ] **12.4 The guide, the README and the changelog.**
   - **The guide**: the chapter «From a message» becomes «From a message, or in your words» / «Da
     un messaggio, o a parole tue» (its first half as it is), its second half the field: the
-    shortcut and the long touch; what it reads as you write; that a chip's correction stays while
-    you write; «Paste», and that Tempo looks at the clipboard only when you touch it; the
+    shortcut and the long touch; what it reads as you write; that a chip's correction holds until
+    you write that part anew, and that the title and the place you set stay yours; «Paste», and that Tempo looks at the clipboard only when you touch it; the
     keyboard's microphone, which writes in the field as in any other (the dictation is the
     keyboard's, not Tempo's); that nothing is kept. Its test and screenshots, in both languages.
   - **The README** (no dashes, the house rule): `docs/screenshots/write-event.png` by
@@ -672,11 +773,15 @@ cannot keep one is stopped and asked):
 
 - [ ] **12.5 On the phone, before the merge** (owner; the APK of the branch from Android CI).
   `docs/device-checks/write-event.md`, in short: (1) the second shortcut from the launcher's long
-  press, in the phone's mask and with the themed icons; the sheet over the home screen, the
-  keyboard up at once, the foot above it. (2) The long touch on Today's and the month's button,
-  the haptic, the touch still the calendar app's; from the month on another day, "alle 20" offers
-  that day. (3) Writing in Italian and in English, the phone in both: the proposal forming
-  without a jump, the underlines following the words; a correction by a chip kept while typing on.
+  press, in the phone's mask and with the themed icons, its own icon now; the sheet over the home
+  screen, the keyboard up at once, the foot above it (as checked after 12.2, again on the final
+  APK). (2) The long touch on Today's and the month's button, the haptic, the touch still the
+  calendar app's; from the month on another day, "alle 20" offers that day. (3) Writing in
+  Italian and in English, the phone in both: the proposal forming without a jump, the underlines
+  following the words; a chip's correction kept while other words are typed, and given up when
+  its part is written anew. (3b) "alle 20" typed and «Open in calendar» touched at once: the
+  calendar app opens at 20:00, or the sheet shows 20:00 and waits for a second touch; never 14:00.
+  The phone turned while in the calendar app's editor, the event saved: «Done» on the way back.
   (4) «Paste» with a text copied, gone with nothing copied, absent for a password copied from a
   password manager; Android's own notice at the paste and at no other moment. (5) The keyboard's
   microphone into the field. (6) A long text pasted: «Attach the message», and the text in the
@@ -858,3 +963,64 @@ saved)`; `Awaiting` for the way back; the state built by the pure `fromTextState
 `withPlace`, `withDate`, `choose(index)`, `withStart`, `withEnd`, `withWholeDay`,
 `without(part)`, `marks()`, `times(zone)`, `notes(today, zone)`, `filled(description, zone)`.
 `FromTextUiState`: `Proposal`, `NoDate`, `Done`. Nothing of them changed in this step.
+
+### Phase 12's plan reviewed: five corrections (owner, 4 Dec 2026; step 12.0)
+
+The owner, after the entry above: "Fai una review del piano da 12.1 a 12.5 e dimmi se condividi
+le implementazioni. Parere onesto e sincero con motivazioni." The review shared the plan's shape
+(the reading before the screen, corrections kept as a list, Phase 11's tests as the refactor's
+proof, the clipboard's rules, the measure for «Attach») and found two faults the plan would have
+built, a hole in the rule of answer 4, a layout the keyboard would have spoiled, and a risk left
+to the last step. The owner: "Correggi il piano con tutti i punti da 1 a 5. Anche il 3, cambia
+pure la mia decisione se lo ritieni opportuno per migliorare il piano." Corrected in §11, Phase 12
+(its rules, 12.1, 12.2, 12.3, 12.4's guide, 12.5's checks), in ADR 0007 (decisions 3 and 4) and
+in VISION; the entry above stands as what was answered first.
+
+1. **A reading still pending was handed over stale.** The text is read 250 ms after the last
+   keystroke; "alle 20" typed and «Open in calendar» touched at once would have handed over the
+   "alle 2" the sheet still showed, 14:00. Now `leaving(shown)` makes a pending reading at once;
+   if the event it gives is the one shown, that is handed over; if not, nothing opens and the
+   sheet shows the new proposal, which a second touch hands over. Handing over at once what the
+   words now say was weighed: quicker, but it would open the calendar app on an event the reader
+   never saw on the sheet, and the sheet's promise is that what it shows is what goes.
+2. **The same text given again lost the way back.** `type` dropped the event being waited for at
+   every call, and the field's flow emits its text anew whenever the sheet is drawn again: the
+   phone turned while the reader is in the calendar app's editor would have lost «Done». Now the
+   text the view model already has is no change, and a test turns the sheet with the reader away.
+3. **The last word, part by part** (the owner's answer 4, refined at their word). As planned, a
+   correction held over the words absolutely: the time corrected by a chip to 20:30, then "alle
+   20" rewritten "alle 21", and nothing changed, the new words not even underlined, which reads as
+   a fault; and a start replayed through `withStart` carried along an end written after it ("alle
+   20", corrected to 20:30, then "fino alle 22" typed, gave 22:30). Now a correction of the date,
+   the times or the whole day remembers what the words of its part said when it was made (`over`)
+   and holds while they still say it, however written; when the reader writes another value
+   there, the words win and the correction is dropped. The title and the place the reader wrote
+   stay theirs whatever the words: the title read changes with nearly every word typed, so a rule
+   on it would drop the reader's title at the next keystroke. Corrections are values, never
+   movements: the end a moved start carries is recorded as its own correction. A text handed
+   over never changes, so for Phase 11's door nothing changes.
+4. **The proposal under the keyboard.** With the keyboard up a phone leaves the sheet about 350
+   to 400 dp; Phase 11's order put the title field first and the day's sentence last, under the
+   keyboard, with a second text field right under the one being typed in. For a written text
+   the order is now the chips, the day's sentence and the notes, then the title field, «All
+   day», the place and «Attach»; the field starts two lines high, not three. A test draws the
+   sheet in a 400 dp high window (Robolectric draws no keyboard) and asks for the field, the
+   chips, the sentence and «Open in calendar» with nothing scrolled. A handed text keeps Phase
+   11's order.
+5. **The phone sees the field before the doors are built.** How the sheet lives with the keyboard
+   is what no test here sees, and the plan left it to 12.5. The owner's phone is on no adb, so
+   12.2 brings forward the activity's door and the second shortcut (with «New event»'s icon until
+   12.3 draws its own), pushes the branch and opens the phase's pull request as a draft, not to
+   merge, for the CI's APK; the owner checks the field, and what they find is corrected before
+   12.3.
+
+**The review's smaller points, taken in too.** The field's label is «L'evento, a parole tue», the
+guide's words (the plan had «con parole tue»). The word the keyboard is still composing is not
+underlined by Tempo (the keyboard underlines it already). The marks must be drawn again when a
+reading changes them under an unchanged text: 12.2 builds and pins that first, with a fallback
+named. The new-event button rebuilt for its long touch is compared pixel by pixel with the old
+one's screenshots. «Paste» stays, as the cheapest piece, and the first to go if the sheet is
+crowded. That both new doors are hidden behind a long press (the launcher's icon, the button) was
+said to the owner as the cost of drawing nothing new; the guide is their way in.
+
+**What was measured.** Nothing built and no Gradle run: a step of documents.

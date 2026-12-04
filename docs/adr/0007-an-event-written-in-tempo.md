@@ -37,23 +37,31 @@ stands under it, and a reader who corrects the proposal while still writing.
    the words it was read in are still there. A pause is a coroutine's `delay`, cancelled by the
    next keystroke and by the sheet's going: no timer outlives the sheet (PLANNING.md §9).
 
-3. **The reader's corrections stay.** A value set with a chip or a picker (the date, the times,
-   the whole day, the title, the place) holds over the words until the reader changes it again;
-   the rest goes on being read (owner, 4 Dec 2026). Corrections are kept as a list and applied
-   again to each reading through the draft's own functions, so a correction replayed obeys the
-   rules of one made once.
+3. **The last word is the reader's, part by part.** A value set with a chip or a picker holds
+   over the words until the reader changes it again (owner, 4 Dec 2026), and writing that part
+   anew is changing it again (the plan's review, the same day). A correction of the date, the
+   times or the whole day remembers what the words of its part said when it was made, and holds
+   while they still say it ("alle 20" made "alle ore 20" changes nothing); when the reader writes
+   another value there, the words win and the correction goes, so a time typed is never ignored
+   in silence. The title and the place the reader wrote stay theirs whatever the words say.
+   Corrections are kept as values (a start moved and the end it carried, each its own), weighed
+   against each reading, so a correction replayed never moves a value written after it.
 
-4. **The clipboard only on the reader's touch.** A «Paste» chip is drawn in the empty field when
+4. **Only what was shown is handed over.** A reading still waiting for its pause when «Open in
+   calendar» is touched is made at once; if it changes the event, the sheet shows the new
+   proposal and opens nothing, and a second touch hands it over.
+
+5. **The clipboard only on the reader's touch.** A «Paste» chip is drawn in the empty field when
    the clipboard holds text, which Android tells from the clip's description without its content
    and without a notice. The content is read only when the chip is touched, and Android then says
    that Tempo pasted. A clip marked sensitive is not offered.
 
-5. **The message goes with the event only when it is a message.** «Attach the message» is drawn
+6. **The message goes with the event only when it is a message.** «Attach the message» is drawn
    for a text that is more than a sentence typed (a line break, or over 100 characters) or came
    by «Paste»; a short sentence typed is the event's title and times already, and nothing is
    attached.
 
-6. **Everything else is Phase 11's**: never a guessed date, the day as it already is, the hand-off
+7. **Everything else is Phase 11's**: never a guessed date, the day as it already is, the hand-off
    to the calendar app's editor, the way back checked and «Done», nothing stored, the text in no
    file and no log.
 
