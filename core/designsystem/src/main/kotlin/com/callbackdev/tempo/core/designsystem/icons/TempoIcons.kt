@@ -203,6 +203,28 @@ object TempoIcons {
         }
     }
 
+    /** A clipboard with a text on it: what was copied, pasted. */
+    val Paste: ImageVector by lazy {
+        icon("paste") {
+            // The board, open at the top where its clip stands.
+            moveTo(9f, 5f)
+            lineTo(7f, 5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 5f, y1 = 7f)
+            lineTo(5f, 19f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 7f, y1 = 21f)
+            lineTo(17f, 21f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 19f, y1 = 19f)
+            lineTo(19f, 7f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 17f, y1 = 5f)
+            lineTo(15f, 5f)
+            roundRect(9f, 3f, 15f, 7f, 1.2f)
+            moveTo(9f, 12f)
+            lineTo(15f, 12f)
+            moveTo(9f, 15.5f)
+            lineTo(13f, 15.5f)
+        }
+    }
+
     /** A home screen's cards: two small ones over a wide one, the sizes the widgets take. */
     val Widgets: ImageVector by lazy {
         icon("widgets") {

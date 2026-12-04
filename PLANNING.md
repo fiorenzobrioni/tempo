@@ -20,7 +20,7 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; 12.2 is next. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone; that check is next, then 12.3. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -392,8 +392,8 @@ The focus is the event under way, else the next one today, else (with the days a
 ## 8. Notifications and system surfaces
 
 - **No notification channel in v1**, and so no `POST_NOTIFICATIONS` (VISION, System surfaces).
-- **Launcher shortcut** (dynamic, `NewEventShortcut`: a static one names its package, and the debug build's is another): "New event", the `ACTION_INSERT` of §4.7 (owner, §15). Published again when its words are not the app's any more (the reader changed the app's language, review of 30 Oct 2026).
-- **The two doors a text comes in by** (Phase 11, step 11.5; ADR 0006): `FromTextActivity`, in `:app`, with two intent filters, each `text/plain` with the default category: `ACTION_PROCESS_TEXT`, which puts «Create event» / «Crea evento» in the text selection menu of every app that shows the system's, and `ACTION_SEND`, which puts Tempo in the share sheet for a text (never for a picture or a file). Exported, as a door must be; out of the recents, with no task affinity (never the task of Tempo's own pages) and no picture of itself there (`setRecentsScreenshotEnabled(false)`); its window translucent (`Theme.Tempo.Sheet`), so the sheet stands over the app the text came from. It reads `EXTRA_PROCESS_TEXT`, or `EXTRA_TEXT` with `EXTRA_SUBJECT` (`HandedText`); with no text it finishes at once; it gives nothing back to the selection (`RESULT_CANCELED`: Tempo never changes the text selected). The selection menu starts it for a result, so it opens in the caller's task; the share sheet starts it as a new document, a task of its own that the recents do not list. Back, from either, returns to the app the text came from. Nothing of Tempo runs until the reader picks one of the two.
+- **Launcher shortcuts** (dynamic, `LauncherShortcuts`, named `NewEventShortcut` until step 12.2: a static one names its package, and the debug build's is another): "New event" (rank 0), the `ACTION_INSERT` of §4.7 (owner, §15); and since step 12.2 "Write event" / «Scrivi evento» (rank 1, long label "Write an event in words"), the sheet's own field (`FromTextActivity` with Tempo's action `com.callbackdev.tempo.action.WRITE_EVENT`, an explicit intent: no filter names it), wearing "New event"'s icon until step 12.3 draws its own. Published again when either's words are not the app's any more (the reader changed the app's language, review of 30 Oct 2026), and left alone otherwise.
+- **The two doors a text comes in by** (Phase 11, step 11.5; ADR 0006): `FromTextActivity`, in `:app`, with two intent filters, each `text/plain` with the default category: `ACTION_PROCESS_TEXT`, which puts «Create event» / «Crea evento» in the text selection menu of every app that shows the system's, and `ACTION_SEND`, which puts Tempo in the share sheet for a text (never for a picture or a file). Exported, as a door must be; out of the recents, with no task affinity (never the task of Tempo's own pages) and no picture of itself there (`setRecentsScreenshotEnabled(false)`); its window translucent (`Theme.Tempo.Sheet`), so the sheet stands over the app the text came from. It reads `EXTRA_PROCESS_TEXT`, or `EXTRA_TEXT` with `EXTRA_SUBJECT` (`Door.Handed`; `Door.Written` is the field's, above, since step 12.2); with no text it finishes at once; it gives nothing back to the selection (`RESULT_CANCELED`: Tempo never changes the text selected). The selection menu starts it for a result, so it opens in the caller's task; the share sheet starts it as a new document, a task of its own that the recents do not list. Back, from either, returns to the app the text came from. Nothing of Tempo runs until the reader picks one of the two.
 - **Pin request**: onboarding and Settings offer "Add the widget to the home screen" through `AppWidgetManager.requestPinAppWidget`, where the launcher supports it. The first run's widget page shows each card as the reader's day will stand on it, at its default size on the default look (`HomeWidgetPreview`, passed in by `:app`; read by `WidgetModelLoader.loadUnplaced`, which arms nothing; owner, 15 Nov 2026).
 
 ---
@@ -620,8 +620,12 @@ cannot keep one is stopped and asked):
     rotation's emit) while the reader is away, the event added to the fake source, `reread`:
     `Done`. Every Phase 11 test of the view model green, changed only where it calls `leaving`.
 
-- [ ] **12.2 The field in the sheet** (`:feature:fromtext`, `:core:designsystem`; in `:app`, the
+- [x] **12.2 The field in the sheet** (`:feature:fromtext`, `:core:designsystem`; in `:app`, the
   door and the shortcut the check on the phone needs, last bullet).
+  Built on 4 Dec 2026: the field with its underlines, «Paste», the written proposal's order, «Write
+  another», the activity's door and «Write event»; what changed from this plan (no fallback needed
+  for the marks, no `imePadding`, the place's field in place of «Add a place») and what 12.3 finds
+  in §15, «Step 12.2 built». The owner's check on the phone is next, before 12.3.
   - **The field**: Material 3's `OutlinedTextField` on a `TextFieldState` (the state-based field of
     the Compose in the catalog, foundation 1.12), at the sheet's top under the header «Write an
     event», two lines high to start and growing to five, then scrolling inside itself (a sentence
@@ -1096,3 +1100,118 @@ same text again is harmless, so a `snapshotFlow` that emits on every collection 
 says the sheet is the field's (`written.day` for the month's day button, `written.attachable` for
 «Attach the message»); an empty field is `NoDate` with an empty text and `DraftEdit()`. The
 sheet draws nothing of the field yet: `FromTextContent` is Phase 11's.
+
+### Step 12.2 built (owner, 4 Dec 2026)
+
+The owner: "implementa 12.2". Built on `claude/typed-event`, after 12.1, as §11's step says. From
+here the field exists on the phone: the launcher's long press on Tempo offers «Write event», and
+the sheet opens over the home screen on its own field, empty, the keyboard up.
+
+**What was built.**
+
+- `:feature:fromtext`, `FromTextField.kt`: `EventField`, Material 3's `OutlinedTextField` on a
+  `TextFieldState` (material3 1.4.0, foundation 1.12.1, the catalog's): labelled «The event, in
+  your words» / «L'evento, a parole tue», the example as its placeholder, the promise («Tempo reads
+  the day, the time and the place. Nothing is kept.») as its supporting line while it is empty;
+  `bodyLarge`, sentences capitalised, two lines high growing to five; the keyboard's «Done» clears
+  the focus (the keyboard goes, nothing is handed over); focused with the keyboard as it comes up
+  empty. `FieldMarks`, its `OutputTransformation`: `addStyle` only, the scheme's second colour and
+  `Medium`, underlined, wherever the field's text up to a mark's end is still the text it was read
+  in; over the word the keyboard is composing the colour stays and the underline is left to the
+  keyboard. The pure part, `FieldMarks.pieces`, is what the transformation draws.
+- `FromTextPaste.kt`: `Clips.offers(description)` (some `text/*`, not `EXTRA_IS_SENSITIVE`),
+  `Clips.text` (read on the touch alone), `rememberPasteOffered` (asked only while the field is
+  empty and the window has the focus; the listener added on resume, removed on pause), `PasteChip`.
+- `FromTextSheet.kt`: the field's text is held in `FromTextContent`, above the proposal and
+  «Done», so «Write another» finds it and a rotation keeps it; its changes go to `type` through a
+  `snapshotFlow`; «Paste» puts the clip in the field, cursor at its end, and calls
+  `type(text, pasted = true)`. `DraftContent` draws, for a written text, the header «Write an
+  event» / «Scrivi un evento», the field, then what forms under it (`Forming`: an `AnimatedContent`
+  by shape, nothing, the question, the proposal, fading on `TempoMotion.effects` with the height on
+  the theme's spring, and `animateContentSize` within a shape; under reduced motion a plain fade
+  and the height at once). The proposal in the keyboard's order: the chips (Phase 11's row, its
+  switch now `WholeDay` of its own, and no «Add a place»: the place's field is always there
+  below), the day's sentence and the notes, then the title field, «All day», the place, «Attach the
+  message» where the text is a message. Words with no date: `When`, the title read, quiet, «When?
+  Write it, or choose:» or «At 20:00: which day? Write it, or choose:», and «Today», «Tomorrow», the
+  month's day where it is neither (said in full to a screen reader) and «Choose a date» (the picker
+  on the month's day, or on today). «Done» gains «Write another» / «Scrivine un altro». A handed
+  text keeps Phase 11's order, its words and its tests, unchanged.
+- `:core:designsystem`: `TempoIcons.Paste`, a clipboard in the icons' stroke.
+- `:app`, brought forward from 12.3 for the check on the phone: `shell/Door` in place of
+  `HandedText` (`Door.Handed(text, subject)`, `Door.Written(day)`, `ACTION_WRITE_EVENT`); the
+  activity gives `Written` to `write(day, order)`; `NewEventShortcut` renamed `LauncherShortcuts`,
+  two dynamic shortcuts, «New event» (rank 0) and «Write event» / «Scrivi evento», long «Write an
+  event in words» / «Scrivi un evento a parole» (rank 1), on «New event»'s icon until 12.3;
+  `publish` returns whether the launcher was told anything. No filter, no permission.
+- 8 strings in each language in `:feature:fromtext`, 2 in `:app`. §8 and CLAUDE.md's table say it.
+
+**What changed from the plan, and why.**
+
+- **The marks are read from snapshot state, as the plan hoped**: built first, and pinned by
+  `FromTextFieldTest` ("a reading that changes the marks under the same text draws them again"):
+  foundation 1.12 runs the output transformation in a derived state, which reads the marks the
+  composition updates (`rememberUpdatedState`). The fallback named in the plan was not needed.
+- **The composing word keeps its colour.** The plan said it is not underlined by Tempo; it is not,
+  but it keeps the read colour and weight, so the word shows as read while the keyboard draws its
+  one line under it. A mark the composition crosses is cut in two or three pieces.
+- **No `imePadding`.** Material's `ModalBottomSheet` (1.4.0) pads its content by
+  `BottomSheetDefaults.windowInsets`, `safeDrawing` on the top and the bottom, which holds the
+  keyboard's inset: the foot stands above the keyboard already, and an `imePadding` inside would
+  find the inset consumed. Read in the jar, not seen: the phone's check (1) says.
+- **The promise is the field's supporting line**, not a line of its own under it: a screen reader
+  reads it with the field, and it goes with the first character.
+- **No «Add a place» chip for a written text**: the place's field is always drawn, under the title,
+  where the keyboard's order puts it. One row of chips fewer, which is what fits the header, the
+  field, the chips, the sentence and the foot in 400 dp.
+- **«Today» and «Tomorrow» are offered with no time read too**, as the plan's list has them (Phase
+  11 offers them only with a time).
+- **The "1 of 2" of several appointments is no live region in the field's sheet**: a second
+  appointment written would be said over the reader's own typing (the plan's one live region is
+  the day's sentence).
+- **`Door.Written(day)` has no day yet**: `EXTRA_DAY` is 12.3's, with the month's long touch. An
+  app that sent Tempo's action itself would open an empty field and read nothing: no filter names
+  it, and the test says none is offered.
+- **Tests in a class of their own**, `FromTextFieldTest`, beside `FromTextScreenTest`, which is
+  Phase 11's and unchanged; and `FieldMarksTest` for the pure part.
+- **The composing word is pinned in the pure part only.** Robolectric's compose tests commit text;
+  a composition would need the platform's input connection, which these tests do not drive. The
+  phone's check (4) sees it.
+
+**What was measured.** `spotlessApply`; then `test` (1,265 tests, none failing: `:core:domain`
+633, `:feature:fromtext` 154, `:app` 41), `:app:lintDebug` and `:app:checkForbiddenPermissions`,
+each its own run, green. New: `FieldMarksTest`, 8 (the text as read, typing on at the end, a mark
+cut short, an edit before a mark, the composing word, a composition inside a mark, a cursor alone,
+nothing read); `FromTextFieldTest`, 28 (the empty field focused, its example and promise; «Paste»
+offered and pasting, gone once a character is typed, never for a sensitive clip or a picture; the
+marks in the field, kept by typing at the end and hidden by an edit before them, drawn again when a
+reading changes them under the same text, gone from a value corrected; the text sent to `type`;
+the question with no date, with a time, with the month's day and without it, in Italian; the
+proposal in its order, the switch only for a message, the notes only for a message; Italian, dark;
+«Done» with «Write another», the field empty and focused after it; twice the text size, an open
+foldable, a phone on its side; and the real sheet in a window 411 dp and 360 dp wide by 400 dp
+high, the field, the date and time chips, the day's sentence and «Open in calendar» on screen with
+nothing scrolled). `:app`: `DoorTest` (was `HandedTextTest`), 12; `LauncherShortcutsTest`, 4 (the
+two, in order, in both languages, published once, «Write event»'s intent); `FromTextActivityTest`,
+18 (3 new: the action opens the sheet on its field, empty and focused; words typed through the real
+activity read and proposed under it; no filter offers the action). Every Phase 11 test unchanged
+and green. The screenshots looked at (`write*.png`, and Phase 11's `from-text*.png` as they were).
+The manifest is untouched by this step: the merged permissions are compared in 12.3, as planned.
+
+**For the phone, now** (the owner's check before 12.3; the APK of the draft pull request): (1) from
+the launcher's long press, «Write event»: the sheet over the home screen, the keyboard up at once,
+the foot above it; (2) "Cena con Marco venerdì alle 20" typed: the field, the chips, the day's
+sentence and «Open in calendar» in view while typing; the proposal forming without a jump; (3) the
+underlines following the words, and none drawn twice on the word being composed; (4) «Paste» with a
+text copied, absent with nothing copied and for a password from a password manager; Android's
+notice at the paste only; (5) a chip's correction (the time to 20:30), more words typed (kept), then
+"alle 20" rewritten "alle 21" (the words win, underlined again); (6) «Open in calendar» at once
+after a keystroke: never the time before it; (7) saved: «Done», «Write another», the field empty
+and the keyboard up again. What the owner finds is corrected before 12.3, in an entry of its own.
+
+**What 12.3 finds.** `Door.Written(day)` and `FromTextActivity` give `write(day, order)`: 12.3 reads
+`EXTRA_DAY` there (an ISO date; a bad one read as none). `LauncherShortcuts` publishes both; 12.3
+draws `ic_shortcut_write_event` and sets it on rank 1 (the labels' comparison does not see an icon:
+12.3 must make the icon's change publish again, by an id or a version in the comparison). The
+sheet's `written.day` already draws the month's day button and opens the picker on it. Nothing of
+Today's or the month's button is touched yet.

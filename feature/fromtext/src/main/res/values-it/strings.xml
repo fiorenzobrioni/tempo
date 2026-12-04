@@ -86,4 +86,13 @@
     <string name="from_text_propose_next">Proponi il prossimo</string>
     <string name="from_text_see">Vedi nel calendario</string>
     <string name="from_text_finish">Fine</string>
+
+    <string name="from_text_write">Scrivi un evento</string>
+    <string name="from_text_field">L’evento, a parole tue</string>
+    <string name="from_text_example">Cena con Marco venerdì alle 20</string>
+    <string name="from_text_promise">Tempo legge il giorno, l’ora e il luogo. Non conserva nulla.</string>
+    <string name="from_text_paste">Incolla</string>
+    <string name="from_text_when">Quando? Scrivilo, o scegli:</string>
+    <string name="from_text_when_time">Alle %1$s: che giorno? Scrivilo, o scegli:</string>
+    <string name="from_text_write_another">Scrivine un altro</string>
 </resources>

@@ -17,7 +17,7 @@ import com.callbackdev.tempo.core.calendar.CalendarIntents
 import com.callbackdev.tempo.core.data.settings.SettingsRepository
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
 import com.callbackdev.tempo.core.domain.clock.nextHalfHour
-import com.callbackdev.tempo.shell.NewEventShortcut
+import com.callbackdev.tempo.shell.LauncherShortcuts
 import com.callbackdev.tempo.shell.ReaderTheme
 import com.callbackdev.tempo.shell.TempoRoot
 import com.callbackdev.tempo.shell.isDark
@@ -31,7 +31,7 @@ import javax.inject.Inject
  * The activity of Tempo's own pages, edge to edge (the sheet drawn over another app has its own,
  * [FromTextActivity]). It wears the reader's appearance (theme, palette, typeface,
  * wallpaper colours), hands the pages to [TempoRoot], and answers the launcher's "New event"
- * ([NewEventShortcut]) by handing a new event to the calendar app, over Today. On the way out it
+ * ([LauncherShortcuts]) by handing a new event to the calendar app, over Today. On the way out it
  * has the widgets drawn again ([WidgetUpdater]).
  */
 @AndroidEntryPoint
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        NewEventShortcut.publish(this)
+        LauncherShortcuts.publish(this)
         if (savedInstanceState == null) newEventIfAsked(intent)
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
@@ -83,8 +83,8 @@ class MainActivity : ComponentActivity() {
 
     /** The shortcut's new event, once per touch, if a calendar app takes it; otherwise Today alone. */
     private fun newEventIfAsked(intent: Intent?) {
-        if (intent?.getBooleanExtra(NewEventShortcut.EXTRA_NEW_EVENT, false) != true) return
-        intent.removeExtra(NewEventShortcut.EXTRA_NEW_EVENT)
+        if (intent?.getBooleanExtra(LauncherShortcuts.EXTRA_NEW_EVENT, false) != true) return
+        intent.removeExtra(LauncherShortcuts.EXTRA_NEW_EVENT)
         val insert = CalendarIntents.insert(nextHalfHour(Instant.now(), ZoneId.systemDefault()))
         if (CalendarIntents.canOpen(this, insert)) runCatching { startActivity(insert) }
     }

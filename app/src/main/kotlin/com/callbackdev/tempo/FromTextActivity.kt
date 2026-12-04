@@ -17,7 +17,7 @@ import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.feature.fromtext.FromTextRoute
 import com.callbackdev.tempo.feature.fromtext.FromTextViewModel
-import com.callbackdev.tempo.shell.HandedText
+import com.callbackdev.tempo.shell.Door
 import com.callbackdev.tempo.shell.ReaderTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.util.Locale
@@ -27,10 +27,13 @@ import javax.inject.Inject
  * The two doors a text comes in by (PLANNING.md §11 step 11.5; ADR 0006, decision 1): «Create
  * event» in another app's text selection menu, and Share. Both open the same sheet, over the app
  * the text came from: this activity's window has nothing of its own in it (`Theme.Tempo.Sheet`),
- * and none of Tempo's pages is under it.
+ * and none of Tempo's pages is under it. A third, Tempo's own (PLANNING.md §11 step 12.2; ADR
+ * 0007): an explicit intent with [Door.ACTION_WRITE_EVENT], from the launcher's «Write event»,
+ * opens the sheet on its own field, empty, the keyboard up. No filter names that action: no other
+ * app is offered it, and one that sent it anyway would open an empty field and read nothing.
  *
- * It reads the text from the intent, gives it to the sheet's view model once, and opens what the
- * sheet asks for: the calendar app's new-event page filled in, and, once the event is saved there,
+ * It reads the door from the intent, gives the sheet's view model its text (or its field) once,
+ * and opens what the sheet asks for: the calendar app's new-event page filled in, and, once the event is saved there,
  * its page. It gives nothing back to the app that opened it, keeps nothing (the text lives in the
  * view model and its saved state), and leaves no picture of the reader's message in the recents.
  */
@@ -46,8 +49,8 @@ class FromTextActivity : ComponentActivity() {
         // Tempo has none to give: said now, whatever way the sheet is left.
         setResult(RESULT_CANCELED)
         setRecentsScreenshotEnabled(false)
-        val handed = HandedText.of(intent)
-        if (handed == null) {
+        val door = Door.of(intent)
+        if (door == null) {
             finish()
             return
         }
@@ -55,7 +58,10 @@ class FromTextActivity : ComponentActivity() {
         // Once: drawn again after a rotation, the view model has its text already and keeps what
         // the reader corrected; back after the process was put away, it has read the text again
         // from its saved state, as it was the first time.
-        viewModel.start(handed.text, handed.subject, numericOrder())
+        when (door) {
+            is Door.Handed -> viewModel.start(door.text, door.subject, numericOrder())
+            is Door.Written -> viewModel.write(door.day, numericOrder())
+        }
         setContent {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(initialValue = null)
             // Nothing until the settings are read: over another app, a frame in the wrong theme

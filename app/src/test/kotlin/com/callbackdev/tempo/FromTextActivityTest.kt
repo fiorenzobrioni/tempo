@@ -10,11 +10,13 @@ import android.content.pm.ResolveInfo
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -24,6 +26,8 @@ import com.callbackdev.tempo.core.calendar.CalendarIntents
 import com.callbackdev.tempo.feature.fromtext.FromTextTags
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState
 import com.callbackdev.tempo.feature.fromtext.FromTextViewModel
+import com.callbackdev.tempo.feature.fromtext.Written
+import com.callbackdev.tempo.shell.Door
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -36,7 +40,7 @@ import java.time.LocalTime
 import java.time.Month
 
 /**
- * The two doors a text comes in by, through the real Application and its graph: what the manifest
+ * The doors a text comes in by, and the sheet's own field's, through the real Application and its graph: what the manifest
  * offers the phone, what each door gives the sheet, and what happens when there is no text.
  */
 @RunWith(AndroidJUnit4::class)
@@ -190,6 +194,42 @@ class FromTextActivityTest {
             assertThat(date?.month).isEqualTo(Month.MARCH)
             assertThat(date?.dayOfMonth).isEqualTo(4)
         }
+    }
+
+    // The field's door (PLANNING.md §11 step 12.2)
+
+    private fun written() = Intent(Door.ACTION_WRITE_EVENT).setComponent(door)
+
+    @Test
+    fun `Tempo's own action opens the sheet on its field, empty and focused`() {
+        ActivityScenario.launch<FromTextActivity>(written()).use { scenario ->
+            val state = scenario.read()
+            assertThat(state.text).isEmpty()
+            assertThat(state.written).isEqualTo(Written(day = null, attachable = false))
+            waitFor(FromTextTags.FIELD)
+            compose.onNodeWithTag(FromTextTags.FIELD).assertIsFocused()
+            compose.onNodeWithTag(FromTextTags.MESSAGE).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `what is written in the field is read, and proposed under it`() {
+        allowCalendarApp()
+        ActivityScenario.launch<FromTextActivity>(written()).use {
+            waitFor(FromTextTags.FIELD)
+            compose.onNodeWithTag(FromTextTags.FIELD).performTextInput("Dinner with Marco on 12/12 at 8pm")
+            waitFor(FromTextTags.START)
+            compose.onNodeWithTag(FromTextTags.START).assert(hasText("20:00"))
+            compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("Sat, 12 Dec"))
+            compose.onNodeWithTag(FromTextTags.TITLE).assert(hasText("Dinner with Marco"))
+            compose.onNodeWithTag(FromTextTags.OPEN).assertExists()
+        }
+    }
+
+    @Test
+    fun `no other app is offered the field's action`() {
+        val write = Intent(Door.ACTION_WRITE_EVENT).setPackage(app.packageName)
+        assertThat(offered(write)).isEmpty()
     }
 
     // No text
