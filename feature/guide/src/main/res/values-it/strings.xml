@@ -64,7 +64,7 @@
     <string name="guide_handover_reminders_body">Le sveglie sono dell’app Orologio e i promemoria della tua app calendario. Tempo non manda notifiche sue, così niente te lo ricorda due volte.</string>
 
     <!-- Da un messaggio -->
-    <string name="guide_message_title">Da un messaggio</string>
+    <string name="guide_message_title">Da un messaggio, o a parole tue</string>
     <string name="guide_message_p1">Una data scritta in un messaggio, in un’email o in una pagina web può diventare un impegno senza riscriverla. Tempo legge il testo che gli passi, propone l’impegno che ci ha trovato, e a salvarlo è la tua app calendario.</string>
     <string name="guide_message_doors_title">Due ingressi</string>
     <string name="guide_message_doors_body">Seleziona il testo in qualsiasi app e scegli «Crea evento» dal menu sopra la selezione, dove può stare dietro i tre puntini; oppure condividi il testo e scegli Tempo. Sopra l’app in cui sei sale una scheda, con l’impegno che Tempo ha letto.</string>
@@ -72,8 +72,15 @@
     <string name="guide_message_proposal_body">Un titolo, la data, l’ora e il luogo, ciascuno sottolineato nel messaggio dove è stato letto, e una frase su quello che quel giorno ha già. Italiano e inglese si leggono tutti e due, qualunque lingua parli il telefono. Tutto si corregge lì, e un tocco su una parte sottolineata la cambia o dice che non è quello che intendevi. Una data di cui Tempo non è sicuro viene chiesta, mai indovinata; un messaggio che nomina più appuntamenti li propone uno alla volta.</string>
     <string name="guide_message_save_title">L’ultima parola è della tua app calendario</string>
     <string name="guide_message_save_body">«Apri nel calendario» passa l’impegno alla tua app calendario, già compilato: niente è salvato finché non lo salvi lì, nel calendario che scegli. Al ritorno sulla scheda, Tempo guarda nel tuo calendario e, quando trova l’impegno, dice che c’è, come l’hai salvato.</string>
+    <string name="guide_written_p1">Oppure scrivi tu l’impegno, come lo diresti: «Cena con Marco venerdì alle 20». Tempo legge le tue parole come legge un messaggio, mentre le scrivi.</string>
+    <string name="guide_written_doors_title">Dove scriverlo</string>
+    <string name="guide_written_doors_body">Tieni premuta l’icona di Tempo e scegli «Scrivi evento»; oppure tieni premuto il + in fondo a Oggi e al mese. Sale una scheda con un campo, e la tastiera è già lì. Dal mese, il giorno che hai scelto è a portata di mano.</string>
+    <string name="guide_written_typing_title">Mentre scrivi</string>
+    <string name="guide_written_typing_body">Quello che Tempo ha capito è sottolineato nelle tue parole, e l’impegno prende forma sotto: la data e l’ora, quello che quel giorno ha già, poi il titolo e il luogo. Se non scrivi il giorno, te lo chiede, con oggi e domani a un tocco. Correggi un’ora o una data sul suo pulsante e la correzione resta mentre continui a scrivere, finché non riscrivi quella parte; un titolo e un luogo che hai messo tu restano tuoi.</string>
+    <string name="guide_written_paste_title">Incolla, o detta</string>
+    <string name="guide_written_paste_body">«Incolla» compare quando hai copiato un testo. Tempo guarda quello che hai copiato solo quando lo tocchi, e Android te lo dice. Il microfono della tastiera scrive nel campo come altrove: la dettatura è della tua tastiera, e Tempo non chiede il microfono.</string>
     <string name="guide_message_private_title">Il messaggio resta tuo</string>
-    <string name="guide_message_private_body">Tempo legge solo il testo che gli passi, quando glielo passi: non ha accesso ai tuoi messaggi, alle tue email o alle tue notifiche, e non lo chiede. Il testo è letto sul telefono; Tempo non ne tiene copia e non invia nulla, e quando la scheda si chiude il testo non c’è più. Con «Allega il messaggio» attivo, il testo finisce nelle note dell’impegno, e con loro ovunque si sincronizzi quel calendario; spento, l’impegno porta solo il titolo, l’ora e il luogo.</string>
+    <string name="guide_message_private_body">Tempo legge solo il testo che gli passi, quando glielo passi, e le parole che scrivi nel suo campo: non ha accesso ai tuoi messaggi, alle tue email o alle tue notifiche, e non lo chiede. Il testo è letto sul telefono; Tempo non ne tiene copia e non invia nulla, e quando la scheda si chiude il testo non c’è più. Con «Allega il messaggio» attivo, il testo finisce nelle note dell’impegno, e con loro ovunque si sincronizzi quel calendario; spento, l’impegno porta solo il titolo, l’ora e il luogo.</string>
 
     <!-- I widget -->
     <string name="guide_widgets_title">Nella schermata Home</string>

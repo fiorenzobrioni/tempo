@@ -64,8 +64,8 @@
     <string name="guide_handover_reminders_title">Alarms and reminders</string>
     <string name="guide_handover_reminders_body">Alarms are the Clock app’s and reminders your calendar app’s. Tempo sends no notification of its own, so nothing reminds you twice.</string>
 
-    <!-- From a message -->
-    <string name="guide_message_title">From a message</string>
+    <!-- From a message, or in your words -->
+    <string name="guide_message_title">From a message, or in your words</string>
     <string name="guide_message_p1">A date written in a message, an email or a web page can become an event without typing it again. Tempo reads the text you hand it, proposes the event it found there, and your calendar app saves it.</string>
     <string name="guide_message_doors_title">Two ways in</string>
     <string name="guide_message_doors_body">Select the text in any app and pick “Create event” from the menu over the selection, where it may be behind the three dots; or share the text and pick Tempo. A sheet comes up over the app you are in, with the event Tempo read.</string>
@@ -73,8 +73,15 @@
     <string name="guide_message_proposal_body">A title, the date, the time and the place, each underlined in the message where it was read, and one sentence on what that day already holds. Italian and English are both read, whatever language the phone speaks. Everything can be corrected there, and a touch on an underlined part changes it or says it is not what you meant. A date Tempo is not sure of is asked, never guessed; a message that names several appointments proposes them one at a time.</string>
     <string name="guide_message_save_title">Your calendar app has the last word</string>
     <string name="guide_message_save_body">“Open in calendar” hands the event to your calendar app, filled in: nothing is saved until you save it there, in the calendar you choose. Back on the sheet, Tempo looks in your calendar and, when it finds the event, says it is there, as you saved it.</string>
+    <string name="guide_written_p1">Or write the event yourself, as you would say it: “Dinner with Marco Friday at 8pm”. Tempo reads your words the way it reads a message, as you type them.</string>
+    <string name="guide_written_doors_title">Where to write it</string>
+    <string name="guide_written_doors_body">A long press on Tempo’s icon, then “Write event”; or a long touch on the + at the bottom of Today and of the month. A sheet comes up with a field, the keyboard already there. From the month, the day you chose is at hand.</string>
+    <string name="guide_written_typing_title">As you write</string>
+    <string name="guide_written_typing_body">What Tempo understood is underlined in your words, and the event takes shape under them: the date and the time, what that day already holds, then the title and the place. With no day written, it asks when, with today and tomorrow a touch away. Correct a time or a date on its button and your correction holds while you go on writing, until you write that part again; a title and a place you set stay yours.</string>
+    <string name="guide_written_paste_title">Paste, or speak</string>
+    <string name="guide_written_paste_body">“Paste” appears when you have copied a text. Tempo looks at what you copied only when you touch it, and Android tells you so. Your keyboard’s microphone writes in the field as it does anywhere else: the dictation is your keyboard’s, and Tempo asks for no microphone.</string>
     <string name="guide_message_private_title">The message stays yours</string>
-    <string name="guide_message_private_body">Tempo reads only the text you hand it, when you hand it: it has no access to your messages, your email or your notifications, and asks for none. The text is read on the phone; Tempo keeps no copy and sends nothing, and when the sheet closes the text is gone. With “Attach the message” on, the text goes into the event’s notes, and with them wherever that calendar syncs; with it off, the event carries only its title, its time and its place.</string>
+    <string name="guide_message_private_body">Tempo reads only the text you hand it, when you hand it, and the words you write in its field: it has no access to your messages, your email or your notifications, and asks for none. The text is read on the phone; Tempo keeps no copy and sends nothing, and when the sheet closes the text is gone. With “Attach the message” on, the text goes into the event’s notes, and with them wherever that calendar syncs; with it off, the event carries only its title, its time and its place.</string>
 
     <!-- The widgets -->
     <string name="guide_widgets_title">On the home screen</string>

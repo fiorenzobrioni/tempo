@@ -103,8 +103,8 @@ class GuideScreenTest {
     @Test
     fun `a message's chapter says what is read, who saves, and that nothing is kept`() {
         show()
-        scrollTo("From a message")
-        compose.onNodeWithText("From a message").assertIsDisplayed()
+        scrollTo("From a message, or in your words")
+        compose.onNodeWithText("From a message, or in your words").assertIsDisplayed()
         listOf(
             "Two ways in",
             "What it proposes",
@@ -119,11 +119,51 @@ class GuideScreenTest {
     }
 
     @Test
+    fun `its second half is the field, where the event is written in words`() {
+        show()
+        listOf(
+            "Dinner with Marco Friday at 8pm",
+            "Where to write it",
+            "a long touch on the +",
+            "As you write",
+            "until you write that part again",
+            "Paste, or speak",
+            "only when you touch it",
+            "Tempo asks for no microphone",
+            "and the words you write in its field",
+        ).forEachIndexed { index, line ->
+            scrollTo(line)
+            compose.onNodeWithText(line, substring = true).assertIsDisplayed()
+            if (index == 1) compose.writeScreenshot("guide-written")
+        }
+        compose.assertAccessible()
+        compose.writeScreenshot("guide-written-2")
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
+    fun `the field's half speaks Italian`() {
+        show()
+        listOf(
+            "Cena con Marco venerdì alle 20",
+            "Dove scriverlo",
+            "tieni premuto il +",
+            "Mentre scrivi",
+            "Incolla, o detta",
+            "Tempo non chiede il microfono",
+        ).forEach { line ->
+            scrollTo(line)
+            compose.onNodeWithText(line, substring = true).assertIsDisplayed()
+        }
+        compose.writeScreenshot("guide-written-it")
+    }
+
+    @Test
     @Config(qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
     fun `a message's chapter speaks Italian`() {
         show()
-        scrollTo("Da un messaggio")
-        compose.onNodeWithText("Da un messaggio").assertIsDisplayed()
+        scrollTo("Da un messaggio, o a parole tue")
+        compose.onNodeWithText("Da un messaggio, o a parole tue").assertIsDisplayed()
         scrollTo("Il messaggio resta tuo")
         compose.onNodeWithText("Il messaggio resta tuo").assertIsDisplayed()
         scrollTo("non ha accesso ai tuoi messaggi")

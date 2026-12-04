@@ -135,6 +135,11 @@ private fun GuideContent(modifier: Modifier) {
         Feature(R.string.guide_message_doors_title, R.string.guide_message_doors_body)
         Feature(R.string.guide_message_proposal_title, R.string.guide_message_proposal_body)
         Feature(R.string.guide_message_save_title, R.string.guide_message_save_body)
+        // The second half, the field (Phase 12): the same reading, and the same privacy, below.
+        Paragraph(stringResource(R.string.guide_written_p1))
+        Feature(R.string.guide_written_doors_title, R.string.guide_written_doors_body)
+        Feature(R.string.guide_written_typing_title, R.string.guide_written_typing_body)
+        Feature(R.string.guide_written_paste_title, R.string.guide_written_paste_body)
         Feature(R.string.guide_message_private_title, R.string.guide_message_private_body)
 
         Chapter(TempoIcons.Widgets, stringResource(R.string.guide_widgets_title))

@@ -12,6 +12,19 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Added
 
+- **An event in your words.** Write the event as you would say it, «Cena con Marco venerdì alle
+  20» or "Dinner with Marco Friday at 8pm", and Tempo reads it as you type: what it understood is
+  underlined in your words, and the event takes shape under them, the date and the time first,
+  with one sentence on what that day already holds, then the title and the place. With no day
+  written it asks when, with today and tomorrow a touch away. Correct a time on its button and
+  the correction holds while you go on writing, until you write that part again. «Paste» appears
+  when you have copied a text, and Tempo looks at what you copied only when you touch it; the
+  keyboard's microphone writes in the field as anywhere else. Open it from «Write event» on a long
+  press on Tempo's icon, or with a long touch on the + of Today and of the month (from the month,
+  on the day you chose); back from your calendar app, «Done», and «Write another». Nothing you
+  write is kept: no new permission. The guide's chapter is now «From a message, or in your
+  words».
+
 - **From a message to an event.** Select a text in any app and pick «Create event» from the menu
   over the selection, or share it to Tempo: a sheet over that app proposes the event read in it,
   its title, date, time and place, each underlined in the message where it was found, with one

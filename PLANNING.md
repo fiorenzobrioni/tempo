@@ -20,7 +20,7 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone, checked by the owner (nothing to correct); step 12.3, the doors, the same day. Next: 12.4, the guide, the README and the changelog. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone, checked by the owner (nothing to correct); step 12.3, the doors, the same day, checked by the owner on the phone; step 12.4, the guide, the README and the changelog, the same day. Next: 12.5, the owner's checks on the final APK (`docs/device-checks/write-event.md`), then the merge. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -771,7 +771,8 @@ cannot keep one is stopped and asked):
     result written in the entry); `docs/device-checks/write-event.md`, in the shape of
     `from-text.md`: 12.5's checks, each with what is expected.
 
-- [ ] **12.4 The guide, the README and the changelog.**
+- [x] **12.4 The guide, the README and the changelog.** Built on 4 Dec 2026; what it says and
+  what 12.5 finds in §15, «Step 12.4 built».
   - **The guide**: the chapter «From a message» becomes «From a message, or in your words» / «Da
     un messaggio, o a parole tue» (its first half as it is), its second half the field: the
     shortcut and the long touch; what it reads as you write; that a chip's correction holds until
@@ -1309,3 +1310,54 @@ picture is `ReadmeScreenshots` in `:feature:fromtext`, which today draws Phase 1
 written sheet's states and samples are in `FromTextSample` (`DINNER_WRITTEN`, `drinks`,
 `written(...)`). `docs/device-checks/write-event.md` is 12.5's list; the changelog's
 `[Unreleased]` has nothing of Phase 12 yet.
+
+### Step 12.3 on the phone (owner, 4 Dec 2026)
+
+The owner installed the APK of the draft pull request (#40) after 12.3's push and ran the four
+checks its description listed (the shortcut's own icon in the launcher, the long touch on Today's
+and the month's button with the short touch unchanged, the month's day in the proposal, the glow
+on Today after saving from the sheet): "Ho fatto tutte le prove". Nothing to correct; 12.4
+starts from 12.3's code as it is. The whole list runs again on the final APK (12.5).
+
+### Step 12.4 built (owner, 4 Dec 2026)
+
+On «Procedi con il punto 12.4», after the owner's check of 12.3 on the phone.
+
+**What was built.**
+
+- **The guide** (`:feature:guide`): the chapter «From a message» is «From a message, or in your
+  words» / «Da un messaggio, o a parole tue». Its first half is Phase 11's, unchanged; its second
+  half is a paragraph with the example ("Dinner with Marco Friday at 8pm" / «Cena con Marco venerdì
+  alle 20») and three features: «Where to write it» (the shortcut «Write event», the long touch on
+  the + of Today and of the month, the month's day at hand), «As you write» (the underlines, the
+  proposal's order, «When?» with today and tomorrow, a chip's correction holding until that part is
+  written again, the title and the place set by the reader staying theirs), «Paste, or speak»
+  («Paste» only with a text copied, the clipboard looked at only on the touch and Android saying
+  so; the keyboard's microphone, the keyboard's dictation, no microphone asked by Tempo). The
+  chapter's last feature, «The message stays yours», now names the words written in the field
+  among what Tempo reads, and stays last, for both halves. The guide's words "event" in English
+  and «impegno» in Italian, as the rest of the guide.
+- **The README** (no dashes): `docs/screenshots/write-event.png`, drawn by `ReadmeScreenshots` in
+  `:feature:fromtext` (`writeEvent`: "Dinner with Marco Friday at 8pm" underlined, the proposal on
+  Friday 4 December with drinks before it, in English, US formats); a row of its own in the table,
+  «In your words: the event read as you type it»; the privacy paragraph names the field among what
+  Tempo reads.
+- **The changelog**: `[Unreleased]`, Added, «An event in your words», first.
+
+**What changed from the plan.** The README's picture is drawn in a window 600 dp high, not the
+phone's 852: the sheet and a band of a stand-in home screen above it (a wallpaper in the scheme's
+own colours, no launcher's look). At the phone's height half the picture was the scrim over
+nothing, the empty space the owner does not want in a README; on the phone the keyboard stands
+where the picture ends. The same run drew `from-text.png` and the guide's `guide.png` again: the
+same files (`git status` shows no change but the new picture).
+
+**What was measured.** `spotlessApply`; `test` (1,238 tests counted by module, none failing:
+`:feature:guide` 12, two new: the field's half in English, each of its lines found and the
+chapter `assertAccessible()`, and in Italian; `:feature:fromtext` 155, the new README picture
+skipped without `-PupdateScreenshots`), `:app:lintDebug`, `:app:checkForbiddenPermissions`,
+green. The guide's screenshots looked at (`guide-written*.png`, `guide-message*.png`, both
+languages), and the README's new picture. No code of the app changed but the guide's page.
+
+**What 12.5 finds.** `docs/device-checks/write-event.md`, its eight checks, on the APK of the
+branch as it stands after this step (the pull request #40, a draft). Then the pull request's
+title and body as the phase's, out of draft, and the owner's merge.
