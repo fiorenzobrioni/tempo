@@ -182,6 +182,27 @@ object TempoIcons {
         }
     }
 
+    /** A message's bubble with two lines in it: a text the reader hands over. */
+    val Message: ImageVector by lazy {
+        icon("message") {
+            // The bubble, its tail at the lower left corner.
+            moveTo(6f, 4.5f)
+            lineTo(18f, 4.5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 20f, y1 = 6.5f)
+            lineTo(20f, 14.5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18f, y1 = 16.5f)
+            lineTo(8.5f, 16.5f)
+            lineTo(4f, 20.5f)
+            lineTo(4f, 6.5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 6f, y1 = 4.5f)
+            close()
+            moveTo(8f, 9f)
+            lineTo(16f, 9f)
+            moveTo(8f, 12.5f)
+            lineTo(13f, 12.5f)
+        }
+    }
+
     /** A home screen's cards: two small ones over a wide one, the sizes the widgets take. */
     val Widgets: ImageVector by lazy {
         icon("widgets") {

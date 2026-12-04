@@ -70,6 +70,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted,
             todayTipSeen = prefs[Keys.TODAY_TIP_SEEN] ?: defaults.todayTipSeen,
             askedCalendarPermission = prefs[Keys.ASKED_CALENDAR_PERMISSION] ?: defaults.askedCalendarPermission,
+            attachMessage = prefs[Keys.ATTACH_MESSAGE] ?: defaults.attachMessage,
         ).sanitized()
     }
 
@@ -103,6 +104,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
             new.askedCalendarPermission,
             d.askedCalendarPermission,
         )
+        prefs.write(Keys.ATTACH_MESSAGE, old.attachMessage, new.attachMessage, d.attachMessage)
     }
 
     /** Writes only a field that changed; back at its default, the key goes. */
@@ -128,6 +130,7 @@ class SettingsRepository @Inject constructor(private val dataStore: DataStore<Pr
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val TODAY_TIP_SEEN = booleanPreferencesKey("today_tip_seen")
         val ASKED_CALENDAR_PERMISSION = booleanPreferencesKey("asked_calendar_permission")
+        val ATTACH_MESSAGE = booleanPreferencesKey("attach_message")
 
         /**
          * Settings that are gone. `show_calendar_button` hid Today's button beside the gear while

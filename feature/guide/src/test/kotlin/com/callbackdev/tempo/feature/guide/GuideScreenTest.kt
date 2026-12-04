@@ -60,6 +60,7 @@ class GuideScreenTest {
             "Marks, not titles",
             "Your calendar app does the writing",
             "Alarms and reminders",
+            "The message stays yours",
             "Never a list to scroll",
             "Clock times, not countdowns",
             "nothing on a timer",
@@ -100,10 +101,41 @@ class GuideScreenTest {
     }
 
     @Test
+    fun `a message's chapter says what is read, who saves, and that nothing is kept`() {
+        show()
+        scrollTo("From a message")
+        compose.onNodeWithText("From a message").assertIsDisplayed()
+        listOf(
+            "Two ways in",
+            "What it proposes",
+            "Your calendar app has the last word",
+            "it has no access to your messages",
+        ).forEach { line ->
+            scrollTo(line)
+            compose.onNodeWithText(line, substring = true).assertIsDisplayed()
+        }
+        compose.assertAccessible()
+        compose.writeScreenshot("guide-message")
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
+    fun `a message's chapter speaks Italian`() {
+        show()
+        scrollTo("Da un messaggio")
+        compose.onNodeWithText("Da un messaggio").assertIsDisplayed()
+        scrollTo("Il messaggio resta tuo")
+        compose.onNodeWithText("Il messaggio resta tuo").assertIsDisplayed()
+        scrollTo("non ha accesso ai tuoi messaggi")
+        compose.onNodeWithText("non ha accesso ai tuoi messaggi", substring = true).assertIsDisplayed()
+        compose.writeScreenshot("guide-message-it")
+    }
+
+    @Test
     @Config(qualifiers = "en-rGB-w360dp-h740dp-xxhdpi", fontScale = 2f)
     fun `at twice the text size on a small phone, the guide still reads`() {
         show()
-        compose.walkPage(hasTestTag(GuideTags.CONTENT), "guide-large-text", maxScreens = 40)
+        compose.walkPage(hasTestTag(GuideTags.CONTENT), "guide-large-text", maxScreens = 50)
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.callbackdev.tempo.core.domain.agenda
 
+import com.callbackdev.tempo.core.model.AttendeeStatus
+import com.callbackdev.tempo.core.model.Availability
+import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FreeGap
 import java.time.Instant
 
@@ -42,3 +45,10 @@ object FreeTime {
         return merged
     }
 }
+
+/**
+ * Whether the event takes the reader's time: not one that leaves them free (a match to watch, a
+ * colleague's holiday), and not an invitation they declined, shown or not.
+ */
+val EventInstance.takesTime: Boolean
+    get() = availability != Availability.FREE && selfStatus != AttendeeStatus.DECLINED

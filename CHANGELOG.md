@@ -12,6 +12,17 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Added
 
+- **From a message to an event.** Select a text in any app and pick «Create event» from the menu
+  over the selection, or share it to Tempo: a sheet over that app proposes the event read in it,
+  its title, date, time and place, each underlined in the message where it was found, with one
+  sentence on what that day already holds. Italian and English are both read, whatever language
+  the phone speaks; a date Tempo is not sure of is asked, never guessed, and a message that names
+  several appointments proposes them one at a time. Correct what you like, then «Open in
+  calendar» hands the event to your calendar app, which saves it; back on the sheet, Tempo says
+  it is there, as you saved it. «Attach the message» puts the text in the event's notes. Tempo
+  reads only the text you hand it, keeps no copy of it and sends it nowhere: no new permission.
+  The guide has a chapter on it, «From a message».
+
 - **A finish for the widgets.** In a widget's settings, under its background, choose how the
   card is finished: flat as before, or one of three lights drawn from its own colour. *Glow* is a
   light in the upper-left corner that falls away into a deeper ground; *Glass* takes the light
@@ -100,6 +111,9 @@ All notable changes to Tempo are documented here. The format follows
 
 - **«AM» and «PM» whole beside the clock face.** On the 12-hour clock, on a narrower phone, the
   day marker lost its last letter beside the clock face on Today.
+
+- **The settings' switches say whether they are on.** A screen reader read each switch in the
+  settings by its name and as a switch, and never said on or off.
 
 ## [1.1.0] - 2026-11-02
 

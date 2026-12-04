@@ -50,6 +50,19 @@ class DateTimeTextTest {
     }
 
     @Test
+    fun `a date says its year where it is asked to, in the locale's own order`() {
+        val date = LocalDate.of(2027, 1, 12)
+        assertThat(DateTimeText.date(date, Locale.UK, DateStyle.MEDIUM, withYear = true)).isEqualTo("Tue, 12 Jan 2027")
+        assertThat(
+            DateTimeText.date(date, Locale.ITALY, DateStyle.MEDIUM, withYear = true),
+        ).isEqualTo("Mar 12 gen 2027")
+        assertThat(DateTimeText.date(date, Locale.US, DateStyle.LONG, withYear = true))
+            .isEqualTo("Tuesday, January 12, 2027")
+        assertThat(DateTimeText.date(date, Locale.ITALY, DateStyle.LONG, startsLine = false, withYear = true))
+            .isEqualTo("martedì 12 gennaio 2027")
+    }
+
+    @Test
     fun `a date inside a sentence keeps the locale's own case`() {
         val date = LocalDate.of(2026, 10, 14)
         assertThat(DateTimeText.date(date, Locale.ITALY, DateStyle.LONG, startsLine = false))

@@ -71,10 +71,18 @@ object DateTimeText {
 
     /**
      * A date in [style]; a long or medium one capitalised when it [startsLine], left as the locale
-     * writes it inside a sentence ("Da domani a mercoledì 14 ottobre").
+     * writes it inside a sentence ("Da domani a mercoledì 14 ottobre"). [withYear] where the date
+     * may be another year's than the reader takes it for (a date read in a text, months ahead):
+     * the numeric style always has it.
      */
-    fun date(moment: TemporalAccessor, locale: Locale, style: DateStyle, startsLine: Boolean = true): String {
-        val text = formatter(locale, skeleton(style)).format(moment)
+    fun date(
+        moment: TemporalAccessor,
+        locale: Locale,
+        style: DateStyle,
+        startsLine: Boolean = true,
+        withYear: Boolean = false,
+    ): String {
+        val text = formatter(locale, if (withYear) skeletonWithYear(style) else skeleton(style)).format(moment)
         return if (style == DateStyle.NUMERIC || !startsLine) text else text.replaceFirstChar { it.titlecase(locale) }
     }
 
@@ -107,6 +115,12 @@ object DateTimeText {
     private fun skeleton(style: DateStyle) = when (style) {
         DateStyle.LONG -> "EEEEdMMMM"
         DateStyle.MEDIUM -> "EEEdMMM"
+        DateStyle.NUMERIC -> "yMMdd"
+    }
+
+    private fun skeletonWithYear(style: DateStyle) = when (style) {
+        DateStyle.LONG -> "yMMMMEEEEd"
+        DateStyle.MEDIUM -> "yMMMEEEd"
         DateStyle.NUMERIC -> "yMMdd"
     }
 

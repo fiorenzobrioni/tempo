@@ -3,8 +3,6 @@ package com.callbackdev.tempo.core.domain.agenda
 import com.callbackdev.tempo.core.model.Agenda
 import com.callbackdev.tempo.core.model.AgendaDay
 import com.callbackdev.tempo.core.model.AllDayEntry
-import com.callbackdev.tempo.core.model.AttendeeStatus
-import com.callbackdev.tempo.core.model.Availability
 import com.callbackdev.tempo.core.model.CalendarInfo
 import com.callbackdev.tempo.core.model.EntryState
 import com.callbackdev.tempo.core.model.EventInstance
@@ -112,7 +110,7 @@ object AgendaBuilder {
             }
         }
         val busy = timed
-            .filter { it.event.availability != Availability.FREE && it.event.selfStatus != AttendeeStatus.DECLINED }
+            .filter { it.event.takesTime }
             .map { maxOf(it.event.begin, start) to minOf(it.event.end, end) }
         return AgendaDay(
             date = date,
