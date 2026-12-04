@@ -24,6 +24,7 @@ import com.callbackdev.tempo.core.model.CalendarChoice
 import com.callbackdev.tempo.core.model.DraftNote
 import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.NumericDateOrder
+import com.callbackdev.tempo.core.testing.FakeCalendarProvider
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Done
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.NoDate
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Proposal

@@ -147,6 +147,40 @@ object TempoIcons {
         }
     }
 
+    /**
+     * A calendar's page with a pencil where the new event's plus stands: an event written in words
+     * (the launcher's «Write event», copied into `ic_shortcut_write_event_foreground.xml`).
+     */
+    val Write: ImageVector by lazy {
+        icon("write") {
+            moveTo(6f, 5f)
+            lineTo(18f, 5f)
+            curveTo(19.1f, 5f, 20f, 5.9f, 20f, 7f)
+            lineTo(20f, 18f)
+            curveTo(20f, 19.1f, 19.1f, 20f, 18f, 20f)
+            lineTo(6f, 20f)
+            curveTo(4.9f, 20f, 4f, 19.1f, 4f, 18f)
+            lineTo(4f, 7f)
+            curveTo(4f, 5.9f, 4.9f, 5f, 6f, 5f)
+            close()
+            moveTo(4f, 9.5f)
+            lineTo(20f, 9.5f)
+            moveTo(8f, 3f)
+            lineTo(8f, 6.5f)
+            moveTo(16f, 3f)
+            lineTo(16f, 6.5f)
+            // The pencil, its point at the lower left, centred on the plus's centre (12, 14.75).
+            moveTo(9.35f, 17.4f)
+            lineTo(9.7f, 15.21f)
+            lineTo(12.81f, 12.1f)
+            lineTo(14.65f, 13.94f)
+            lineTo(11.54f, 17.05f)
+            close()
+            moveTo(9.7f, 15.21f)
+            lineTo(11.54f, 17.05f)
+        }
+    }
+
     val Bell: ImageVector by lazy {
         icon("bell") {
             moveTo(6f, 16.5f)

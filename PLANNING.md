@@ -20,7 +20,7 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone; that check is next, then 12.3. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone, checked by the owner (nothing to correct); step 12.3, the doors, the same day. Next: 12.4, the guide, the README and the changelog. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -392,7 +392,8 @@ The focus is the event under way, else the next one today, else (with the days a
 ## 8. Notifications and system surfaces
 
 - **No notification channel in v1**, and so no `POST_NOTIFICATIONS` (VISION, System surfaces).
-- **Launcher shortcuts** (dynamic, `LauncherShortcuts`, named `NewEventShortcut` until step 12.2: a static one names its package, and the debug build's is another): "New event" (rank 0), the `ACTION_INSERT` of §4.7 (owner, §15); and since step 12.2 "Write event" / «Scrivi evento» (rank 1, long label "Write an event in words"), the sheet's own field (`FromTextActivity` with Tempo's action `com.callbackdev.tempo.action.WRITE_EVENT`, an explicit intent: no filter names it), wearing "New event"'s icon until step 12.3 draws its own. Published again when either's words are not the app's any more (the reader changed the app's language, review of 30 Oct 2026), and left alone otherwise.
+- **Launcher shortcuts** (dynamic, `LauncherShortcuts`, named `NewEventShortcut` until step 12.2: a static one names its package, and the debug build's is another): "New event" (rank 0), the `ACTION_INSERT` of §4.7 (owner, §15); and since step 12.2 "Write event" / «Scrivi evento» (rank 1, long label "Write an event in words"), the sheet's own field (`FromTextActivity` with Tempo's action `com.callbackdev.tempo.action.WRITE_EVENT`, an explicit intent: no filter names it, `Door.writing`), with its own icon since step 12.3 (`ic_shortcut_write_event`: the calendar page with a pencil where the plus is, `TempoIcons.Write`, in the shape of `ic_shortcut_new_event`). Published again when either's words are not the app's any more (the reader changed the app's language, review of 30 Oct 2026) or their icons are of an older edition (`LOOK`, kept in each shortcut's extras: the launcher gives an app its shortcuts back without their icons), and left alone otherwise.
+- **The field's third door** (steps 12.2 and 12.3; ADR 0007): the same `FromTextActivity`, by the explicit intent above, from the launcher's «Write event» (in a task of its own, as Share's: no affinity, out of the recents) and from a long touch on Today's and the month's new-event button (`NewEventFab`, `:core:designsystem`: Material's button drawn again with `combinedClickable`, the long touch offered to a screen reader as «Write an event» / «Scrivi un evento»). From a page it opens in Tempo's own task, over the page, which it pauses and does not stop: the page's `onNewEventOpened()` is called as it opens, so the event saved from it glows when the sheet goes. The month adds its chosen day (`EXTRA_DAY`, an ISO date; one that is no date opens the field with none), which the sheet's «When?» offers.
 - **The two doors a text comes in by** (Phase 11, step 11.5; ADR 0006): `FromTextActivity`, in `:app`, with two intent filters, each `text/plain` with the default category: `ACTION_PROCESS_TEXT`, which puts «Create event» / «Crea evento» in the text selection menu of every app that shows the system's, and `ACTION_SEND`, which puts Tempo in the share sheet for a text (never for a picture or a file). Exported, as a door must be; out of the recents, with no task affinity (never the task of Tempo's own pages) and no picture of itself there (`setRecentsScreenshotEnabled(false)`); its window translucent (`Theme.Tempo.Sheet`), so the sheet stands over the app the text came from. It reads `EXTRA_PROCESS_TEXT`, or `EXTRA_TEXT` with `EXTRA_SUBJECT` (`Door.Handed`; `Door.Written` is the field's, above, since step 12.2); with no text it finishes at once; it gives nothing back to the selection (`RESULT_CANCELED`: Tempo never changes the text selected). The selection menu starts it for a result, so it opens in the caller's task; the share sheet starts it as a new document, a task of its own that the recents do not list. Back, from either, returns to the app the text came from. Nothing of Tempo runs until the reader picks one of the two.
 - **Pin request**: onboarding and Settings offer "Add the widget to the home screen" through `AppWidgetManager.requestPinAppWidget`, where the launcher supports it. The first run's widget page shows each card as the reader's day will stand on it, at its default size on the default look (`HomeWidgetPreview`, passed in by `:app`; read by `WidgetModelLoader.loadUnplaced`, which arms nothing; owner, 15 Nov 2026).
 
@@ -417,7 +418,7 @@ The focus is the event under way, else the next one today, else (with the days a
 | `<queries>` for `ACTION_VIEW`/`ACTION_INSERT` on calendar URIs | Manifest | Lets Android 11+ show Tempo the calendar app, to know whether a button can work. Not a permission |
 | `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE` | Normal | Brought by WorkManager, which Glance runs its sessions on and the calendar trigger uses, as in Chiaro and Passo. Without `INTERNET` nothing can leave the phone. Tempo's own code uses none of them. Reviewed in Phase 4 against the merged manifest: the same set as Phase 0's, nothing added by the widgets (the boundary alarm is `AlarmManager.set(RTC)`, which needs no permission); kept as WorkManager declares them, as in the sisters |
 | `<queries>` for `AlarmClock.ACTION_SHOW_ALARMS` | Manifest | Lets Tempo find the phone's clock app (`ClockApp`, declared by `:core:calendar` since 8.1): Today's alarm line and a card whose time opens it (Phase 4). Not a permission; Tempo opens the app's front door and never sets an alarm |
-| `<intent-filter>` for `ACTION_PROCESS_TEXT` and for `ACTION_SEND`, `text/plain`, on `FromTextActivity` | Manifest | The two doors a text comes in by (§8, Phase 11): the activity's two intent filters, not permissions. Tempo is given the one text the reader hands it, and reads no other: no SMS permission, no notification access, no accessibility service. The merged manifest's `<uses-permission>` list is `main`'s (§15, «Step 11.5 built») |
+| `<intent-filter>` for `ACTION_PROCESS_TEXT` and for `ACTION_SEND`, `text/plain`, on `FromTextActivity` | Manifest | The two doors a text comes in by (§8, Phase 11): the activity's two intent filters, not permissions. Tempo is given the one text the reader hands it, and reads no other: no SMS permission, no notification access, no accessibility service. The merged manifest's `<uses-permission>` list is `main`'s (§15, «Step 11.5 built»). Phase 12's third door, the field, adds no filter and no permission: an explicit intent of Tempo's own (§8); the list compared with `main`'s again at step 12.3 (§15, «Step 12.3 built»). The keyboard's microphone is the keyboard's: Tempo asks for no `RECORD_AUDIO` |
 | `android:allowBackup="true"` + `dataExtractionRules` | Manifest | The settings file only (§5) |
 
 **Forbidden:** `INTERNET`, `ACCESS_*_LOCATION`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `WRITE_CALENDAR`, `READ_CONTACTS`, `WRITE_CONTACTS`, `HIGH_SAMPLING_RATE_SENSORS`, `BODY_SENSORS*`.
@@ -722,9 +723,13 @@ cannot keep one is stopped and asked):
     words and none on the word being composed; «Paste»; a correction by a chip, then that part
     rewritten. What they find is corrected before 12.3, in an entry of its own.
 
-- [ ] **12.3 The doors** (`:app`, `:feature:today`, `:feature:month`, `:core:designsystem`). The
+- [x] **12.3 The doors** (`:app`, `:feature:today`, `:feature:month`, `:core:designsystem`). The
   activity's door and the second shortcut are built by 12.2 (for the check on the phone); this
   step gives the month its day, the shortcut its icon, and the two pages their long touch.
+  Built on 4 Dec 2026: `EXTRA_DAY`, `ic_shortcut_write_event` (published again by its edition),
+  the long touch (`NewEventFab`, every screenshot of Today and the month the same to the pixel),
+  the glow after the sheet pinned on both pages; what changed from this plan and what 12.4 finds
+  in §15, «Step 12.3 built».
   - **The activity** (`FromTextActivity`, as 12.2 leaves it): a third way in, an explicit intent
     with the action `com.callbackdev.tempo.action.WRITE_EVENT` and, from the month, `EXTRA_DAY`
     (an ISO date; 12.3 adds it). `HandedText.of` became the activity's `Door` (`:app`, `shell/`):
@@ -1215,3 +1220,92 @@ draws `ic_shortcut_write_event` and sets it on rank 1 (the labels' comparison do
 12.3 must make the icon's change publish again, by an id or a version in the comparison). The
 sheet's `written.day` already draws the month's day button and opens the picker on it. Nothing of
 Today's or the month's button is touched yet.
+
+### Step 12.2 on the phone: nothing to correct (owner, 4 Dec 2026)
+
+The owner installed the APK of the draft pull request (#40) and ran the seven checks of «Step 12.2
+built», «For the phone, now»: "ho fatto i test e mi sembra tutto ok". The keyboard, the sheet's
+height as it rises, the underlines on the word being composed and «Paste» behave on the phone as
+the tests assumed; nothing is corrected before 12.3, which starts from 12.2's code as it is. The
+same checks are run again on the final APK (12.5, item 1).
+
+### Step 12.3 built (owner, 4 Dec 2026)
+
+On «Procedi con l'implementazione del punto 12.3», after the owner's check of 12.2 on the phone.
+
+**What was built.** The field's door as the plan has it, with what 12.2 had not done yet:
+
+- **The month's day** (`:app`, `Door`): `EXTRA_DAY`, an ISO date, read into `Door.Written(day)`;
+  a string that is no date, or an extra of another kind, opens the field with none.
+  `Door.writing(context, day)` builds the explicit intent, for the shortcut and for the pages.
+- **The shortcut's icon** (`:core:designsystem`, `:app`): `TempoIcons.Write`, the calendar page
+  with a pencil where the plus is (its point at the lower left, centred on the plus's centre,
+  drawn in the icons' stroke), copied into `ic_shortcut_write_event_foreground.xml` and its
+  adaptive icon in `ic_shortcut_new_event`'s shape (the launcher's ground, the white glyph, the
+  glyph as the themed layer). Looked at in a drawing of its own at 48 px before it was written.
+- **Published again for an icon** (`LauncherShortcuts`): the launcher gives an app its shortcuts
+  back without their icons, so the comparison 12.2 left (the labels alone) could never see one.
+  Each shortcut now carries an edition, `LOOK` (2), in its extras; a published one of another
+  edition, or of none (12.2's), is published again. Raised by hand with the next drawing.
+- **The long touch** (`:core:designsystem`, `:feature:today`, `:feature:month`): `NewEventFab`,
+  shared by the two pages in place of each one's `FloatingActionButton`. Material 3 1.4's button
+  was read in its bytecode and drawn again part for part (a `Box` with
+  `minimumInteractiveComponentSize`, `graphicsLayer` with the 6 dp shadow and the shape,
+  `background`, `clip`, a ripple, a 56 dp box inside; 8 dp under a pointer's hover, as Material's
+  elevation has it), with `combinedClickable` where it has `clickable`: the haptic is the
+  default's, the long touch is offered as «Write an event» / «Scrivi un evento»
+  (`agenda_write_event`). `TodayActions.writeEvent: () -> Unit`, `MonthActions.writeEvent:
+  (LocalDate) -> Unit` (the chosen day); the routes call the page's `onNewEventOpened()` and then
+  `onWriteEvent`, which `TempoRoot` gives `Door.writing`.
+- **The glow after the sheet**: from a page the sheet opens in Tempo's task, over the page (a
+  start from an activity, without `NEW_TASK`, keeps the caller's task whatever the affinity), so
+  the page is paused, not stopped, and its resume when the sheet goes starts the reveal's window.
+
+**What changed from the plan.**
+
+- The surface is not Material's `Surface` with a click of its own (it has no long one) nor a
+  `combinedClickable` around Material's button (two clickables, the ripple outside the shape),
+  but Material's own modifier chain written out; the tonal elevation is left out, as it tints
+  only a ground of the scheme's `surface`, and Material's internal `childSemantics` with it.
+- The test that pins the glow drives the real route and view model (`TodayWriteEventTest`,
+  `MonthWriteEventTest`): it needed a provider, and the sheet's tests had one of their own, so
+  `FakeCalendarProvider` moved from `:feature:fromtext`'s tests into `:core:testing` (with
+  `:core:model` beside it), and the three modules read through the same one. `:core:calendar`
+  keeps its own, which misses columns and revokes the permission. `:feature:today` and
+  `:feature:month` gain `datastore-preferences` as a test dependency, as the sheet's tests have.
+- The icon's edition in the extras, above: the plan said "by an id or a version"; a version it
+  is.
+
+**What was measured.** Before the buttons were touched, Today's and the month's tests were run
+clean (`cleanTestDebugUnitTest`, `--no-build-cache`) and their 59 and 17 screenshots copied aside;
+after `NewEventFab`, the same run, and every one of the 76 compared with PIL: identical to the
+pixel (`ImageChops.difference(...).getbbox()` none), the button in every one that draws it.
+Then `spotlessApply`; `test` (1,235 tests counted from this run's results, by module: `:core:domain`
+633, `:feature:fromtext` 154, `:feature:today` 120, `:widget` 105, `:app` 47, `:core:calendar` 42,
+`:feature:month` 33, `:core:designsystem` 31, `:feature:settings` 31, `:core:data` 14,
+`:feature:onboarding` 14, `:feature:guide` 10, `:core:model` 1; none failing. 12.2's entry says
+1,265, a count over the result folders that was not split by module; the two are not compared
+here), `:app:lintDebug`, `:app:checkForbiddenPermissions` and `:app:assembleDebug`, green. New:
+`TodayScreenTest` and `MonthScreenTest`, one each (the long touch calls `writeEvent`, on the month
+with the chosen day, then with another day chosen; a touch is still `newEvent`; the long touch's
+label «Write an event»; the role a button; `assertAccessible()`); `TodayWriteEventTest` and
+`MonthWriteEventTest`, one each (the real route and view model over `FakeCalendarProvider`: the
+long touch, the page paused, the event saved meanwhile, no reveal while paused, the reveal of that
+event at the resume, on the month with its date). Today's was seen to fail with the route's
+`onNewEventOpened()` taken out, and to pass with it back. `:app`: `DoorTest` 14 (2 new: the
+month's day through `Door.writing`, a day that is no date or of another kind),
+`LauncherShortcutsTest` 6 (2 new: each its own icon, read from the published shortcut; 12.2's
+shortcuts, the same words on the old icon, published again once and then left alone),
+`FromTextActivityTest` 20 (2 new: the month's day given to `write`, a bad day read as none).
+**The manifest**: the merged debug manifest's `<uses-permission>` are `READ_CALENDAR`,
+`ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` and the
+build's `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`: `main`'s six, nothing added; no intent filter
+added either (§10).
+
+**What 12.4 finds.** The chapter of the guide is still «From a message» alone; its second half
+can name the shortcut «Write event» and the long touch on the plus (`agenda_write_event`'s words
+are what TalkBack says), and that from the month the field opens on the chosen day. The README's
+picture is `ReadmeScreenshots` in `:feature:fromtext`, which today draws Phase 11's sheet; the
+written sheet's states and samples are in `FromTextSample` (`DINNER_WRITTEN`, `drinks`,
+`written(...)`). `docs/device-checks/write-event.md` is 12.5's list; the changelog's
+`[Unreleased]` has nothing of Phase 12 yet.

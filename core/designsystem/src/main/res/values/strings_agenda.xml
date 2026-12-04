@@ -84,6 +84,8 @@
     <!-- A day's rows, on every page that lists a day (Today, the month). -->
     <string name="agenda_open_day">Open the day in your calendar</string>
     <string name="agenda_new_event">New event</string>
+    <!-- The new-event button's long touch, as a screen reader offers it ("double-tap and hold to …"). -->
+    <string name="agenda_write_event">Write an event</string>
     <string name="agenda_all_day">All day</string>
     <string name="agenda_day_of">Day %1$d of %2$d</string>
     <string name="agenda_left">%1$s left</string>

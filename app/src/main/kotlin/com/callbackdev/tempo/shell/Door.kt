@@ -1,7 +1,11 @@
 package com.callbackdev.tempo.shell
 
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
+import com.callbackdev.tempo.FromTextActivity
 import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /**
  * The way a reader came to the sheet (ADR 0006, decision 1; ADR 0007, decision 1): a text handed
@@ -22,9 +26,9 @@ internal sealed interface Door {
     class Handed internal constructor(val text: String, val subject: String?) : Door
 
     /**
-     * The sheet's own field, where the reader writes the event (PLANNING.md §11 step 12.2): Tempo's
-     * own explicit intent, from its launcher shortcut (and, from step 12.3, from the long touch on
-     * the new-event button).
+     * The sheet's own field, where the reader writes the event (PLANNING.md §11 steps 12.2 and
+     * 12.3): Tempo's own explicit intent ([writing]), from its launcher shortcut and from the long
+     * touch on Today's and the month's new-event button.
      *
      * @property day the date the month had chosen; null from the launcher and from Today.
      */
@@ -34,13 +38,21 @@ internal sealed interface Door {
         /** The action of the field's door: Tempo's own, given only by an explicit intent. */
         const val ACTION_WRITE_EVENT = "com.callbackdev.tempo.action.WRITE_EVENT"
 
+        /** The month's chosen date, with [ACTION_WRITE_EVENT]: ISO-8601, as `LocalDate` writes it. */
+        const val EXTRA_DAY = "com.callbackdev.tempo.extra.DAY"
+
+        /** The field's door: the sheet opened on an empty field, the date [day] at hand if given. */
+        fun writing(context: Context, day: LocalDate? = null): Intent = Intent(ACTION_WRITE_EVENT)
+            .setComponent(ComponentName(context, FromTextActivity::class.java))
+            .apply { if (day != null) putExtra(EXTRA_DAY, day.toString()) }
+
         /**
          * The door [intent] opens; null when it is none of them, or brings no text: a share of a
          * file, a selection of nothing, an extra that is not text at all.
          */
         fun of(intent: Intent?): Door? {
             if (intent == null) return null
-            if (intent.action == ACTION_WRITE_EVENT) return Written(day = null)
+            if (intent.action == ACTION_WRITE_EVENT) return Written(intent.day())
             val shared = intent.action == Intent.ACTION_SEND
             val text = when {
                 shared -> intent.words(Intent.EXTRA_TEXT)
@@ -58,5 +70,16 @@ internal sealed interface Door {
          */
         private fun Intent.words(name: String): String? =
             runCatching { getCharSequenceExtra(name)?.toString() }.getOrNull()
+
+        /**
+         * The month's date. Only Tempo writes this intent, but an explicit intent can be written by
+         * anyone who names the activity: a date that is not one opens the field with none.
+         */
+        private fun Intent.day(): LocalDate? = try {
+            getStringExtra(EXTRA_DAY)?.let(LocalDate::parse)
+        } catch (_: DateTimeParseException) {
+            // An extra of another kind is null already: the Bundle answers so and logs it.
+            null
+        }
     }
 }

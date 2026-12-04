@@ -12,4 +12,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     testImplementation(libs.androidx.junit)
+    // The written event's glow is tested through the real view model, its settings in their own store.
+    testImplementation(libs.androidx.datastore.preferences)
 }

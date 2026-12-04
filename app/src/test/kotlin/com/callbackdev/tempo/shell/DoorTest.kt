@@ -1,13 +1,17 @@
 package com.callbackdev.tempo.shell
 
+import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.text.SpannableString
 import android.text.style.StyleSpan
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.callbackdev.tempo.FromTextActivity
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** What each door hands over, and what is no door at all. */
 @RunWith(AndroidJUnit4::class)
@@ -34,6 +38,23 @@ class DoorTest {
     fun `the field's action is no text handed over, whatever extra comes with it`() {
         val door = Door.of(Intent(Door.ACTION_WRITE_EVENT).putExtra(Intent.EXTRA_TEXT, message))
         assertThat(door).isInstanceOf(Door.Written::class.java)
+    }
+
+    @Test
+    fun `from the month, the field opens with the month's day`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val intent = Door.writing(app, LocalDate.of(2026, 12, 18))
+        assertThat(intent.component?.className).isEqualTo(FromTextActivity::class.java.name)
+        assertThat(Door.of(intent)).isEqualTo(Door.Written(day = LocalDate.of(2026, 12, 18)))
+        assertThat(Door.of(Door.writing(app))).isEqualTo(Door.Written(day = null))
+    }
+
+    @Test
+    fun `a day that is no date, or of another kind, is no day`() {
+        val written = Intent(Door.ACTION_WRITE_EVENT)
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "18/12/2026"))).isEqualTo(Door.Written(day = null))
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, "2026-02-30"))).isEqualTo(Door.Written(day = null))
+        assertThat(Door.of(Intent(written).putExtra(Door.EXTRA_DAY, 20261218L))).isEqualTo(Door.Written(day = null))
     }
 
     @Test

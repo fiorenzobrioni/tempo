@@ -37,7 +37,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,6 +88,7 @@ import com.callbackdev.tempo.core.designsystem.components.LocalTimeColumn24
 import com.callbackdev.tempo.core.designsystem.components.MonthCellTags
 import com.callbackdev.tempo.core.designsystem.components.MonthDays
 import com.callbackdev.tempo.core.designsystem.components.MonthWeekdays
+import com.callbackdev.tempo.core.designsystem.components.NewEventFab
 import com.callbackdev.tempo.core.designsystem.components.REVEAL_MILLIS
 import com.callbackdev.tempo.core.designsystem.components.StatusCard
 import com.callbackdev.tempo.core.designsystem.components.StatusTone
@@ -144,6 +144,7 @@ fun MonthRoute(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
     openOn: LocalDate? = null,
+    onWriteEvent: (LocalDate) -> Unit = {},
     viewModel: MonthViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -197,6 +198,12 @@ fun MonthRoute(
                 viewModel.onNewEventOpened()
                 launch(CalendarIntents.insert(begin, end))
             },
+            writeEvent = { day ->
+                // The sheet stands over this page, paused under it: back on the page, the event
+                // saved from the sheet is found and glows, as after the calendar app's own.
+                viewModel.onNewEventOpened()
+                onWriteEvent(day)
+            },
             openDay = { launch(CalendarIntents.openDay(it)) },
             revealed = viewModel::onRevealed,
         ),
@@ -214,6 +221,8 @@ class MonthActions(
     val openEvent: (EventInstance) -> Unit = {},
     /** A new event from its start to its end, in the calendar app. */
     val newEvent: (begin: Instant, end: Instant) -> Unit = { _, _ -> },
+    /** Tempo's own field, the chosen day at hand: the new-event button's long touch. */
+    val writeEvent: (LocalDate) -> Unit = {},
     val openDay: (Instant) -> Unit = {},
     /** The event the reader made is being brought forward: the state need not say it again. */
     val revealed: () -> Unit = {},
@@ -699,26 +708,25 @@ private fun LazyListScope.row(key: String, gutter: PageGutter, content: @Composa
 
 /**
  * The new-event button, at the page's bottom corner (over the day's pane on a large screen): a new
- * event on the chosen day. Not drawn where no calendar app takes one. In the scheme's second
- * colour, as Today's: the colour the chosen day wears in the grid.
+ * event on the chosen day, and by a long touch Tempo's field with that day at hand (step 12.3).
+ * Not drawn where no calendar app takes one. In the scheme's second colour, as Today's: the colour
+ * the chosen day wears in the grid.
  */
 @Composable
 private fun NewEventButton(view: MonthView, gutter: PageGutter, modifier: Modifier = Modifier) {
     val new = view.newEvent ?: return
     val locale = LocalLocale.current.platformLocale
     val date = DateTimeText.date(view.selected, locale, DateStyle.LONG, startsLine = false)
-    FloatingActionButton(
+    NewEventFab(
         onClick = { new(view.selected) },
+        onLongClick = { view.actions.writeEvent(view.selected) },
+        contentDescription = stringResource(R.string.month_new_event_on, date),
         modifier = modifier
             .navigationBarsPadding()
             .padding(gutter)
             .padding(ScreenMargin)
             .testTag(MonthTags.NEW_EVENT),
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Icon(TempoIcons.Plus, contentDescription = stringResource(R.string.month_new_event_on, date))
-    }
+    )
 }
 
 /**

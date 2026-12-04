@@ -36,6 +36,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.Month
 
@@ -223,6 +224,20 @@ class FromTextActivityTest {
             compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("Sat, 12 Dec"))
             compose.onNodeWithTag(FromTextTags.TITLE).assert(hasText("Dinner with Marco"))
             compose.onNodeWithTag(FromTextTags.OPEN).assertExists()
+        }
+    }
+
+    @Test
+    fun `from the month, the field opens with the month's day at hand`() {
+        ActivityScenario.launch<FromTextActivity>(Door.writing(app, LocalDate.of(2027, 1, 15))).use { scenario ->
+            assertThat(scenario.read().written).isEqualTo(Written(day = LocalDate.of(2027, 1, 15), attachable = false))
+        }
+    }
+
+    @Test
+    fun `a day that is no date opens the field with none`() {
+        ActivityScenario.launch<FromTextActivity>(written().putExtra(Door.EXTRA_DAY, "15/01/2027")).use { scenario ->
+            assertThat(scenario.read().written).isEqualTo(Written(day = null, attachable = false))
         }
     }
 
