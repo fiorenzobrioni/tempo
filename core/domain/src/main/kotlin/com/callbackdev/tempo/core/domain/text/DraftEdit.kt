@@ -142,6 +142,17 @@ data class DraftEdit(
         return copy(start = if (time == from) start else Chosen(time), end = moved, wholeDay = false)
     }
 
+    /**
+     * The start set to [time] as a value, and nothing else moved: a correction applied again to
+     * another reading of the text ([DraftCorrection.Start]), where an end written after it is the
+     * reader's word and is not to be carried along. The sheet's own gesture is [withStart].
+     */
+    internal fun startingAt(time: LocalTime): DraftEdit =
+        copy(start = if (time == start?.value) start else Chosen(time), wholeDay = false)
+
+    /** The end [withStart] carried along with a start, set again as it was: the length untouched. */
+    internal fun endMovedTo(time: LocalTime): DraftEdit = if (start == null) this else copy(end = Chosen(time))
+
     /** The reader set the end, which then speaks for the length too. Nothing to end without a start. */
     fun withEnd(time: LocalTime): DraftEdit {
         if (start == null) return this

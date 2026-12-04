@@ -10,11 +10,14 @@ import com.callbackdev.tempo.core.calendar.CalendarRead
 import com.callbackdev.tempo.core.calendar.CalendarSource
 import com.callbackdev.tempo.core.data.settings.SettingsRepository
 import com.callbackdev.tempo.core.domain.agenda.AgendaWindow
+import com.callbackdev.tempo.core.domain.text.CorrectedDraft
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.domain.text.TextEvent
 import com.callbackdev.tempo.core.domain.text.WayBack
+import com.callbackdev.tempo.core.domain.text.WrittenText
 import com.callbackdev.tempo.core.model.EventInstance
+import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.core.model.UserSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,12 +25,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
@@ -60,7 +65,11 @@ import javax.inject.Inject
  *   come back, and at each change of the calendar for [REVEAL_WINDOW] after, the same dates are
  *   read again, and an event that was not there is the one they saved ([WayBack]): the sheet says
  *   so from then on ([FromTextUiState.Done]). None found, the proposal stands as it was;
- * - a calendar app that did not open after all ([notOpened]) is said, not passed over in silence.
+ * - a calendar app that did not open after all ([notOpened]) is said, not passed over in silence;
+ * - a text written in the sheet's own field (PLANNING.md §11 step 12.1; ADR 0007) is given as it
+ *   changes ([type]) and read after a pause in the typing; the reader's corrections are kept apart
+ *   from each reading ([CorrectedDraft]) and weighed against the next, so the last word on each part
+ *   is theirs; and only what the sheet has shown is handed over ([leaving]).
  *
  * Nothing runs once the sheet is gone: the flows stop five seconds after it (`WhileSubscribed`),
  * and there is no timer in it at all (§9).
@@ -81,19 +90,33 @@ class FromTextViewModel @Inject constructor(
     /** The phone's clock; the tests' own. */
     internal var clock: Clock = Clock.systemDefaultZone()
 
+    /** How long the typing pauses before the field's text is read: the tests' own. */
+    internal var typingPause: Duration = TYPING_PAUSE
+
     /**
-     * A text and what was read in it, as corrected since: [which] of [drafts] is on screen.
+     * A text and what was read in it, with the reader's corrections: [which] of [drafts] is on
+     * screen.
      *
      * @property saved the drafts found saved in the calendar, each by its place among [drafts].
      */
     private data class Reading(
         val text: String,
-        val drafts: List<DraftEdit>,
+        val drafts: List<CorrectedDraft>,
         val which: Int = 0,
         val saved: Map<Int, SavedEvent> = emptyMap(),
     ) {
-        val draft: DraftEdit get() = drafts[which]
+        val draft: DraftEdit get() = drafts[which].draft
     }
+
+    /**
+     * The sheet opened on its own field rather than on a text handed over (PLANNING.md §11 step
+     * 12.1).
+     *
+     * @property day the date the month had chosen when the field was opened from it.
+     * @property pasted a text came by «Paste» since the field was last empty.
+     * @property order how a date of figures alone is read.
+     */
+    private data class Field(val day: LocalDate?, val pasted: Boolean, val order: NumericDateOrder)
 
     /**
      * What the dates around a draft held when it was handed to the calendar app, and when the
@@ -114,6 +137,11 @@ class FromTextViewModel @Inject constructor(
     private val reading = MutableStateFlow<Reading?>(null)
     private val rereads = MutableStateFlow(0)
     private val awaiting = MutableStateFlow<Awaiting?>(null)
+    private val writing = MutableStateFlow<Field?>(null)
+
+    /** The field's text as last given ([type]); [pending] while it waits for its reading. */
+    private var typed: String? = null
+    private var pending: String? = null
 
     /** The calendar app's page did not open when asked: until the reader's next return. */
     private val refused = MutableStateFlow(false)
@@ -150,13 +178,18 @@ class FromTextViewModel @Inject constructor(
         }
 
     /** Null until the text is read: the sheet comes up whole. */
-    val state: StateFlow<FromTextUiState?> = combine(reading, settings, snapshots, refused, ::build)
+    val state: StateFlow<FromTextUiState?> = combine(reading, settings, snapshots, refused, writing, ::build)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     init {
         // Back after the process was put away: the text is read again, as it was the first time.
         val text = saved.get<String>(KEY_TEXT)
-        if (text != null) load(text, saved[KEY_SUBJECT], order(saved[KEY_ORDER]))
+        if (saved.get<Boolean>(KEY_WRITTEN) == true) {
+            val day = saved.get<String>(KEY_DAY)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            open(Field(day, saved[KEY_PASTED] ?: false, order(saved[KEY_ORDER])), text.orEmpty())
+        } else if (text != null) {
+            load(text, saved[KEY_SUBJECT], order(saved[KEY_ORDER]))
+        }
     }
 
     /**
@@ -169,6 +202,101 @@ class FromTextViewModel @Inject constructor(
     fun start(text: String, subject: String?, order: NumericDateOrder) {
         if (reader == null) read(text, subject, order)
     }
+
+    /**
+     * The sheet's own field, empty, once (PLANNING.md §11 step 12.1): a sheet drawn again keeps
+     * what is written in it.
+     *
+     * @param day the date the month had chosen, offered when the text names a time and no day.
+     * @param order how a date of figures alone is read, from the reader's language.
+     */
+    fun write(day: LocalDate?, order: NumericDateOrder) {
+        if (writing.value != null || reading.value != null || reader != null) return
+        saved[KEY_WRITTEN] = true
+        saved[KEY_DAY] = day?.toString()
+        saved[KEY_ORDER] = order.name
+        saved[KEY_TEXT] = ""
+        saved[KEY_PASTED] = false
+        open(Field(day, pasted = false, order), "")
+    }
+
+    /**
+     * The field's text, at each change; [pasted] where it came by «Paste». The text the sheet has
+     * already is no change: a sheet drawn again gives it again, and nothing it holds is lost (the
+     * event the reader is saving in the calendar app above all). Another is read after
+     * [typingPause], the next change cancelling a reading still waiting; what was saved and what is
+     * awaited belong to the text that was.
+     */
+    fun type(text: String, pasted: Boolean = false) {
+        val door = writing.value ?: return
+        if (text == typed) {
+            if (pasted && !door.pasted && text.isNotEmpty()) mark(door.copy(pasted = true))
+            return
+        }
+        typed = text
+        // Once a paste came, the text is a message until the field is emptied.
+        mark(door.copy(pasted = text.isNotEmpty() && (door.pasted || pasted)))
+        saved[KEY_TEXT] = text.takeIf { it.length <= SAVED_LENGTH }
+        awaiting.value = null
+        reader?.cancel()
+        pending = text
+        reader = viewModelScope.launch {
+            delay(typingPause.toMillis())
+            readField(text)
+        }
+    }
+
+    /** «Write another»: the field empty, nothing written, corrected or saved left; the door as it was. */
+    fun clear() {
+        val door = writing.value ?: return
+        reader?.cancel()
+        pending = null
+        typed = ""
+        awaiting.value = null
+        mark(door.copy(pasted = false))
+        saved[KEY_TEXT] = ""
+        reading.value = empty()
+    }
+
+    private fun open(door: Field, text: String) {
+        writing.value = door
+        typed = text
+        if (text.isEmpty()) {
+            reading.value = empty()
+        } else {
+            pending = text
+            reader = viewModelScope.launch { readField(text) }
+        }
+    }
+
+    private fun mark(door: Field) {
+        writing.value = door
+        saved[KEY_PASTED] = door.pasted
+    }
+
+    /**
+     * Reads the field's [text], and weighs the reader's corrections against what it says: the
+     * corrections of each appointment it still names are kept where they still answer its words
+     * ([CorrectedDraft.again]). An empty field starts again from nothing.
+     */
+    private suspend fun readField(text: String) {
+        val door = writing.value ?: return
+        val now = ZonedDateTime.now(clock)
+        val read = withContext(Dispatchers.Default) {
+            if (text.isBlank()) emptyList() else read(text, null, now, door.order)
+        }.ifEmpty { listOf(DraftEdit()) }
+        reading.update { old ->
+            val kept = old?.drafts?.takeIf { text.isNotBlank() }.orEmpty()
+            Reading(
+                text = text,
+                drafts = read.mapIndexed { n, draft -> kept.getOrNull(n)?.again(draft) ?: CorrectedDraft(draft) },
+                which = (old?.which ?: 0).coerceIn(read.indices),
+            )
+        }
+        if (pending == text) pending = null
+    }
+
+    private fun empty() = Reading("", listOf(CorrectedDraft(DraftEdit())))
 
     /** Reads [text] in place of whatever was read before: the corrections made to that are gone with it. */
     fun read(text: String, subject: String?, order: NumericDateOrder) {
@@ -186,13 +314,14 @@ class FromTextViewModel @Inject constructor(
         awaiting.value = null
         reader = viewModelScope.launch {
             val now = ZonedDateTime.now(clock)
-            val drafts = withContext(Dispatchers.Default) {
-                TextEvent.read(text, subject, now.toLocalDate(), now.zone, order).drafts.map(DraftEdit::of)
-            }
+            val drafts = withContext(Dispatchers.Default) { read(text, subject, now, order) }
             // A text with nothing in it still has a sheet to draw: one that found no date.
-            reading.value = Reading(text, drafts.ifEmpty { listOf(DraftEdit()) })
+            reading.value = Reading(text, drafts.ifEmpty { listOf(DraftEdit()) }.map(::CorrectedDraft))
         }
     }
+
+    private fun read(text: String, subject: String?, now: ZonedDateTime, order: NumericDateOrder): List<DraftEdit> =
+        TextEvent.read(text, subject, now.toLocalDate(), now.zone, order).drafts.map(DraftEdit::of)
 
     fun setTitle(text: String) = correct { it.withTitle(text) }
 
@@ -262,19 +391,50 @@ class FromTextViewModel @Inject constructor(
     }
 
     /**
-     * «Open in calendar», before the calendar app's page opens: the dates around the draft on
-     * screen are read as they are, in every calendar, and kept in memory; what is there when the
-     * reader comes back and is not there now is the event they saved. Returns once they are read,
-     * which is when the caller opens the page. Without the permission nothing is read, and nothing
-     * is looked for on the way back: the proposal stands.
+     * «Open in calendar», before the calendar app's page opens, with the event the sheet showed
+     * under the reader's finger ([shown]); returns the event to hand over, or null for none.
+     *
+     * The field's text still waiting for its pause is read at once: "alle 20" typed and the button
+     * touched before the pause must not hand over the "alle 2" the sheet still showed. Where that
+     * reading changes the event, nothing is handed over, and the sheet shows the event as it now
+     * stands for a second touch: only what was shown is handed over (ADR 0007, decision 4).
+     *
+     * Then the dates around the draft on screen are read as they are, in every calendar, and kept
+     * in memory; what is there when the reader comes back and is not there now is the event they
+     * saved. Returns once they are read, which is when the caller opens the page. Without the
+     * permission nothing is read, and nothing is looked for on the way back: the proposal stands.
      */
-    suspend fun leaving() {
-        val read = reading.value ?: return
-        val date = read.draft.date?.value ?: return
+    suspend fun leaving(shown: FilledEvent): FilledEvent? {
+        var event = shown
+        val waiting = pending
+        if (waiting != null) {
+            reader?.cancel()
+            readField(waiting)
+            val now = filled() ?: return null
+            if (!now.sameEvent(shown)) return null
+            // The same event; its notes, where the text goes with it, are the text as it now is.
+            event = now
+        }
+        val read = reading.value ?: return event
+        val date = read.draft.date?.value ?: return event
         val now = ZonedDateTime.now(clock)
         val windows = WayBack.windows(now.toLocalDate(), date, now.zone)
         awaiting.value = held(windows)?.let { Awaiting(read.which, windows, WayBack.known(it)) }
+        return event
     }
+
+    /** The event as the sheet would hand it over now, as its state builds it; null where it has no date. */
+    private suspend fun filled(): FilledEvent? {
+        val read = reading.value ?: return null
+        val state =
+            build(read, settings.first(), Snapshot(null, null, canOpen = true), notOpened = false, writing.value)
+        return (state as? FromTextUiState.Proposal)?.filled
+    }
+
+    /** The same event in the calendar, whatever its notes. */
+    private fun FilledEvent.sameEvent(other: FilledEvent) =
+        title == other.title && place == other.place && begin == other.begin && end == other.end &&
+            allDay == other.allDay
 
     /** What [windows] hold, in every calendar; null where the calendar cannot be read. */
     private suspend fun held(windows: List<AgendaWindow>): List<EventInstance>? {
@@ -306,7 +466,7 @@ class FromTextViewModel @Inject constructor(
         }
     }
 
-    private fun correct(change: (DraftEdit) -> DraftEdit) = reading.update { read ->
+    private fun correct(change: (CorrectedDraft) -> CorrectedDraft) = reading.update { read ->
         read?.copy(drafts = read.drafts.mapIndexed { n, draft -> if (n == read.which) change(draft) else draft })
     }
 
@@ -315,11 +475,12 @@ class FromTextViewModel @Inject constructor(
         settings: UserSettings,
         snapshot: Snapshot,
         notOpened: Boolean,
+        door: Field?,
     ): FromTextUiState? {
         if (reading == null) return null
         return fromTextState(
             text = reading.text,
-            drafts = reading.drafts,
+            drafts = reading.drafts.map { it.draft },
             which = reading.which,
             settings = settings,
             // The read of another date, one correction ago, says nothing of this one.
@@ -327,6 +488,7 @@ class FromTextViewModel @Inject constructor(
             canOpen = snapshot.canOpen && !notOpened,
             now = ZonedDateTime.now(clock),
             saved = reading.saved,
+            written = door?.let { Written(it.day, WrittenText.isMessage(reading.text, it.pasted)) },
         )
     }
 
@@ -335,6 +497,13 @@ class FromTextViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /**
+         * The pause in the typing after which the field's text is read. The reading itself takes a
+         * small part of it; the pause is for the eye (an hour read as "alle 2" while "alle 20" is
+         * being typed would flicker), and short enough that the proposal keeps up.
+         */
+        val TYPING_PAUSE: Duration = Duration.ofMillis(250)
 
         /**
          * How long after the reader's return the event they saved is looked for: long enough for a
@@ -346,6 +515,9 @@ class FromTextViewModel @Inject constructor(
         const val KEY_TEXT = "text"
         const val KEY_SUBJECT = "subject"
         const val KEY_ORDER = "order"
+        const val KEY_WRITTEN = "written"
+        const val KEY_DAY = "day"
+        const val KEY_PASTED = "pasted"
 
         /**
          * The longest text kept in the saved state, which Android carries in a transaction with

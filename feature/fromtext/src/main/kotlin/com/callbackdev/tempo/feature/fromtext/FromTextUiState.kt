@@ -7,6 +7,7 @@ import com.callbackdev.tempo.core.domain.text.DraftDay
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftMark
 import com.callbackdev.tempo.core.domain.text.SkippedTime
+import com.callbackdev.tempo.core.domain.text.WrittenText
 import com.callbackdev.tempo.core.model.ClockFormat
 import com.callbackdev.tempo.core.model.DraftNote
 import com.callbackdev.tempo.core.model.EventInstance
@@ -27,6 +28,8 @@ import java.time.ZonedDateTime
  * @property which the appointment shown, from 0, of the [count] the text names.
  * @property canOpen whether an app on the phone takes a new event: the button is not drawn
  *   otherwise, and the sheet says why.
+ * @property written the sheet's own field, where the reader writes the text (PLANNING.md §11 step
+ *   12.1); null for a text handed over.
  */
 sealed interface FromTextUiState {
     val text: String
@@ -37,6 +40,7 @@ sealed interface FromTextUiState {
     val zone: ZoneId
     val clockFormat: ClockFormat
     val canOpen: Boolean
+    val written: Written?
 
     /** What is underlined in [text]: the parts read in it that the draft still says. */
     val marks: List<DraftMark> get() = draft.marks()
@@ -67,9 +71,14 @@ sealed interface FromTextUiState {
         val notes: List<DraftNote>,
         val skipped: SkippedTime?,
         val attach: Boolean,
+        override val written: Written? = null,
     ) : FromTextUiState {
-        /** The event as it would be handed over now. */
-        val filled: FilledEvent? get() = draft.filled(text.takeIf { attach }, zone)
+        /**
+         * The event as it would be handed over now: the text in its notes where the reader attaches
+         * it and, written in the field, where it is a message rather than the sentence the event
+         * was made from.
+         */
+        val filled: FilledEvent? get() = draft.filled(text.takeIf { attach && written?.attachable != false }, zone)
     }
 
     /**
@@ -89,6 +98,7 @@ sealed interface FromTextUiState {
         override val clockFormat: ClockFormat,
         override val canOpen: Boolean,
         val cut: Boolean,
+        override val written: Written? = null,
     ) : FromTextUiState
 
     /**
@@ -115,8 +125,20 @@ sealed interface FromTextUiState {
         val canView: Boolean,
         val left: Int,
         val next: Int?,
+        override val written: Written? = null,
     ) : FromTextUiState
 }
+
+/**
+ * The sheet's own field, where the reader writes the text rather than hands it over (PLANNING.md §11
+ * step 12.1; ADR 0007).
+ *
+ * @property day the date the month had chosen when the field was opened from it: offered, never
+ *   taken, for a text that names a time and no day. Null from the launcher and from Today.
+ * @property attachable the text is a message rather than a sentence typed ([WrittenText.isMessage]):
+ *   only then may it go into the event's notes, and «Attach the message» is offered.
+ */
+data class Written(val day: LocalDate?, val attachable: Boolean)
 
 /**
  * An event found in the calendar after the sheet handed one over ([FromTextUiState.Done]).
@@ -135,6 +157,7 @@ data class SavedEvent(val event: EventInstance, val canView: Boolean)
  *   has no date. Weighed with the reader's own choices, as Today weighs a day.
  * @param saved the drafts found saved in the calendar, each by its place among [drafts]: one of
  *   them on screen is [FromTextUiState.Done].
+ * @param written the sheet's own field; null for a text handed over.
  */
 internal fun fromTextState(
     text: String,
@@ -145,6 +168,7 @@ internal fun fromTextState(
     canOpen: Boolean,
     now: ZonedDateTime,
     saved: Map<Int, SavedEvent> = emptyMap(),
+    written: Written? = null,
 ): FromTextUiState {
     val draft = drafts[which]
     val zone = now.zone
@@ -164,6 +188,7 @@ internal fun fromTextState(
             canView = found.canView,
             left = left.size,
             next = left.firstOrNull(),
+            written = written,
         )
     }
     val date = draft.date?.value
@@ -179,6 +204,7 @@ internal fun fromTextState(
             clockFormat = settings.clockFormat,
             canOpen = canOpen,
             cut = draft.cut,
+            written = written,
         )
     }
     val day = (read as? CalendarRead.Read)?.let {
@@ -208,5 +234,6 @@ internal fun fromTextState(
         notes = draft.notes(today, zone),
         skipped = draft.skipped(zone),
         attach = settings.attachMessage,
+        written = written,
     )
 }

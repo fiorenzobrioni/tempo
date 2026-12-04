@@ -18,9 +18,11 @@ import com.callbackdev.tempo.core.calendar.CalendarIntents
 import com.callbackdev.tempo.core.calendar.CalendarSource
 import com.callbackdev.tempo.core.data.settings.SettingsRepository
 import com.callbackdev.tempo.core.domain.text.DraftDay
+import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.model.CalendarChoice
 import com.callbackdev.tempo.core.model.DraftNote
+import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.Done
 import com.callbackdev.tempo.feature.fromtext.FromTextUiState.NoDate
@@ -48,6 +50,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -628,11 +631,253 @@ class FromTextViewModelTest {
         assertThat((model.state.value as Proposal).text).isEqualTo(s.DINNER)
     }
 
+    // The sheet's own field (PLANNING.md §11 step 12.1): a text that changes as the reader types.
+
+    /** The field, opened empty; its text read [pause] after the typing stops. */
+    private fun writing(
+        pause: Duration = Duration.ofMillis(20),
+        day: LocalDate? = null,
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): FromTextViewModel = viewModel(saved).also {
+        it.typingPause = pause
+        it.write(day, NumericDateOrder.DAY_MONTH)
+    }
+
+    @Test
+    fun `the field opens empty, with nothing read and nothing asked of the calendar`() {
+        val model = writing(day = LocalDate.of(2026, 12, 10))
+        val state = model.noDate()
+        assertThat(state.text).isEmpty()
+        assertThat(state.draft).isEqualTo(DraftEdit())
+        assertThat(state.written).isEqualTo(Written(day = LocalDate.of(2026, 12, 10), attachable = false))
+        assertThat(FakeCalendarProvider.windows).isEmpty()
+        // Opened again (the sheet drawn again), it keeps what it has.
+        model.type("cena domani alle 20")
+        model.proposal()
+        model.write(null, NumericDateOrder.DAY_MONTH)
+        assertThat(model.proposal().written?.day).isEqualTo(LocalDate.of(2026, 12, 10))
+    }
+
+    @Test
+    fun `a text handed over is no field`() {
+        assertThat(started().proposal().written).isNull()
+    }
+
+    @Test
+    fun `the words are read once the typing pauses, and a burst of keystrokes once`() {
+        val model = writing(pause = Duration.ofMillis(300))
+        // Added to from the reading's threads.
+        val seen = java.util.concurrent.CopyOnWriteArrayList<String>()
+        scope.launch { model.state.collect { it?.let { state -> seen += state.text } } }
+        val words = "cena con Marco venerdì alle 20"
+        val typed = words.indices.map { words.substring(0, it + 1) }
+        typed.forEach { model.type(it) }
+        val state = model.proposal { it.text == words }
+        assertThat(state.date).isEqualTo(LocalDate.of(2026, 12, 4))
+        assertThat(state.draft.start?.value).isEqualTo(LocalTime.of(20, 0))
+        assertThat(state.draft.title).isNotNull()
+        // Nothing between the empty field and the last keystroke was ever read.
+        assertThat(seen.toSet()).containsExactly("", words)
+    }
+
+    @Test
+    fun `nothing is read before the pause`() {
+        val model = writing(pause = Duration.ofHours(1))
+        model.noDate()
+        model.type("cena domani alle 20")
+        runBlocking { delay(200) }
+        assertThat(model.state.value?.text).isEmpty()
+    }
+
+    @Test
+    fun `a correction stays while other words are written, and gives way to its part written anew`() {
+        val model = writing()
+        model.type("cena domani alle 20")
+        model.proposal { it.draft.start?.value == LocalTime.of(20, 0) }
+        model.setStart(LocalTime.of(20, 30))
+        model.proposal { it.draft.start?.value == LocalTime.of(20, 30) }
+        model.type("cena domani alle 20 in via Roma 3")
+        val kept = model.proposal { it.draft.place != null }
+        assertThat(kept.draft.start?.value).isEqualTo(LocalTime.of(20, 30))
+        assertThat(kept.draft.place?.value).isEqualTo("via Roma 3")
+        model.type("cena domani alle 21 in via Roma 3")
+        val written = model.proposal { it.draft.start?.value == LocalTime.of(21, 0) }
+        assertThat(written.marks.map { it.part }).contains(DraftPart.START)
+    }
+
+    @Test
+    fun `a word that is a date makes a whole day`() {
+        val model = writing()
+        model.noDate()
+        model.type("domani")
+        val state = model.proposal()
+        assertThat(state.date).isEqualTo(LocalDate.of(2026, 12, 4))
+        assertThat(state.draft.allDay).isTrue()
+    }
+
+    @Test
+    fun `the field emptied starts again from nothing, its paste and its corrections gone`() {
+        val model = writing()
+        model.type("cena domani alle 20", pasted = true)
+        assertThat(model.proposal().written?.attachable).isTrue()
+        model.setTitle("Da Luca")
+        model.proposal { it.draft.title?.value == "Da Luca" }
+        model.type("")
+        val empty = model.noDate { it.text.isEmpty() }
+        assertThat(empty.written?.attachable).isFalse()
+        assertThat(empty.draft).isEqualTo(DraftEdit())
+        model.type("cena domani alle 20")
+        val again = model.proposal { it.text == "cena domani alle 20" }
+        assertThat(again.draft.title?.value).isNotEqualTo("Da Luca")
+        assertThat(again.written?.attachable).isFalse()
+    }
+
+    @Test
+    fun `a sentence typed is attached to nothing, a message is`() {
+        val model = writing()
+        model.type("cena domani alle 20")
+        val sentence = model.proposal()
+        assertThat(sentence.attach).isTrue()
+        assertThat(sentence.filled?.description).isNull()
+        val message = "Cena domani alle 20.\nPorta il vino."
+        model.type(message)
+        assertThat(model.proposal { it.text == message }.filled?.description).isEqualTo(message)
+    }
+
+    @Test
+    fun `the calendar is read once for a date the keystrokes leave as it was`() {
+        val model = writing()
+        model.type("cena domani")
+        model.proposal()
+        val asked = FakeCalendarProvider.windows.size
+        for (text in listOf("cena domani a", "cena domani alle", "cena domani alle 2", "cena domani alle 20")) {
+            model.type(text)
+            model.proposal { it.text == text }
+        }
+        assertThat(model.proposal().draft.start?.value).isEqualTo(LocalTime.of(20, 0))
+        assertThat(FakeCalendarProvider.windows.size).isEqualTo(asked)
+    }
+
+    @Test
+    fun `a correction of an appointment the text no longer names goes with it`() {
+        val two = s.TWO_VISITS
+        val model = writing()
+        model.type(two)
+        assertThat(model.proposal { it.count == 2 }.which).isEqualTo(0)
+        model.show(1)
+        model.setStart(LocalTime.of(9, 30))
+        model.proposal { it.which == 1 && it.draft.start?.value == LocalTime.of(9, 30) }
+        model.type("First visit on 15/1 at 9.")
+        assertThat(model.proposal { it.count == 1 }.which).isEqualTo(0)
+        model.type(two)
+        model.proposal { it.count == 2 }
+        model.show(1)
+        assertThat(model.proposal { it.which == 1 }.draft.start?.value).isEqualTo(LocalTime.of(9, 0))
+    }
+
+    @Test
+    fun `write another empties the field, and keeps its door`() {
+        val model = writing(day = LocalDate.of(2026, 12, 10))
+        model.type("cena domani alle 20", pasted = true)
+        model.proposal()
+        model.clear()
+        val state = model.noDate { it.text.isEmpty() }
+        assertThat(state.written).isEqualTo(Written(day = LocalDate.of(2026, 12, 10), attachable = false))
+        assertThat(state.draft).isEqualTo(DraftEdit())
+    }
+
+    @Test
+    fun `the field comes back from the saved state, its door, its day, its text and its paste`() {
+        val saved = SavedStateHandle()
+        val first = writing(day = LocalDate.of(2026, 12, 10), saved = saved)
+        first.type("cena domani alle 20", pasted = true)
+        first.proposal()
+        val back = viewModel(saved)
+        val state = back.proposal()
+        assertThat(state.text).isEqualTo("cena domani alle 20")
+        assertThat(state.written).isEqualTo(Written(day = LocalDate.of(2026, 12, 10), attachable = true))
+        // Brought back, the field gives its text again: it is no change.
+        back.type("cena domani alle 20")
+        assertThat(back.proposal().written?.attachable).isTrue()
+    }
+
+    @Test
+    fun `a reading still waiting is made at once on the way out, and what it changed is shown, not handed over`() {
+        val model = writing()
+        model.type("cena domani alle 2")
+        val shown =
+            checkNotNull(model.proposal { it.draft.start?.value == LocalTime.of(14, 0) && it.day != null }.filled)
+        model.typingPause = Duration.ofHours(1)
+        model.type("cena domani alle 20")
+        val asked = FakeCalendarProvider.windows.size
+        assertThat(model.leave(shown)).isNull()
+        // Nothing handed over: nothing read around it, nothing awaited.
+        assertThat(FakeCalendarProvider.windows.size).isEqualTo(asked)
+        val now = model.proposal { it.draft.start?.value == LocalTime.of(20, 0) }
+        val handed = model.leave(checkNotNull(now.filled))
+        assertThat(handed?.begin).isEqualTo(s.at("2026-12-04T20:00").toInstant())
+    }
+
+    @Test
+    fun `a reading still waiting that changes nothing of the event hands it over, its notes as the text now is`() {
+        val model = writing()
+        val first = "Cena domani alle 20.\nPorta il vino"
+        model.type(first)
+        val shown = checkNotNull(model.proposal { it.text == first }.filled)
+        model.typingPause = Duration.ofHours(1)
+        val longer = "$first e il dolce."
+        model.type(longer)
+        val handed = model.leave(shown)
+        assertThat(handed?.begin).isEqualTo(shown.begin)
+        assertThat(handed?.description).isEqualTo(longer)
+    }
+
+    @Test
+    fun `with nothing waiting, the event shown is handed over`() {
+        val model = writing()
+        model.type("cena domani alle 20")
+        val shown = checkNotNull(model.proposal().filled)
+        assertThat(model.leave(shown)).isEqualTo(shown)
+    }
+
+    @Test
+    fun `the same text given again while the reader is away keeps the way back`() {
+        val model = writing()
+        val text = "Dinner tomorrow at 8pm"
+        model.type(text)
+        model.proposal()
+        model.leave()
+        // The sheet drawn again, the phone turned in the calendar app's editor: its field gives its text again.
+        model.turning()
+        model.type(text)
+        val saved = s.timed(30, "2026-12-04T20:00", "2026-12-04T21:00", "Dinner")
+        FakeCalendarProvider.instances = listOf(saved)
+        model.reread()
+        assertThat(model.done().event.eventId).isEqualTo(saved.eventId)
+    }
+
+    @Test
+    fun `another text while the reader is away is no way back`() {
+        val model = writing()
+        model.type("Dinner tomorrow at 8pm")
+        model.proposal()
+        model.leave()
+        model.type("Dinner tomorrow at 8pm with Luca")
+        model.proposal { it.text.endsWith("Luca") }
+        FakeCalendarProvider.instances = listOf(s.timed(30, "2026-12-04T20:00", "2026-12-04T21:00", "Dinner"))
+        reads(1) { model.reread() }
+        assertThat(model.state.value).isInstanceOf(Proposal::class.java)
+    }
+
     private fun FromTextViewModel.done(what: (Done) -> Boolean = { true }): Done =
         runBlocking { withTimeout(WAIT_MILLIS) { state.filterIsInstance<Done>().first(what) } }
 
-    /** «Open in calendar», up to where the calendar app's page would open. */
-    private fun FromTextViewModel.leave() = runBlocking { leaving() }
+    /**
+     * «Open in calendar», up to where the calendar app's page would open, with the event the sheet
+     * shows (or [shown]); returns what the view model hands over.
+     */
+    private fun FromTextViewModel.leave(shown: FilledEvent? = (state.value as? Proposal)?.filled): FilledEvent? =
+        runBlocking { leaving(shown ?: FilledEvent(title = null, begin = s.now.toInstant(), end = s.now.toInstant())) }
 
     /** The calendar changed: the observer's burst is waited for by whoever waits for its read. */
     private fun changed() = app.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null)

@@ -166,8 +166,9 @@ fun FromTextRoute(
         // A second touch while the first is on its way opens nothing twice.
         if (leaving?.isActive != true) {
             leaving = scope.launch {
-                viewModel.leaving()
-                onOpen(event)
+                // What the view model hands back: the event shown, or none where the field's
+                // text, read at once, changed it (the sheet then shows it for a second touch).
+                viewModel.leaving(event)?.let(onOpen)
             }
         }
     }

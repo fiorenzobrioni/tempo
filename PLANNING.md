@@ -20,7 +20,7 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail, archive 04; 12.1 is next. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; 12.2 is next. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -319,6 +319,8 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 - **`TextEvent`** (Phase 11, steps 11.1 and 11.2; §4.8): a text → the events it proposes, `TextEvent.read(text, subject, today, zone, order)` → `TextReading`. For each its date, its time, its end or its length, its title and its place, each with where it was read, the other dates it could mean, and as notes what could not be read: never a guessed date, and a title and a place that are the text's own words (or, for a title, «Appuntamento · X» and the email's subject). One draft, or one for each appointment named with a date and a time of its own, five at most. Italian and English together, whatever the phone's language. Under it, `internal` to the module: `TextTokens` (the text cut once, every token with its place), `TextDates` (every date and time of a text), `Days` and `Clocks` (the forms), `TextWords` (the vocabulary), `TextLabels` (the emoji and the words with a colon a template puts before a value), `TextRest` (what the dates left unread, said as it is written), `Places` and `Titles` (`TextPlaces.kt`, `TextTitles.kt`), `TextLexicon` (their words: appointments, trades, places of care, greetings and formulas).
 - **`DraftDay`** (step 11.3; package `text`): what a draft's date already holds, for the one sentence said before the event is handed over (ADR 0006, decision 5). `DraftDay.of(begin, end, allDay, day, now, zone)`, the date an `AgendaDay` of `AgendaBuilder.days` with the reader's choices, so hidden calendars and declined invitations count as on Today. A structure, never a string: `Free` (no event with a time on the date); `Overlaps(first, others)` (the events that take the draft's time, the first to start named and the rest counted); `Fits(previous, next)` (the draft's time is free: from the end of the last event before it to the start of the first after it, either null where nothing stands; on today an event already over is not where the free time starts); for a draft of the whole day, `Holds(count, first)` (the date's events with a time). Beside any of them, `allDay`: the date's all-day row as Today lists it. Null for a date before today: the draft's `Past` says it. What takes time is `FreeTime`'s rule (`EventInstance.takesTime`: not an event that leaves the reader free, not a declined invitation; a moment takes none), so a date whose events take no time is `Fits(null, null)` and not `Free`: it is not empty. A draft with no end is weighed as an hour (`UNSAID_LENGTH`, the hour the door adds), and one that runs past midnight against its own date alone.
 - **`DraftEdit`** (step 11.4; package `text`): the draft as the reader corrects it on the sheet, from `DraftEdit.of(draft)`. Every value is a `Chosen(value, span)`: the span where it was read in the text, null once the value is the reader's own, so what is underlined is always what the proposal still says (`marks()`: the date, the start, the end or the length, the place, the title, never two over the same characters, and no time under a whole day). The corrections return a new draft: `withTitle`, `withPlace`, `withDate` (an alternative is swapped with the date shown; a date of the reader's own keeps the read one offered, `OFFERED` at most), `choose(index)`, `withStart` (an end read as a clock time moves with it, the length kept), `withEnd`, `withWholeDay`, `without(part)` («Not this»: the date gives way to its next alternative or to none, the start takes the end and the length with it). `times(zone)` is the draft's two instants, for `DraftDay.of` and the door: a whole day as its date's midnights UTC (§4.2), an end before its start on the next day, a length added to the start, an end equal to its start or unsaid null (weighed as an hour, handed over as one). `notes(today, zone)` is what the reader is told of the draft as it stands, in the order said (`Past`, `WeekdayMismatch`, then `SkippedByClocks`, `VagueTime` or `NoTime`, `Cut`; with no date `NoDate` or `TimeWithoutDate`): a note goes when its reason goes. `skipped(zone)` gives the time no clock shows that night and the one shown in its place. `filled(description, zone)` is the `FilledEvent`, null without a date. Pure, never a string.
+- **`CorrectedDraft` and `DraftCorrection`** (step 12.1; package `text`, `DraftCorrection.kt`): the reader's corrections kept apart from the reading, so a text that changes under their fingers can be read again without losing them (ADR 0007, decision 3). `CorrectedDraft(read, corrections)`: `read` the draft as the parser gave it, `corrections` every gesture in its order, `draft` the one read with each applied. Its gestures are `DraftEdit`'s (`withTitle`, `withPlace`, `withDate`, `choose(index)`, `withStart`, `withEnd`, `withWholeDay`, `without(part)`), each recorded as a `DraftCorrection`: `Title`, `Place`, `Date`, `Start`, `End`, `WholeDay`, `Drop`. A correction is a value, never a movement: the end `withStart` carries along is an `End(…, moved = true)` of its own, which leaves the length as it was, and a `Start` applied again sets the start alone; `choose(index)` is the `Date` it chose. `again(read)` weighs the corrections against a new reading: the date, the times, the whole day and a part refused keep what the reading said of their part when they were made (`over`; for an end, the end and the length read) and hold while the new reading says the same value, however written; otherwise they are dropped, for good, and the words win. The title and the place always hold. For a text that never changes every correction holds, and `draft` is exactly what the gestures gave one by one (`DraftCorrectionTest` pins it over every gesture and several texts). Nothing is folded: the list grows with the reader's gestures.
+- **`WrittenText`** (step 12.1; package `text`): `isMessage(text, pasted)`, whether a text written in the sheet's own field is a message rather than a sentence typed: it came by «Paste», runs over more than one line, or is longer than `SENTENCE_LENGTH` (100). Only a message may go into the event's notes (ADR 0007, decision 6).
 - **`WayBack`** (step 11.5; package `text`; ADR 0006, decision 7): how the sheet knows the event it handed over was saved, without trusting the calendar app to say so. `dates(today, date)`, the dates read as the reader leaves and again as they return: from the earlier of today and the draft's date, less a day, to the later of them plus 31 days (`windows(…)`, the same as `AgendaWindow`s), wide enough for an event the reader moved in the editor; where the two are more than 62 days apart (`DAYS_APART`: a deadline years ahead, a date long gone), two stretches, each date with its own 31 days and nothing of what lies between, so years of every calendar are never read to find one event (§15, 4 Dec 2026). `known(instances)`, the ids of the events there on the way out; `saved(instances, known)`, on the way back, the event whose **id** was not among them: the first to start, never a cancelled one, and found whatever calendar it is in and whatever the reader hides on Today. By id and not by `NewEvents`' key of id and start: an event that was already there and moved while the reader was away (a sync, a drag in the calendar app) has a new start and the same id, and is not the one they saved. Beside it, `TextEvent.order(pattern)`: which figure of a date of figures alone is the day, from the locale's own pattern for a day and a month (`:app` asks Android for it; the first of `d` and `M` outside quotes decides).
 - **`AgendaSections`**: the agenda's days as Today lays them out: today, tomorrow in full, the days after it compact, and every run of empty days folded into one row (§15, 9 Oct 2026).
 - **`AgendaFit`** (pure arithmetic, as Passo's `GlanceLayout`): given a card's granted size in dp, the header's choice and the text sizes measured in the system face, how many event rows fit, which form the card takes, and what the "N more" line says. Pinned by tests at the family's reference grants (one row ≈ 85 dp tall, two ≈ 189; widths 2 cells ≈ 159 dp, 3 ≈ 250, 4 ≈ 340).
@@ -509,8 +511,11 @@ cannot keep one is stopped and asked):
   unchanged, the last word part by part, the field's layout under the keyboard, and a check on
   the phone after 12.2.
 
-- [ ] **12.1 Reading as the reader types** (`:core:domain`, `:feature:fromtext`'s view model; no
+- [x] **12.1 Reading as the reader types** (`:core:domain`, `:feature:fromtext`'s view model; no
   screen). The sheet draws as before; the view model learns a text that changes.
+  Built on 4 Dec 2026: `CorrectedDraft` and `DraftCorrection`, `WrittenText`, the view model's
+  field and their tests; what changed from this plan (a class in place of `corrected(…)`, real
+  time in the view model's tests) and what 12.2 finds in §15, «Step 12.1 built».
   - **The corrections, kept as what they are** (`:core:domain`, `text/DraftCorrection.kt`). Today
     a correction changes the draft in place (`DraftEdit.withDate`, …), so a new reading of the text
     could only start from nothing. A `DraftCorrection`, sealed: `Title(text)`, `Place(text)`,
@@ -1024,3 +1029,70 @@ crowded. That both new doors are hidden behind a long press (the launcher's icon
 said to the owner as the cost of drawing nothing new; the guide is their way in.
 
 **What was measured.** Nothing built and no Gradle run: a step of documents.
+
+### Step 12.1 built (owner, 4 Dec 2026)
+
+The owner: "Implementa 12.1". Built on `claude/typed-event`, as §11's step says, with the
+review's corrections of the same day.
+
+**What was built.**
+
+- `:core:domain`, `text/DraftCorrection.kt`: `DraftCorrection` (`Title`, `Place`, `Date`,
+  `Start`, `End`, `WholeDay`, `Drop`), each with `holds(read)` and `applyTo(draft)`, and
+  `CorrectedDraft(read, corrections)`, whose `draft` is the reading with every correction
+  applied, whose gestures are `DraftEdit`'s by name, and whose `again(read)` weighs the
+  corrections against a new reading (§6). `DraftEdit` gains two internal functions for the replay:
+  `startingAt(time)` (the start alone) and `endMovedTo(time)` (the end `withStart` carried, the
+  length untouched). `text/WrittenText.kt`: `isMessage(text, pasted)`.
+- `:feature:fromtext`: `FromTextViewModel` keeps a `CorrectedDraft` for each appointment; every
+  `set…` is a gesture of it. New: `write(day, order)`, `type(text, pasted)`, `clear()`, and
+  `leaving(shown): FilledEvent?`; the field's door (`Field`: its day, whether a paste came, the
+  numeric order) and its keys in the saved state (`written`, `day`, `pasted`, beside `text` and
+  `order`). `FromTextUiState` gains `written: Written?` on every state (`Written(day,
+  attachable)`), and `Proposal.filled` attaches the text only where it is a message.
+  `FromTextRoute` opens what `leaving` hands back.
+
+**What changed from the plan, and why.**
+
+- **A class, not a function.** The plan named `DraftEdit.corrected(read, by): Corrected(draft,
+  kept)`. Built as `CorrectedDraft(read, corrections)`: the reading and its corrections travel
+  together, the `over` of each gesture is taken from `read` where the gesture is made (the view
+  model no longer needs to know what a part said), and `again` is the plan's rule.
+- **Nothing folded.** Every gesture is kept, the title field's keystrokes too. Folding a
+  correction into the one before it changes small things (a title typed back to the one read is
+  underlined again if folded, not if kept), and the plan's proof is that a text handed over gives
+  exactly what the gestures gave. The list grows with the reader's gestures; replaying it costs
+  nothing to see.
+- **An end with no start to end is no correction.** `withEnd` does nothing on a draft with no
+  start, so nothing is recorded: a gesture that changed nothing on screen must not take effect
+  later, when the text gains a start.
+- **The field emptied forgets its corrections** (the plan said the paste only): an empty field is
+  a new event, and a title corrected for the old one must not be the next one's.
+- **Real time in the view model's tests.** The suite reads on real threads, its main dispatcher
+  `Unconfined` and every test waiting for the state it expects (its own note says why); virtual
+  time would not drive the reading's `withContext(Dispatchers.Default)`. The pause is an
+  `internal var typingPause`, set by each test as `clock` is: 20 ms where it does not matter,
+  300 ms for the burst of keystrokes, an hour where a reading must still be waiting.
+- **What `leaving` compares.** The event read at once is the one shown when its title, place,
+  begin, end and whole day are; its notes are not compared (where the text goes with it, the
+  notes are the text, which has changed by definition), and the event handed over carries the
+  text as it now is. With no reading waiting, the event shown is handed over as before.
+
+**What was measured.** `spotlessApply`; then `test` (`:core:domain` 633 tests, `:feature:fromtext`
+118, `:app` 34), `:app:lintDebug` and `:app:checkForbiddenPermissions`, each its own run, green.
+`FromTextViewModelTest` was run twice more on its own, green both times (it waits on real time).
+Every Phase 11 test passes, the only change to them the helper that calls `leaving`.
+`DraftCorrectionTest` pins the equivalence over ten gestures and six texts, the 12th of October
+read in "10/12" among them. Two of the new tests failed first and were tests' faults, said here
+for the next session: "10/12" is also the 12th of October, an alternative (§4.8, rule 2), so the
+date cases use days over 12; and a `show(1)` given before a text of two appointments is read is
+brought back to 0, so a test waits for the reading before it turns to the second. No screen
+changed: no screenshot to look at.
+
+**What 12.2 finds.** The view model's field as above: the sheet calls `write` once (12.2's door,
+with `day` null until 12.3 gives the month's), `type(text)` at each change of its field (the
+same text again is harmless, so a `snapshotFlow` that emits on every collection is safe), and
+`type(text, pasted = true)` from «Paste»; `clear()` for «Write another». The state's `written`
+says the sheet is the field's (`written.day` for the month's day button, `written.attachable` for
+«Attach the message»); an empty field is `NoDate` with an empty text and `DraftEdit()`. The
+sheet draws nothing of the field yet: `FromTextContent` is Phase 11's.
