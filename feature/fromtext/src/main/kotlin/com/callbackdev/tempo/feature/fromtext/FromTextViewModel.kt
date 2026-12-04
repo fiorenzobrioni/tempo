@@ -16,6 +16,7 @@ import com.callbackdev.tempo.core.domain.text.DraftPart
 import com.callbackdev.tempo.core.domain.text.TextEvent
 import com.callbackdev.tempo.core.domain.text.WayBack
 import com.callbackdev.tempo.core.domain.text.WrittenText
+import com.callbackdev.tempo.core.domain.text.reread
 import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FilledEvent
 import com.callbackdev.tempo.core.model.NumericDateOrder
@@ -276,8 +277,9 @@ class FromTextViewModel @Inject constructor(
 
     /**
      * Reads the field's [text], and weighs the reader's corrections against what it says: the
-     * corrections of each appointment it still names are kept where they still answer its words
-     * ([CorrectedDraft.again]). An empty field starts again from nothing.
+     * corrections of each appointment it still names follow it, by its place or, where the text
+     * names more or fewer, by its date and start ([reread]), and are kept where they still answer its
+     * words ([CorrectedDraft.again]). An empty field starts again from nothing.
      */
     private suspend fun readField(text: String) {
         val door = writing.value ?: return
@@ -287,11 +289,8 @@ class FromTextViewModel @Inject constructor(
         }.ifEmpty { listOf(DraftEdit()) }
         reading.update { old ->
             val kept = old?.drafts?.takeIf { text.isNotBlank() }.orEmpty()
-            Reading(
-                text = text,
-                drafts = read.mapIndexed { n, draft -> kept.getOrNull(n)?.again(draft) ?: CorrectedDraft(draft) },
-                which = (old?.which ?: 0).coerceIn(read.indices),
-            )
+            val again = kept.reread(read, which = old?.which ?: 0)
+            Reading(text = text, drafts = again.drafts, which = again.which)
         }
         if (pending == text) pending = null
     }

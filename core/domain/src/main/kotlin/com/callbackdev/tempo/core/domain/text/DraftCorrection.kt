@@ -151,6 +151,39 @@ data class CorrectedDraft(val read: DraftEdit, val corrections: List<DraftCorrec
     private fun adding(vararg made: DraftCorrection) = copy(corrections = corrections + made)
 }
 
+/**
+ * A text's drafts read again, each with the reader's corrections of the appointment it continues,
+ * and the one on screen ([which]).
+ */
+data class Reread(val drafts: List<CorrectedDraft>, val which: Int)
+
+/**
+ * [read], a new reading of a text whose last one gave these drafts, each with the corrections of
+ * the appointment it continues ([CorrectedDraft.again]); [which], the one on screen, followed
+ * (PLANNING.md §15, 4 Dec 2026, «A correction follows its appointment»).
+ *
+ * Where the text names as many appointments as before, each continues the one in its place: the
+ * reader is writing within them, and a date or a time written anew is theirs written again. Where it
+ * names more or fewer, the places shift (an appointment written before another, or one deleted), and
+ * an appointment continues the one read with the same date and start; one that matches none starts
+ * with no correction: a correction dropped, never moved onto another appointment.
+ */
+fun List<CorrectedDraft>.reread(read: List<DraftEdit>, which: Int): Reread {
+    val continued: List<Int?> = if (read.size == size) {
+        read.indices.toList()
+    } else {
+        val left = indices.toMutableList()
+        read.map { draft -> left.firstOrNull { this[it].read.sameAppointment(draft) }?.also(left::remove) }
+    }
+    val drafts = read.mapIndexed { n, draft -> continued[n]?.let { this[it].again(draft) } ?: CorrectedDraft(draft) }
+    val shown = continued.indexOf(which).takeIf { it >= 0 } ?: which.coerceIn(0, maxOf(read.lastIndex, 0))
+    return Reread(drafts, shown)
+}
+
+/** The same appointment, as two readings of a text say it: its date and its start as read. */
+private fun DraftEdit.sameAppointment(other: DraftEdit) =
+    date?.value == other.date?.value && start?.value == other.start?.value
+
 /** How long an event from [from] to [until] lasts: an end before its start is the next day's, as [DraftEdit.times] has it. */
 internal fun lasting(from: LocalTime, until: LocalTime): Duration =
     Duration.between(from, until).let { if (it.isNegative) it.plusDays(1) else it }

@@ -677,6 +677,9 @@ class FromTextViewModelTest {
         assertThat(state.date).isEqualTo(LocalDate.of(2026, 12, 4))
         assertThat(state.draft.start?.value).isEqualTo(LocalTime.of(20, 0))
         assertThat(state.draft.title).isNotNull()
+        // The collector above is resumed on the reading's thread, the test's on its own: it may
+        // not have added the last state yet (seen on CI, 4 Dec 2026). Waited for, then weighed.
+        runBlocking { withTimeout(WAIT_MILLIS) { while (words !in seen) delay(10) } }
         // Nothing between the empty field and the last keystroke was ever read.
         assertThat(seen.toSet()).containsExactly("", words)
     }
@@ -774,6 +777,20 @@ class FromTextViewModelTest {
         model.proposal { it.count == 2 }
         model.show(1)
         assertThat(model.proposal { it.which == 1 }.draft.start?.value).isEqualTo(LocalTime.of(9, 0))
+    }
+
+    @Test
+    fun `a correction follows its appointment when the one written before it is deleted`() {
+        val model = writing()
+        model.type(s.TWO_VISITS)
+        model.proposal { it.count == 2 }
+        model.show(1)
+        model.setStart(LocalTime.of(9, 30))
+        model.proposal { it.which == 1 && it.draft.start?.value == LocalTime.of(9, 30) }
+        model.type("Check-up on 22/1 at 9. Both at Elm Road Surgery.")
+        val left = model.proposal { it.count == 1 }
+        assertThat(left.draft.date?.value?.dayOfMonth).isEqualTo(22)
+        assertThat(left.draft.start?.value).isEqualTo(LocalTime.of(9, 30))
     }
 
     @Test

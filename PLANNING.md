@@ -20,7 +20,8 @@
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: Phase 12, an event written in Tempo (§11; ADR 0007; on `claude/typed-event`). Step 12.0 done on 4 Dec 2026: the owner's answers, the plan in detail (reviewed and corrected the same day), archive 04; step 12.1 built the same day; step 12.2, the field in the sheet, the same day, with the field's door and the second shortcut brought forward for the check on the phone, checked by the owner (nothing to correct); step 12.3, the doors, the same day, checked by the owner on the phone; step 12.4, the guide, the README and the changelog, the same day; step 12.5, the owner's checks on the final APK, the same day, nothing to correct; a review of the pull request before the merge, the same day, and its four fixes. Built and checked: PR #40, out of draft, waits for the owner's merge; then Phase 12 is closed and its log archived with the next release. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **Closed since 1.1.0, not yet released** (continued): Phase 12, an event written in Tempo (4 Dec 2026, PR #40, merged on 4 Dec 2026; ADR 0007). Its steps 12.0 to 12.5 were built and checked by the owner on the phone the same day, and reviewed before the merge and again after it (§15, «A correction follows its appointment»: PR #41, on `claude/review-fixes`, whose merge is the owner's). Its plan and its steps stay in §11, and its log in §15, until archive 05: at the next release, or when the log passes ~80 KB, whichever first (46 KB on 4 Dec 2026). What it brings is in `CHANGELOG.md`'s `[Unreleased]`.
+- **In progress**: no phase. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -438,6 +439,8 @@ Each phase ends with a merged PR, green CI and its acceptance criteria met. Phas
 **Phases 9 and 10: closed.** The month and the time's door (23 Nov 2026) and Today's two grounds, the graphic review (26 Nov 2026): their plans, their steps 9.1 to 9.6 and 10.1 to 10.6 and their acceptance are in `docs/planning/03-phases-9-10.md`, §11, with the log of their decisions (§15 there). TalkBack on Phase 10's new places, the one check of 10.6 not run, is a box in §15's Open.
 
 **Phase 11: closed.** From a text to an event (3 to 4 Dec 2026, PR #39): its plan, its steps 11.0 to 11.7 and their acceptance are in `docs/planning/04-phase-11.md`, §11, with the log of its decisions (§15 there); ADR 0006 holds what it decided. Its preamble and its rules are where Phase 12's sessions read how a step was worked and what the sheet is.
+
+**Phase 12: closed.** An event written in Tempo (4 Dec 2026, PR #40; ADR 0007): every step below is done. Its plan and its steps stay here until archive 05 takes them with the log of its decisions (State, above).
 
 ### Phase 12 — An event written in Tempo (owner, 3 Dec 2026; planned on 4 Dec 2026)
 
@@ -871,7 +874,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **The widgets' finishes on the phone** (§15, 1 Dec 2026, «A finish for the widgets' ground»): each finish on «At a glance» four-by-one and «Agenda» four-by-two, on a colour, on Light and Dark and at 60%; the calendars' marks readable at the light corner of Glow and of Glass; the glass's thread following the launcher's corner; the settings' four tiles. After the review of 1 Dec 2026 (§15, «The finishes reviewed: the aurora two lights, and the small things»): the aurora on terracotta, the default, and on green and ochre, told from Glow at a glance; the glass's thread with no seam where its three pieces meet; a card under 50% opacity, the same finish, thinner; the four tiles in one row. Done by the owner on 1 Dec 2026 (§15, «The finishes checked on the phone»).
 - [ ] **TalkBack on Phase 10's new places** (step 10.6's check 11; §15, 26 Nov 2026, «Phase 10 checked on the phone and the tablet», in archive 03). The compact bar (read before the list, its date and time as the doors they are), the "Today" icon on the month's page, the month in the hero's pane on a tablet on its side ("Wednesday 7 October, today, 8 events"; no date read as chosen). The owner has no way to run TalkBack now. The tests pin the labels, the roles, the touch targets and what a screen reader is offered of a row under the bar (§15, «The review before Phase 10's merge: seven findings», finding 1); what a device adds is the order and how it reads aloud. With them, Phase 11's sheet (step 11.7's check 7: the order, the underlined parts, the switches), which the owner's word on 4 Dec 2026 did not name one by one (archive 04, §15, «Phase 11 checked on the phone»). Phase 12's field and the new-event button's long touch were 12.5's check 8, run by the owner with the rest of the list on 4 Dec 2026 (§15, «Phase 12 checked on the phone»): that part is done; the places above remain.
 - [ ] **The month opened the morning after** (§15, 26 Nov 2026, «The review's fixes checked on the phone»; the fix is finding 4 of «The review before Phase 10's merge: seven findings», in archive 03). Open the month from Today's button, go back, leave Tempo in the recents overnight, and the next day open the month again from the button: it opens on the new day's month, that day chosen, and the way-back icon is not shown. No test draws it (`MonthRoute` waits for a state of the clock's day; only the predicate is pinned).
-- [ ] **A correction follows the appointment, not its place** (§15, 4 Dec 2026, «The review before the merge»). The corrections of a text that names several appointments are kept by each one's place among them (`FromTextViewModel.readField`), so an appointment written before the one corrected moves the correction onto another. Rare in a field written by hand; to weigh with the next work on the sheet: corrections keyed to an appointment's date and time as read, or dropped when the count or the order changes.
+- [x] **A correction follows the appointment, not its place** (§15, 4 Dec 2026, «The review before the merge»). The corrections of a text that names several appointments are kept by each one's place among them (`FromTextViewModel.readField`), so an appointment written before the one corrected moves the correction onto another. Rare in a field written by hand; to weigh with the next work on the sheet: corrections keyed to an appointment's date and time as read, or dropped when the count or the order changes. Done on 4 Dec 2026, both together: by place while the count stays, by date and start when it changes, dropped where none matches (§15, «A correction follows its appointment»).
 - [x] **A card's settings reaching the card, on the phone** (§15, 1 Dec 2026, «A card's settings: the process's work, and settled as they close»): a choice, then «Done» at once; a choice, then back; the opacity dragged, then the home gesture; several choices in a row. Each time the card on the home screen is the one the settings showed last, within a few seconds, with no screen off and on. Done by the owner on 1 Dec 2026 (§15, «A card's settings checked on the phone»).
 - [x] **Archive 03, at Phase 10's close** (§15, 26 Nov 2026, «Step 10.4 built»). With that entry the log passed the ~80 KB of «How it is made» (82 KB). Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: the log since 2 Nov 2026 goes to `docs/planning/03-….md`, with Phases 9 and 10, when 10.6 closes, or at the next release if that comes first; then `python3 tools/planning_index.py`. Said to the owner, who may want it sooner. Done on 26 Nov 2026, at the phase's close and before its merge (`docs/planning/03-phases-9-10.md`; its §15, «The review before Phase 10's merge: seven findings», finding 7).
 - [x] **The third door: a sentence typed in Tempo** (§15, 3 Dec 2026, «From a text to an event: the owner's answers»; owner: "mi piace ma lasciamo per dopo in una fase successiva"). A field in Tempo where the reader writes "cena con Marco venerdì alle 20", or pastes a text, and gets Phase 11's sheet, read by Phase 11's parser. Moved the same day to §11 as Phase 12, «An event written in Tempo», after Phase 11 (§15, 3 Dec 2026, «Labels in a template, and the third door a phase»): its steps outlined there, written in detail by its step 12.0 at Phase 11's close.
@@ -1443,3 +1446,42 @@ opened by «Write event» (the selection menu's, and right there too).
 Left open, in §15's Open: a correction belongs to the appointment's place among those a text
 names, not to the appointment, so a text of several in which one is written before the one
 corrected moves the correction onto another. In a field written by hand, rare.
+
+### A correction follows its appointment (owner, 4 Dec 2026)
+
+On «Fai una review delle implementazioni fatte nella ultima PR che è già mergiata in main» and,
+on its two findings, «Si sistemali»: a review of PR #40 after its merge, the code read whole and
+the suite, spotless, the forbidden permissions and lint run on `main`, all green. Two findings,
+both fixed on `claude/review-fixes`.
+
+- **A correction moved onto another appointment** (§15's Open, from «The review before the
+  merge»; `reread` in `DraftCorrection.kt`, used by `FromTextViewModel.readField`). The field's
+  readings matched the drafts to the last reading's by their place: of two appointments written,
+  the first deleted, the one left took the first's corrections (a title and a place hold whatever
+  the words say, so they showed) and lost its own, the ones the reader was looking at. Built as
+  the Open box proposed, its two ways together: while the text names as many appointments as
+  before, each continues the one in its place (the reader is writing within them: a date or a
+  time written anew is theirs again, as before); where it names more or fewer, an appointment
+  continues the one read with the same date and start, and one that matches none starts with no
+  correction, dropped rather than moved. The one on screen follows its appointment. Pure, in
+  `:core:domain`: four cases in `DraftCorrectionTest` (the first deleted; one written before the
+  one corrected; one matching none; as many as before, a date written anew), and one in
+  `FromTextViewModelTest`, which failed on the code before.
+- **The styled clip's branch** (`Clips.text`). It read `item.text`, else, for a styled text,
+  `coerceToText`. Android 37's `ClipData.Item` refuses an item with styles and no plain text, so
+  the second branch was never taken; and `coerceToText` ignores the styled text anyway and reads
+  what the item's address points to, which the comment promised never to do. Now the item's text
+  alone; `a styled text copied is pasted as its words` passes unchanged.
+
+Then, on «Sì, aggiorna State e pushalo sulla PR #41»: State still said PR #40 waited for the
+owner's merge and Phase 12 was in progress. Phase 12 is now under «Closed since 1.1.0, not yet
+released», nothing is in progress, and §11 says Phase 12 is closed. Not archived: the log is 46
+KB, under «How it is made»'s ~80 KB, and no release has come since 1.1.0; archive 05 comes with
+the next one.
+
+On the pull request's first CI run, «Una delle due CI in corso è fallita»: `the words are read
+once the typing pauses, and a burst of keystrokes once` (`FromTextViewModelTest`) failed with the
+last state missing from its list, `[""]`, though the test had just waited for that state. The
+list is filled by a collector resumed on the reading's thread, the test's wait on its own, and
+the test read the list before the other thread had added to it: a race in the test, which
+PR #40's runs had won. It now waits for the list too before weighing it.
