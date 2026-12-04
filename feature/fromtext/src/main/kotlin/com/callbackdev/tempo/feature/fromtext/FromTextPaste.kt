@@ -2,7 +2,6 @@ package com.callbackdev.tempo.feature.fromtext
 
 import android.content.ClipDescription
 import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
@@ -40,16 +39,15 @@ internal object Clips {
     }
 
     /**
-     * The clip's text, read now: on the reader's touch, and at no other moment. Its words, or a
-     * styled text's words without its styles; never what an address in it points to, which Android
-     * would read on the main thread.
+     * The clip's text, read now: on the reader's touch, and at no other moment. Its plain words: a
+     * styled text carries them too, as Android requires of every item with styles, so its words
+     * without the styles. Never what an address in it points to, which `coerceToText` would read on
+     * the main thread.
      */
-    fun text(context: Context, clipboard: ClipboardManager): String? {
+    fun text(clipboard: ClipboardManager): String? {
         if (!offers(clipboard.primaryClipDescription)) return null
         val clip = clipboard.primaryClip?.takeIf { it.itemCount > 0 } ?: return null
-        val item = clip.getItemAt(0)
-        val words = item.text ?: item.htmlText?.let { item.coerceToText(context) }
-        return words?.toString()?.takeIf { it.isNotBlank() }
+        return clip.getItemAt(0).text?.toString()?.takeIf { it.isNotBlank() }
     }
 
     /** Words: plain, or styled. */
@@ -86,7 +84,7 @@ internal fun PasteChip(onPaste: (String) -> Unit, modifier: Modifier = Modifier)
     AssistChip(
         onClick = {
             val clipboard = context.getSystemService(ClipboardManager::class.java)
-            clipboard?.let { Clips.text(context, it) }?.let(onPaste)
+            clipboard?.let(Clips::text)?.let(onPaste)
         },
         label = { Text(stringResource(R.string.from_text_paste)) },
         leadingIcon = { Icon(TempoIcons.Paste, contentDescription = null, modifier = Modifier.size(18.dp)) },

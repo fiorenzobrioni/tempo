@@ -777,6 +777,20 @@ class FromTextViewModelTest {
     }
 
     @Test
+    fun `a correction follows its appointment when the one written before it is deleted`() {
+        val model = writing()
+        model.type(s.TWO_VISITS)
+        model.proposal { it.count == 2 }
+        model.show(1)
+        model.setStart(LocalTime.of(9, 30))
+        model.proposal { it.which == 1 && it.draft.start?.value == LocalTime.of(9, 30) }
+        model.type("Check-up on 22/1 at 9. Both at Elm Road Surgery.")
+        val left = model.proposal { it.count == 1 }
+        assertThat(left.draft.date?.value?.dayOfMonth).isEqualTo(22)
+        assertThat(left.draft.start?.value).isEqualTo(LocalTime.of(9, 30))
+    }
+
+    @Test
     fun `write another empties the field, and keeps its door`() {
         val model = writing(day = LocalDate.of(2026, 12, 10))
         model.type("cena domani alle 20", pasted = true)

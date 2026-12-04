@@ -240,4 +240,60 @@ class DraftCorrectionTest {
         val draft = corrected("cena domani")
         assertThat(draft.withEnd(time("22:00"))).isEqualTo(draft)
     }
+
+    // A text of several appointments: a correction follows its appointment (§15, 4 Dec 2026).
+
+    private val twoVisits = "First visit on 15/1 at 9, check-up on 22/1 at 9. Both at Elm Road Surgery."
+    private val checkUp = "Check-up on 22/1 at 9. Both at Elm Road Surgery."
+
+    private fun appointments(text: String): List<DraftEdit> = drafts(text).map(DraftEdit::of)
+
+    private fun List<CorrectedDraft>.correcting(n: Int, gesture: (CorrectedDraft) -> CorrectedDraft) =
+        mapIndexed { i, draft -> if (i == n) gesture(draft) else draft }
+
+    @Test
+    fun `the first of two appointments deleted, the second keeps its corrections and stays on screen`() {
+        val two = appointments(twoVisits).map(::CorrectedDraft)
+        assertThat(two).hasSize(2)
+        val corrected = two
+            .correcting(0) { it.withTitle("Dr Rossi") }
+            .correcting(1) { it.withTitle("Check-up, fasting").withStart(time("09:30")) }
+        val again = corrected.reread(appointments(checkUp), which = 1)
+        assertThat(again.drafts).hasSize(1)
+        assertThat(again.which).isEqualTo(0)
+        val left = again.drafts.single().draft
+        assertThat(left.date?.value).isEqualTo(date("2027-01-22"))
+        assertThat(left.title?.value).isEqualTo("Check-up, fasting")
+        assertThat(left.start?.value).isEqualTo(time("09:30"))
+    }
+
+    @Test
+    fun `an appointment written before the one corrected leaves the correction with it`() {
+        val one = listOf(CorrectedDraft(appointments(checkUp).single())).correcting(0) { it.withStart(time("09:30")) }
+        val again = one.reread(appointments(twoVisits), which = 0)
+        assertThat(again.drafts).hasSize(2)
+        assertThat(again.which).isEqualTo(1)
+        assertThat(again.drafts[0].corrections).isEmpty()
+        assertThat(again.drafts[1].draft.start?.value).isEqualTo(time("09:30"))
+    }
+
+    @Test
+    fun `an appointment that continues none of the last reading starts with no correction`() {
+        val corrected = appointments(twoVisits).map(::CorrectedDraft).correcting(1) {
+            it.withTitle("Check-up, fasting")
+        }
+        val again = corrected.reread(appointments("Check-up on 23/1 at 9."), which = 1)
+        assertThat(again.which).isEqualTo(0)
+        assertThat(again.drafts.single().corrections).isEmpty()
+    }
+
+    @Test
+    fun `as many appointments as before, each continues the one in its place, its date written anew`() {
+        val corrected = appointments(twoVisits).map(::CorrectedDraft).correcting(1) { it.withStart(time("09:30")) }
+        val again = corrected.reread(appointments(twoVisits.replace("22/1", "23/1")), which = 1)
+        assertThat(again.which).isEqualTo(1)
+        assertThat(again.drafts[1].draft.date?.value).isEqualTo(date("2027-01-23"))
+        assertThat(again.drafts[1].draft.start?.value).isEqualTo(time("09:30"))
+        assertThat(again.drafts[0].corrections).isEmpty()
+    }
 }
