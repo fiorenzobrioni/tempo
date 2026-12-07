@@ -21,7 +21,7 @@
 - **Closed since 1.1.0, not yet released**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36, on `claude/today-two-grounds`: built, checked by the owner on the phone and the tablet, reviewed before the merge; the merge is the owner's). Their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`; what they bring is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39, merged on 4 Dec 2026; ADR 0006). Its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`; what it brings is in `CHANGELOG.md`'s `[Unreleased]`.
 - **Closed since 1.1.0, not yet released** (continued): Phase 12, an event written in Tempo (4 Dec 2026, PR #40, merged on 4 Dec 2026; ADR 0007). Its steps 12.0 to 12.5 were built and checked by the owner on the phone the same day, and reviewed before the merge and again after it (§15, «A correction follows its appointment»: PR #41, on `claude/review-fixes`, whose merge is the owner's). Its plan and its steps stay in §11, and its log in §15, until archive 05: at the next release, or when the log passes ~80 KB, whichever first (46 KB on 4 Dec 2026). What it brings is in `CHANGELOG.md`'s `[Unreleased]`.
-- **In progress**: no phase. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
+- **In progress**: no phase. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, «At a glance»'s date as the card's label on the phone, Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places and Phase 11's sheet, the month opened the morning after, and two boxes carried from before.
 - **Later, and optional**: Phase 7, Google Play (§11).
 
 ---
@@ -881,6 +881,7 @@ What is still to decide or to do, in one place, besides the steps of the phases 
 - [x] **An hour from 1 to 6 with its minutes in figures: the afternoon's?** (§15, 3 Dec 2026, «Step 11.1 built»; §4.8, rule 5.) The plan's rule 5 moves to the afternoon a bare hour only ("alle 3" is 15:00, and as built "alle 3 e mezza" 15:30, the minutes said); with its minutes in figures the hour is read as a clock shows it, so "ci vediamo alle 4.30" and "at 3:30" are 04:30 and 03:30, in the night, beside "alle 4" at 16:00. Options: (a) as built, the plan's letter; (b) an hour from 1 to 6 with no leading zero, no "am" and no "del mattino" is the afternoon's with or without minutes ("alle 4.30" 16:30, "3:30" 15:30; "04:30", "4:30 am" and "alle 4.30 del mattino" stay in the morning). Proposed: (b). Messages from a template write the leading zero ("ore 08:30"), people write "alle 4.30" and mean the afternoon, an appointment between one and six at night is rare, and the sheet shows the time to correct either way. Beside it, to weigh and not built: 7 to 12 stay as written, so "cena alle 8" and "dinner at 7" are in the morning; step 11.2's lexicon could say an evening's word ("cena", "dinner", "aperitivo") moves such an hour. Asked of the owner; (a) was built. Answered on 3 Dec 2026: (b), "la tua proposta alla domanda per me va bene"; built the same day (§15, «An hour from 1 to 6 is the afternoon's, with its minutes too»). The hours from 7 to 12 beside an evening's word are step 11.2's to weigh, with its lexicon.
 - [x] **An evening's word and the hours from 7 to 11: the evening's?** (§15, 3 Dec 2026, «An hour from 1 to 6 is the afternoon's, with its minutes too», "Left to step 11.2"; «Step 11.2 built»; §4.8, rule 5.) An hour from 7 to 12 is read as written, so "cena alle 8" and "dinner at 7" are 08:00 and 07:00. Step 11.2 brought the lexicon: the draft now knows it is a dinner. Options: (a) as built: as written, the sheet shows 08:00 and the reader corrects it; (b) when the draft's title is an evening's word (cena, aperitivo, dinner), its hour from 7 to 11 is the evening's, with or without its minutes as rule 5 ("cena alle 8" 20:00, "aperitivo alle 7.30" 19:30, "dinner at 7" 19:00), unless the text itself settles it: a zero before the hour ("08:00"), "am", "di mattina", "del mattino"; 12 stays noon, and "pranzo" and "lunch" move nothing (12 and 1 are right already). Proposed: (b). Nobody dines at eight in the morning, the three words leave no doubt about the part of the day, and the sheet shows the time to correct either way; the cost is a time that must remember whether the text settled it, a small change in `Clocks` and `TextEvent`, with its tests. Asked of the owner; (a) was built. Answered on 3 Dec 2026: (b), "Sì, la tua proposta va bene, costruiscila"; built the same day (§15, «An evening's word moves an hour from 7 to 11 to the evening»).
 - [x] **Archive 04, at Phase 11's close** (§15, 3 Dec 2026, «Step 11.6 built»). With that entry the log passed the ~80 KB of «How it is made». Not archived in the middle of a phase, whose steps in §11 point to this log's entries by name: at the phase's close, after step 11.7 and the merge, the log since 26 Nov 2026 and Phase 11 go to `docs/planning/04-…`, and `python3 tools/planning_index.py` is run. Done on 4 Dec 2026, after PR #39's merge, by step 12.0 (`docs/planning/04-phase-11.md`; §15, «An event written in Tempo: the owner's answers»).
+- [ ] **«At a glance»'s date as the card's label, on the phone** (§15, 7 Dec 2026, «The date of «At a glance» stands as the card's label»): the two-by-two beside the family's cards, its date Medium in the strong ink (full white on a colour), read as their labels are; a long date («mercoledì 30 dicembre») that takes the shorter style or two lines, whole; the second clock under it; the four-by-one's date as it was, Regular in the quiet ink.
 
 Reread on 4 Dec 2026, at archive 04: seven boxes open, the question on the two-row «In words» (asked of the owner on 30 Oct 2026), Phase 5's Baseline Profile (carried from archive 01), 8.4's «Join» (on hold) and 1.1's battery check (both carried from archive 02), Today's review of 10 Nov 2026 on the phone, TalkBack on Phase 10's new places (with Phase 11's sheet, added at this reread) and the month opened the morning after (all three carried from archive 03); the boxes closed since keep their line, and the entries they name from 26 Nov 2026 to 4 Dec 2026 are in archive 04 (`docs/planning/04-phase-11.md`). The phases' open steps are in §11: Phase 12, and Phase 7 (optional). No proposal undecided.
 
@@ -1485,3 +1486,37 @@ last state missing from its list, `[""]`, though the test had just waited for th
 list is filled by a collector resumed on the reading's thread, the test's wait on its own, and
 the test read the list before the other thread had added to it: a race in the test, which
 PR #40's runs had won. It now waits for the list too before weighing it.
+
+### The date of «At a glance» stands as the card's label (owner, 7 Dec 2026)
+
+On a screenshot of the owner's home screen, the family's four cards side by side («A colpo
+d'occhio» two by two among them): «la data si potrebbe scrivere con lo stesso stile di font usato
+nella scritta Spesa in Tetto, se sei d'accordo? Sarebbe più omogeneo con gli altri. Inoltre se si
+potrebbe scrivere l'iniziale del giorno in maiuscolo sarebbe ancora più omogenea e penso starebbe
+meglio graficamente (so che il default per la data breve in italiano è minuscola ma ti chiedo il
+parere di questa cosa, dimmi la tua)».
+
+- **On a tall card the date is Medium in the strong ink** (`WordsParts.dateFace`; `WordsFit`'s
+  rank table, rank 4). There it stands at the top of the card, where each card of the family writes
+  its label in the strong ink (Tetto's «Spesa» in Medium, Chiaro's place since the same day), and Tempo's was the
+  one in the quiet ink, Regular: on the home screen it read as a caption, not as the card's label.
+  «Agenda» already sets a date with no clock over it so. On a row (the four-by-one, the cell) the
+  date keeps Regular in the quiet ink: there it is a fact at the far edge, beside the title, and not
+  a label at the top.
+- **The second clock under it follows the date's face** (ADR 0003, decision 15: «in the face of the
+  card's date»): Medium on a tall card, in the quiet ink, as on «Agenda».
+- **The fit measures the date in the face it is drawn in** (`dateEms`, `dateTwoLineEms`,
+  `secondEm`): a Medium date is a few percent wider, and where the longest style no longer fits
+  the card takes the shorter one, or two lines, as for any date; nothing is cut.
+- **The day's initial stays as the locale writes it, «lun 7 dic»: the owner's question, answered
+  no.** The date is the system's `TextClock` (ADR 0003, decision 2), so that it turns at midnight
+  exactly with no wake of Tempo's: a `TextClock` writes its pattern and cannot change a letter's
+  case, and no pattern of the locale's gives a capital. A capital would need a date written by
+  Tempo, redrawn at midnight by a non-wakeup inexact alarm (§9), which on a phone asleep comes
+  late: past midnight the card would say yesterday, which is worse than a small letter. The
+  locale's case is also what Android's own lock screen writes, and Today, where Tempo writes the
+  date itself, already capitalises it.
+
+Verified: `:core:domain`'s and `:widget`'s tests, spotless, and the widget gallery looked at
+(the tall forms, the long dates, the second clock); the README's widget pictures regenerated and
+looked at.

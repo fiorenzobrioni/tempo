@@ -11,7 +11,7 @@ package com.callbackdev.tempo.core.domain.widget
  * | 1 | the dial: the hands, and the focus's arc on the ring | the family's circle: [WordsFit.cellCircle], [WordsFit.rowCircle], [WordsFit.tallCircle] | – | strong, accent |
  * | 2 | the focus's title ("Design review"; "Free" when nothing is left) | [TITLE_SP], [TALL_TITLE_SP] | Medium | strong |
  * | 3 | when ("Until 11:00", "15:00 – 16:00", "Tomorrow · 9:00 – 10:00") | [WHEN_SP] | Regular | quiet |
- * | 4 | the date (the system's `TextClock`, so it turns at midnight) | [DATE_SP] | Regular | quiet |
+ * | 4 | the date (the system's `TextClock`, so it turns at midnight) | [DATE_SP] | Medium on a tall card, Regular on a row | strong on a tall card, quiet on a row |
  * | 5 | the day's note; the next events as rows, else the line of times | [NOTE_SP], [ROW_SP] | Regular; a row's title Medium | quiet; a row's title strong |
  *
  * No number is large: a time printed at a count's size made a sentence shout ("Until 18:30" at
@@ -38,7 +38,8 @@ enum class WordsForm { CELL, ROW, TALL }
  * What the card is asked to hold, measured.
  *
  * @property dial whether the reader shows the clock: the dial, hands and all.
- * @property dateEms the date in each style the card may use, one line in ems of the regular face,
+ * @property dateEms the date in each style the card may use, one line in ems of its face (Medium on a
+ *   tall card, where it is the card's label, Regular on a row),
  *   the reader's first and shorter ones after it; empty when the reader hid it.
  * @property dateTwoLineEms the same dates broken over two lines: the wider of the two, in ems.
  * @property titleEm the focus's title on one line, in ems of the medium face.
@@ -50,8 +51,8 @@ enum class WordsForm { CELL, ROW, TALL }
  * @property rows how many of the events after the focus a tall card would list as rows, at most
  *   [WordsFit.ROWS_MAX]: all of them or none.
  * @property rowTimeEm the widest of those rows' times ("13:00"), in ems of the regular face.
- * @property secondEm the second clock's widest line ("New York 23:58"), in ems of the regular
- *   face; 0 where the card does not show one (step 8.5).
+ * @property secondEm the second clock's widest line ("New York 23:58"), in ems of the date's face
+ *   (a tall card's: Medium); 0 where the card does not show one (step 8.5).
  * @property note the reader's choice to show the day's note and what follows it on a tall card
  *   (the title's second line, the next events as rows, the line of times); off, a tall card says
  *   the event alone, its title on one line and its time, and its dial takes the band they leave
