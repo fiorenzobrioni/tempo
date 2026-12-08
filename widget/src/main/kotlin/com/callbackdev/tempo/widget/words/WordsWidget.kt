@@ -183,7 +183,7 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
     }
 
     /**
-     * The date's face, and the second clock's under it (ADR 0003, decision 13: in the face of the
+     * The date's face, and the second clock's under it (ADR 0003, decision 15: in the face of the
      * card's date). On a tall card the date stands at the top as the card's label, Medium in the
      * strong ink, as «Agenda» sets a date with no clock over it (owner, 7 Dec 2026); at a row's far
      * edge it is a fact beside the title, Regular in the quiet ink.
