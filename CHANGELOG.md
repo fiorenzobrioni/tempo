@@ -116,6 +116,11 @@ All notable changes to Tempo are documented here. The format follows
   is left of today. A later day's events are in the list and in the words, no longer on the
   face, where tomorrow morning's read as tonight's hours and were cut short.
 
+- **«At a glance»'s date is the widget's label.** On the widget two rows high the date at the
+  top is now in medium weight and in the strong colour of the event's title (full white on a
+  colour), the label of the card, as «Agenda» writes a date with no clock over it; one row high it
+  stays a quieter fact beside the event.
+
 ### Fixed
 
 - **A widget keeps up with its settings.** A choice made just before leaving a widget's

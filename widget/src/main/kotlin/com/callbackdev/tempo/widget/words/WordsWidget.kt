@@ -183,14 +183,22 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
     }
 
     /**
+     * The date's face, and the second clock's under it (ADR 0003, decision 15: in the face of the
+     * card's date). On a tall card the date stands at the top as the card's label, Medium in the
+     * strong ink, as «Agenda» sets a date with no clock over it (owner, 7 Dec 2026); at a row's far
+     * edge it is a fact beside the title, Regular in the quiet ink.
+     */
+    val dateFace: ClockFace = if (form == WordsForm.TALL) ClockFace.MEDIUM else ClockFace.REGULAR
+
+    /**
      * A date over two lines: the wider of its two lines, broken after its first word as it is
      * drawn ([ClockPatterns.brokenAfterFirstWord]); a date of one word, on its one line.
      */
     private fun twoLineEm(patterns: ClockPatterns, date: String): Float {
-        val broken = patterns.brokenAfterFirstWord() ?: return textEm(context, date, TextWeight.REGULAR)
+        val broken = patterns.brokenAfterFirstWord() ?: return textEm(context, date, dateFace.weight)
         return DateTimeFormatter.ofPattern(broken.current(context), locale).format(model.now)
             .split('\n')
-            .maxOf { textEm(context, it, TextWeight.REGULAR) }
+            .maxOf { textEm(context, it, dateFace.weight) }
     }
 
     /**
@@ -210,7 +218,7 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
     /** The second clock, where this card shows one (step 8.5), its widest line and its width. */
     val second: SecondClock? =
         secondClock(context, model, ClockPatterns.time(locale, look.clockFormat ?: model.settings.clockFormat))
-    private val secondEm = second?.let { clockEm(context, it.patterns, ClockFace.REGULAR, model.now) } ?: 0f
+    private val secondEm = second?.let { clockEm(context, it.patterns, dateFace, model.now) } ?: 0f
     val secondWidth: Dp = widthOf(secondEm, WordsFit.SECOND_SP, scale).dp
 
     private fun planFor(note: String?, then: Boolean, rows: Int = 0) = WordsFit.plan(
@@ -219,7 +227,7 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
             height = size.height.value,
             fontScale = scale,
             dial = look.showClock,
-            dateEms = dateTexts.map { textEm(context, it, TextWeight.REGULAR) },
+            dateEms = dateTexts.map { textEm(context, it, dateFace.weight) },
             dateTwoLineEms = datePatterns.zip(dateTexts) { patterns, date -> twoLineEm(patterns, date) },
             titleEm = textEm(context, title, TextWeight.MEDIUM),
             titleLines = measureWidgetLines(context, title, WordsFit.TALL_TITLE_SP, innerWidth, TextWeight.MEDIUM),
@@ -363,10 +371,10 @@ private fun DateLine(parts: WordsParts, palette: WidgetPalette, end: Boolean) {
     if (plan.dateChoice < 0) return
     val views = clockViews(
         parts.context,
-        ClockFace.REGULAR,
+        parts.dateFace,
         parts.datePatterns[plan.dateChoice].let { if (plan.dateLines > 1) it.brokenAfterFirstWord() ?: it else it },
         plan.dateSp,
-        palette.secondary,
+        if (parts.form == WordsForm.TALL) palette.primary else palette.secondary,
         plan.dateLines,
         parts.headerIntent,
         parts.model.now.takeIf { parts.model.frozenClock },
@@ -395,7 +403,7 @@ private fun SecondLine(parts: WordsParts, palette: WidgetPalette) {
     AndroidRemoteViews(
         remoteViews = clockViews(
             parts.context,
-            ClockFace.REGULAR,
+            parts.dateFace,
             second.patterns,
             WordsFit.SECOND_SP,
             palette.secondary,
