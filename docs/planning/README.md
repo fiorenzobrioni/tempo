@@ -179,3 +179,23 @@ of the current period is not here: it is in `PLANNING.md`, short, and searched t
   - L1460: The review before 11.7, and its corrections (owner, 4 Dec 2026)
   - L1570: The titles the review had left, corrected (owner, 4 Dec 2026)
   - L1629: Phase 11 checked on the phone (owner, 4 Dec 2026)
+
+## [05-phase-12.md](05-phase-12.md): PLANNING, archive 05: an event written in Tempo, and the 1.2.0, 4 to 9 December 2026
+
+- L13: 11. Delivery phases
+  - L17: Phase 12 — An event written in Tempo (owner, 3 Dec 2026; planned on 4 Dec 2026)
+- L386: 15. Decisions log and open questions
+  - L388: Log since 4 Dec 2026, after archive 04
+  - L390: An event written in Tempo: the owner's answers (owner, 4 Dec 2026; step 12.0)
+  - L487: Phase 12's plan reviewed: five corrections (owner, 4 Dec 2026; step 12.0)
+  - L548: Step 12.1 built (owner, 4 Dec 2026)
+  - L615: Step 12.2 built (owner, 4 Dec 2026)
+  - L730: Step 12.2 on the phone: nothing to correct (owner, 4 Dec 2026)
+  - L738: Step 12.3 built (owner, 4 Dec 2026)
+  - L819: Step 12.3 on the phone (owner, 4 Dec 2026)
+  - L827: Step 12.4 built (owner, 4 Dec 2026)
+  - L870: Phase 12 checked on the phone (owner, 4 Dec 2026; step 12.5)
+  - L888: The review before the merge (owner, 4 Dec 2026)
+  - L949: A correction follows its appointment (owner, 4 Dec 2026)
+  - L988: The date of «At a glance» stands as the card's label (owner, 7 Dec 2026)
+  - L1022: 1.2.0, ready to tag (owner, 9 Dec 2026)
