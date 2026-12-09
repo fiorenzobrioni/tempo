@@ -16,9 +16,9 @@
 
 ## State
 
-- **Released**: 1.1.0 (2 Nov 2026, `v1.1.0`). **Ready to tag**: 1.2.0 (9 Dec 2026, on `release/v1.2.0`: `CHANGELOG.md`'s `[1.2.0]` section, `tempo.versionName=1.2.0`, the README; §15, «1.2.0, ready to tag», in archive 05). The push, the merge and the tag `v1.2.0` on `main` are the owner's; this line says 1.2.0 released once the tag is out. What comes in after it goes in `CHANGELOG.md`'s `[Unreleased]` section.
+- **Released**: 1.2.0 (9 Dec 2026, `v1.2.0`; §15, «1.2.0 released»). What came in after it is in `CHANGELOG.md`'s `[Unreleased]` section.
 - **Closed**: Phases 0 to 6 (the 1.0.0, 10 Oct 2026) and the 1.0.1 after them: their steps, their acceptance and their log are in `docs/planning/01-phases-0-8.md`. Phase 8, the 1.1.0 (30 Oct to 2 Nov 2026): its plan, its steps and the log from 2 Nov 2026 are in `docs/planning/02-phase-8.md`, the entries of its steps 8.0 to 8.7 in archive 01.
-- **Closed since 1.1.0, going out in 1.2.0**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36): their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`. Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39; ADR 0006): its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`. Phase 12, an event written in Tempo (4 Dec 2026, PR #40, and the review after its merge, PR #41; ADR 0007): its plan, its steps and the log from 4 to 9 Dec 2026 («At a glance»'s date as the card's label and the 1.2.0's readying among it) are in `docs/planning/05-phase-12.md`, archive 05, made at this release. What the four phases bring is in `CHANGELOG.md`'s `[1.2.0]`.
+- **Closed since 1.1.0, released in 1.2.0**: Phase 9, the month and the time's door (23 Nov 2026, PR #35), and Phase 10, Today's two grounds (26 Nov 2026, PR #36): their plans, their steps and the log from 4 to 26 Nov 2026 are in `docs/planning/03-phases-9-10.md`. Phase 11, from a text to an event (3 to 4 Dec 2026, PR #39; ADR 0006): its plan, its steps and the log from 26 Nov to 4 Dec 2026 (the widgets' finishes and a card's settings among it) are in `docs/planning/04-phase-11.md`. Phase 12, an event written in Tempo (4 Dec 2026, PR #40, and the review after its merge, PR #41; ADR 0007): its plan, its steps and the log from 4 to 9 Dec 2026 («At a glance»'s date as the card's label and the 1.2.0's readying among it) are in `docs/planning/05-phase-12.md`, archive 05, made at this release. What the four phases bring is in `CHANGELOG.md`'s `[1.2.0]`.
 - **In progress**: no phase. Open, in §15: 8.4 («Join», on hold), 1.1's battery check on the phone, and two boxes carried from before (the question on the two-row «In words», Phase 5's Baseline Profile).
 - **Later, and optional**: Phase 7, Google Play (§11).
 
@@ -519,3 +519,11 @@ Reread on 9 Dec 2026, at archive 05: four boxes open, the question on the two-ro
 ---
 
 ### Log since 9 Dec 2026, after archive 05
+
+### 1.2.0 released (owner, 9 Dec 2026)
+
+**Tempo 1.2.0 is out** on GitHub: `v1.2.0` on `8cfd20d` (the merge of PR #43), tagged on `main` on 9 Dec 2026 at the owner's word ("tagga tu i repo"), after the owner merged the PR with its CI green. The release workflow is green in every step: the tag matches `tempo.versionName`, the gates, the signed build, the signature against the release key's fingerprint, the body taken from `CHANGELOG.md`'s 1.2.0 section, and the APK, its `.sha256` and the R8 mapping attached. The release is «Latest».
+
+**Checked from the published page**, downloaded: `sha256sum -c` OK; signed by `CN=callbackdev`, certificate SHA-256 `a943d8ba…5858fe`, the fingerprint of `keystore/README.md` and the README; `versionName 1.2.0`, `versionCode 10200`; the permissions of 1.1.0 (`READ_CALENDAR` the only one asked); no crash page in its manifest, and not debuggable. The release's page has no relative link.
+
+**State** says 1.2.0 released. Open, in §15, as before the tag: 1.1's battery check on the phone, the question on the two-row «In words», Phase 5's Baseline Profile and «Join».
