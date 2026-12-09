@@ -71,7 +71,7 @@ launcher draws them, on a stand-in wallpaper. The command that redraws them is i
 
 ## Features
 
-For 1.1 ([VISION.md](./VISION.md) has the full scope):
+For 1.2 ([VISION.md](./VISION.md) has the full scope):
 
 - 🕓 **Today**: the time large beside a clock face with what is left of today's events on its ring, the date, and one sentence on the day ("Dentist in 40 minutes, then 2 more today").
 - 📋 **The agenda**: all-day events, the day's events on a timeline with "now" on it and your next free hour (a touch starts an event there), then the rest of the week day by day (or two weeks, if you like), empty days said once.
@@ -85,6 +85,7 @@ For 1.1 ([VISION.md](./VISION.md) has the full scope):
 - 🎛️ **Each widget its own**: the time and the date shown or not and in their own format, the background, its opacity and its finish (flat, Glow, Glass or Aurora), all-day events, the days ahead, and what a touch opens (the time: Tempo, your calendar or your clock app; an event: your calendar app or Tempo).
 - ➕ **New event** from the launcher icon's long press, straight to your calendar app.
 - 💬 **From a message to an event**: select a text in any app and pick «Create event», or share it to Tempo. A sheet over that app proposes the event read there (its title, date, time and place, each underlined in the message where it was found) with one sentence on what that day already holds. Correct it, and your calendar app saves it. Italian and English are both read, on the phone; a date Tempo is not sure of is asked, never guessed.
+- ✍️ **An event in your words**: «Write event» on the launcher icon's long press, or a long touch on the new-event button, opens the same sheet empty. Write «Dinner with Marco Friday at 8pm» and the event takes shape as you type.
 - 🗂️ **Your calendars, your choice**: every account's calendars with their colours, each shown or hidden; declined invitations kept out.
 - 🎨 **Appearance**: light or dark, two palettes, three typefaces, the same as Chiaro's and Passo's.
 - 📖 **The guide**: what Today, the month and the widgets answer, who does what, how a message becomes an event, and what a screen cannot say out loud.
@@ -135,6 +136,7 @@ The phased plan, with every decision and its reason, is in [PLANNING.md](./PLANN
 - **Phase 6**, the 1.0 release on GitHub. *Done.*
 - **Phase 7**, Google Play: optional, later.
 - **Phase 8**, the 1.1: a second clock, events in their own time zones, two weeks ahead, Today on a tablet, and widgets that make more of their room. *Done*, each step checked on the phone.
+- **Phases 9 to 12**, the 1.2: the month at a glance, Today on two grounds, an event from a message, and an event written in your own words. *Done*, each phase checked on the phone.
 
 ## Build
 

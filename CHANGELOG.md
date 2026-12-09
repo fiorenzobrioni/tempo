@@ -10,20 +10,22 @@ All notable changes to Tempo are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-09
+
+**The month at a glance, an event from a message or in your own words, and a calmer Today**,
+with a new icon and a finish for the widgets. Installs over 1.1.0 and keeps your settings;
+signed with the same key (fingerprint in the
+[README](https://github.com/fiorenzobrioni/tempo#install)).
+
 ### Added
 
-- **An event in your words.** Write the event as you would say it, «Cena con Marco venerdì alle
-  20» or "Dinner with Marco Friday at 8pm", and Tempo reads it as you type: what it understood is
-  underlined in your words, and the event takes shape under them, the date and the time first,
-  with one sentence on what that day already holds, then the title and the place. With no day
-  written it asks when, with today and tomorrow a touch away. Correct a time on its button and
-  the correction holds while you go on writing, until you write that part again. «Paste» appears
-  when you have copied a text, and Tempo looks at what you copied only when you touch it; the
-  keyboard's microphone writes in the field as anywhere else. Open it from «Write event» on a long
-  press on Tempo's icon, or with a long touch on the + of Today and of the month (from the month,
-  on the day you chose); back from your calendar app, «Done», and «Write another». Nothing you
-  write is kept: no new permission. The guide's chapter is now «From a message, or in your
-  words».
+- **The month.** The button beside the settings on Today opens a whole month at a glance: under
+  each date a dot for every event with a time, in its calendar's colour, and a bar across the
+  days of an event that takes whole days, so a week away reads as a week. Touch a date and that
+  day is listed under the month, each event a touch from your calendar app; the button at the
+  bottom, or a long touch on a date, starts a new event on that day. The months turn under your
+  finger; a touch on the month's name goes to any month of any year, and «Today» brings you back.
+  On a tablet the month stands beside the day. Tempo still only reads: no new permission.
 
 - **From a message to an event.** Select a text in any app and pick «Create event» from the menu
   over the selection, or share it to Tempo: a sheet over that app proposes the event read in it,
@@ -34,23 +36,19 @@ All notable changes to Tempo are documented here. The format follows
   calendar» hands the event to your calendar app, which saves it; back on the sheet, Tempo says
   it is there, as you saved it. «Attach the message» puts the text in the event's notes. Tempo
   reads only the text you hand it, keeps no copy of it and sends it nowhere: no new permission.
-  The guide has a chapter on it, «From a message».
 
-- **A finish for the widgets.** In a widget's settings, under its background, choose how the
-  card is finished: flat as before, or one of three lights drawn from its own colour. *Glow* is a
-  light in the upper-left corner that falls away into a deeper ground; *Glass* takes the light
-  from above, with a thread of light along the top edge; *Aurora*, the liveliest, washes two hues
-  in from opposite corners. They work on every background, light and dark included; the words
-  and the calendars' colours on the card stay as easy to read as on a flat one. A new card is
-  flat.
-
-- **The month.** The button beside the settings on Today opens a whole month at a glance: under
-  each date a dot for every event with a time, in its calendar's colour, and a bar across the
-  days of an event that takes whole days, so a week away reads as a week. Touch a date and that
-  day is listed under the month, each event a touch from your calendar app; the button at the
-  bottom, or a long touch on a date, starts a new event on that day. The months turn under your
-  finger; a touch on the month's name goes to any month of any year, and «Today» brings you back.
-  On a tablet the month stands beside the day. Tempo still only reads: no new permission.
+- **An event in your words.** Or open the sheet empty and write the event as you would say it,
+  «Cena con Marco venerdì alle 20» or "Dinner with Marco Friday at 8pm": Tempo reads it as you
+  type, what it understood is underlined in your words, and the event takes shape under them, the
+  date and the time first, with one sentence on what that day already holds, then the title and
+  the place. With no day written it asks when, with today and tomorrow a touch away. Correct a
+  time on its button and the correction holds while you go on writing, until you write that part
+  again. «Paste» appears when you have copied a text, and Tempo looks at what you copied only when
+  you touch it; the keyboard's microphone writes in the field as anywhere else. Open it from
+  «Write event» on a long press on Tempo's icon, or with a long touch on the + of Today and of the
+  month (from the month, on the day you chose); back from your calendar app, «Done», and «Write
+  another». Nothing you write is kept: no new permission. The guide has a chapter on both, «From a
+  message, or in your words».
 
 - **The time opens your clock app.** On Today, a touch on the time, its figures or its clock
   face, opens the phone's Clock app, as a touch on the date opens your calendar. A switch in the
@@ -65,8 +63,16 @@ All notable changes to Tempo are documented here. The format follows
   today marked, so the days that are taken are there at a glance beside the day itself. A touch
   on a date opens the month on that day; a touch on the month's name opens it on today.
 
-- **«At a glance», the event alone.** Turn off «The day’s note» in the widget’s settings and a widget
-  two rows high or more says only what comes next and when, and its clock face takes the room.
+- **A finish for the widgets.** In a widget's settings, under its background, choose how the
+  card is finished: flat as before, or one of three lights drawn from its own colour. *Glow* is a
+  light in the upper-left corner that falls away into a deeper ground; *Glass* takes the light
+  from above, with a thread of light along the top edge; *Aurora*, the liveliest, washes two hues
+  in from opposite corners. They work on every background, light and dark included; the words
+  and the calendars' colours on the card stay as easy to read as on a flat one. A new card is
+  flat.
+
+- **«At a glance», the event alone.** Turn off «The day’s note» in the widget's settings and a
+  widget two rows high or more says only what comes next and when, and its clock face takes the room.
 
 ### Changed
 
@@ -75,9 +81,8 @@ All notable changes to Tempo are documented here. The format follows
   arrow the days' names have; a day's name opens it on that day. The button is always there: its
   switch in the settings is gone, and if you had turned it off, it is back.
 
-- **«In words» is now «At a glance»**, the name of the clock-face widget in all the apps of the
-  family, and it comes first in the widget list (in Italian; in English «Agenda» still sorts
-  first). A new one is placed one row high, four cells wide; widgets already on your home screen
+- **«In words» is now «At a glance»**, and it comes first in the widget list (in Italian; in
+  English «Agenda» still sorts first). A new one is placed one row high, four cells wide; widgets already on your home screen
   stay as they are, with their settings.
 
 - **The first run shows the two widgets** as your own day will stand on them, before you add one.
@@ -112,6 +117,7 @@ All notable changes to Tempo are documented here. The format follows
 - **«At a glance» keeps one dial.** At every size the clock face keeps one size all day, with
   events or without. On a widget two cells wide and three rows high it is larger, with the date
   on its own line over the event.
+
 - **The clock face shows today only.** Today's clock face and the «At a glance» widget's carry what
   is left of today. A later day's events are in the list and in the words, no longer on the
   face, where tomorrow morning's read as tonight's hours and were cut short.
