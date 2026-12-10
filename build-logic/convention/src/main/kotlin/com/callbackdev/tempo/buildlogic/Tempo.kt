@@ -18,6 +18,12 @@ object TempoSdk {
     const val MIN = 34
     const val TARGET = 37
     const val COMPILE = 37
+
+    /**
+     * The platform's minor level: 37.2, the newest stable one (10 Dec 2026). Compose 1.13 asks
+     * for 37.1 at least. A target has no minor: [TARGET] stays the whole number.
+     */
+    const val COMPILE_MINOR = 2
 }
 
 /**

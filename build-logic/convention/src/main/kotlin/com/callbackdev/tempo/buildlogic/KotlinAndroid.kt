@@ -14,7 +14,9 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
  */
 internal fun Project.configureKotlinAndroid(android: CommonExtension) {
     android.apply {
-        compileSdk = TempoSdk.COMPILE
+        compileSdk {
+            version = release(TempoSdk.COMPILE) { minorApiLevel = TempoSdk.COMPILE_MINOR }
+        }
         defaultConfig.minSdk = TempoSdk.MIN
         defaultConfig.testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
