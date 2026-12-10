@@ -527,3 +527,15 @@ Reread on 9 Dec 2026, at archive 05: four boxes open, the question on the two-ro
 **Checked from the published page**, downloaded: `sha256sum -c` OK; signed by `CN=callbackdev`, certificate SHA-256 `a943d8ba…5858fe`, the fingerprint of `keystore/README.md` and the README; `versionName 1.2.0`, `versionCode 10200`; the permissions of 1.1.0 (`READ_CALENDAR` the only one asked); no crash page in its manifest, and not debuggable. The release's page has no relative link.
 
 **State** says 1.2.0 released. Open, in §15, as before the tag: 1.1's battery check on the phone, the question on the two-row «In words», Phase 5's Baseline Profile and «Join».
+
+### CI runs that fail and pass on a re-run (owner, 10 Dec 2026)
+
+**The request.** "In questi 5 repo capita ogni tanto che la CI generi questo errore ma che se riavvio tutto termina con successo […] Vorrei risolverlo una volta per tutte." The five are the family's; this is Tempo's part.
+
+**What was there.** Four runs re-run and then green since 5 Nov 2026. Three (5, 9 and 26 Nov) failed on the download of the Android image Robolectric fetches from Maven Central (429, where the log says), and one more was left red on 23 Nov on a jar of Robolectric's that Gradle resolves, answered 429 too; since CI resolves through Google's mirror (1 Dec 2026) it has not happened again, in ten days. The fourth (4 Dec) was `FromTextViewModelTest`, "the words are read once the typing pauses": its collector had not added the last state yet when the test weighed it, corrected the same day (`2abf0fa`).
+
+**What changes.** Robolectric downloads the Android image its tests run on while they run, into `~/.m2`, outside Gradle's cache, so every run fetched it again. The workflows now keep that folder between runs (`actions/cache`): the copy is named after the images it holds, so a new one is written only when the tests asked for an image that was missing, and only after tests that passed; a branch reads its own or `main`'s; `release.yml` only reads. Without a copy the images are downloaded as before, through the mirror: the cache removes nearly every download, the mirror stays underneath.
+
+**Left as it is.** `FromTextViewModelTest`'s burst still runs in real time: thirty keystrokes must each come within the 300 ms pause of the one before. It has never been seen to fail for that; it is written here so that a red one day has its first suspect.
+
+**Not built here.** Nothing was compiled on the owner's machine, at his word ("non eseguire compilazioni qui […] le proviamo direttamente su CI"): the proof is the pull request's run, where the copy must be written, and read back by the run after it.
