@@ -164,8 +164,8 @@ then publishes the signed APK, its checksum and the R8 mapping, with the matchin
 
 ## Tech stack
 
-- **Kotlin** 2.4, **Jetpack Compose** with Material 3, Gradle 9.8 and AGP 9.4, minSdk **34**
-  (Android 14), target and compile SDK **37**
+- **Kotlin** 2.4, **Jetpack Compose** with Material 3, Gradle 9.8 and AGP 9.5, minSdk **34**
+  (Android 14), target SDK **37**, compile SDK **37.2**
 - The system **Calendar Provider**, read through the `ContentResolver`; no calendar library
 - **DataStore** (settings), **Hilt**, **Coroutines** and **Flow**; no database: the events stay in your calendar
 - **Glance** for the widgets, with Android's own `TextClock` for their clock

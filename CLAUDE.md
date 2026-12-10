@@ -48,9 +48,9 @@ new question is written in PLANNING §15's Open list and asked before it is buil
 ## Build and commands
 
 Stack: Kotlin 2.4 (compiled by AGP 9's built-in Kotlin), Compose Material 3, Hilt, DataStore,
-Glance, WorkManager (Glance's, pinned); Gradle 9.8 / AGP 9.4, version catalog in
+Glance, WorkManager (Glance's, pinned); Gradle 9.8 / AGP 9.5, version catalog in
 `gradle/libs.versions.toml`, convention plugins in `build-logic/`. **No Room**: Tempo stores no
-event. Package/applicationId: `com.callbackdev.tempo`. minSdk 34, compile/targetSdk 37 (Passo's). Java 21.
+event. Package/applicationId: `com.callbackdev.tempo`. minSdk 34, compileSdk 37.2, targetSdk 37 (Passo's). Java 21.
 
 - Build debug APK: `./gradlew :app:assembleDebug` (output: `app/build/outputs/apk/debug/app-debug.apk`)
 - All unit tests: `./gradlew test`
