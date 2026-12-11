@@ -129,7 +129,6 @@
     <string name="widget_config_second_zone_note">L’ora di %1$s, come nelle impostazioni di Tempo, vicino alla data dove il widget ha spazio.</string>
     <string name="widget_config_reset">Ripristina questo widget</string>
     <string name="widget_config_done">Fatto</string>
-    <string name="widget_config_cancel">Annulla</string>
 
     <string name="agenda_form_clock">Una cella: l’ora, e la data sotto dove c’è spazio.</string>
     <string name="agenda_form_line">Una riga: l’ora e la data, e accanto i prossimi impegni.</string>

@@ -13,6 +13,7 @@ import com.callbackdev.tempo.core.model.ThemeMode
 import com.callbackdev.tempo.core.model.UserSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -25,6 +26,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /** The settings file: what is kept, what survives a restart, what a bad value reads as (§5). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class SettingsRepositoryTest {
     @get:Rule val folder = TemporaryFolder()
 

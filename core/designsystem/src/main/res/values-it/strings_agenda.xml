@@ -75,7 +75,6 @@
     <string name="second_clock_tomorrow">%1$s %2$s · domani</string>
     <string name="second_clock_yesterday">%1$s %2$s · ieri</string>
     <string name="second_clock_day">%1$s %2$s · %3$s</string>
-    <string name="zone_city_country">%1$s, %2$s</string>
     <string name="zone_offset">UTC%1$s</string>
 
     <string name="agenda_open_day">Apri il giorno nel tuo calendario</string>

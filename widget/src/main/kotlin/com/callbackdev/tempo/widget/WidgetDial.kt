@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withRotation
 import com.callbackdev.tempo.core.domain.widget.DialArc
 import com.callbackdev.tempo.core.domain.widget.DialArcs
 import com.callbackdev.tempo.core.domain.widget.DialFade
@@ -131,14 +132,13 @@ internal object DialPainter {
         val stops = DialFade.stops(extent, arc.cutAtStart, arc.cutAtEnd)
         val colors = stops.map { (_, alpha) -> ink.copy(alpha = ink.alpha * alpha).toArgb() }.toIntArray()
         val positions = stops.map { (share, _) -> (FADE_LEAD + share * extent) / FULL_TURN }.toFloatArray()
-        canvas.save()
-        canvas.rotate(start - capDegrees - FADE_LEAD, center, center)
-        // The shader's own alphas say the ink: the paint's is left whole, not to fade it twice.
-        paint.color = android.graphics.Color.BLACK
-        paint.shader = SweepGradient(center, center, colors, positions)
-        canvas.drawArc(oval, FADE_LEAD + capDegrees, sweep, false, paint)
-        paint.shader = null
-        canvas.restore()
+        canvas.withRotation(start - capDegrees - FADE_LEAD, center, center) {
+            // The shader's own alphas say the ink: the paint's is left whole, not to fade it twice.
+            paint.color = android.graphics.Color.BLACK
+            paint.shader = SweepGradient(center, center, colors, positions)
+            drawArc(oval, FADE_LEAD + capDegrees, sweep, false, paint)
+            paint.shader = null
+        }
     }
 
     /** The hands as the system's `AnalogClock` draws them from `widget_dial_hour` and `_minute`. */

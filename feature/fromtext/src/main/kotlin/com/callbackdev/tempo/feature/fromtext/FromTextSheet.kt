@@ -38,10 +38,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -231,7 +232,11 @@ fun FromTextRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FromTextSheet(state: FromTextUiState, actions: FromTextActions) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Open or closed, never half open.
+    val sheet = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
     // A button that closes sends the sheet down as a swipe does, and leaves once it is down:
     // over another app there is no page of Tempo's for it to vanish from.

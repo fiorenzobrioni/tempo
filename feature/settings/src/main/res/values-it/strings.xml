@@ -14,7 +14,6 @@
     <string name="settings_second_zone">Secondo fuso orario</string>
     <string name="settings_second_zone_off">Nessuno</string>
     <string name="settings_second_zone_on">%1$s, %2$s</string>
-    <string name="settings_second_zone_note">L’ora di una città sotto l’orologio su Oggi, e sui widget in cui la attivi.</string>
     <string name="settings_second_zone_none">Nessun secondo orologio</string>
     <string name="settings_time_door">Tocco sull’ora</string>
     <string name="settings_time_door_note">Su Oggi, un tocco sull’ora o sul suo quadrante apre l’app orologio del telefono.</string>

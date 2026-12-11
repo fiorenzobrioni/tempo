@@ -71,8 +71,8 @@ internal fun rememberPasteOffered(watching: Boolean): Boolean {
             ClipboardManager.OnPrimaryClipChangedListener { offered = Clips.offers(board.primaryClipDescription) }
                 .also(board::addPrimaryClipChangedListener)
         }
-        offered = asking && Clips.offers(clipboard?.primaryClipDescription)
-        onPauseOrDispose { listener?.let { clipboard?.removePrimaryClipChangedListener(it) } }
+        offered = asking && Clips.offers(clipboard.primaryClipDescription)
+        onPauseOrDispose { listener?.let { clipboard.removePrimaryClipChangedListener(it) } }
     }
     return asking && offered
 }

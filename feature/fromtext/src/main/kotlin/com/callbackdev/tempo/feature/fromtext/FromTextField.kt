@@ -7,7 +7,7 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -66,7 +66,7 @@ internal fun EventField(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val requester = remember { FocusRequester() }
-    val longest = remember { InputTransformation.maxLength(FIELD_LENGTH) }
+    val longest = remember { InputTransformation.maxLengthTrim(FIELD_LENGTH) }
     // Read as a yes or no, so a keystroke does not draw the field again.
     val empty by remember(field) { derivedStateOf { field.text.isEmpty() } }
     OutlinedTextField(
@@ -102,8 +102,9 @@ internal fun EventField(
 
 /**
  * The longest text the field holds, and what the view model keeps in the saved state too. A change that
- * would make it longer (a keyboard's paste of a whole page) is not made, and «Paste» puts in the
- * clip's beginning ([FromTextContent]): Android carries the field's saved text with everything
+ * would make it longer (a keyboard's paste of a whole page) is cut to what fits, its beginning kept, as
+ * «Paste» puts in the clip's beginning ([FromTextContent]): until 11 Dec 2026 the keyboard's was refused
+ * whole, and nothing said so. Android carries the field's saved text with everything
  * else the sheet saves as it goes behind the calendar app, in a transaction of a bounded size.
  */
 internal const val FIELD_LENGTH = 50_000

@@ -129,7 +129,6 @@
     <string name="widget_config_second_zone_note">The time in %1$s, as chosen in Tempo’s settings, by the date where the card has room for it.</string>
     <string name="widget_config_reset">Reset this widget</string>
     <string name="widget_config_done">Done</string>
-    <string name="widget_config_cancel">Cancel</string>
 
     <!-- What the card carries at the size shown in the preview -->
     <string name="agenda_form_clock">One cell: the time, and the date under it where there is room.</string>

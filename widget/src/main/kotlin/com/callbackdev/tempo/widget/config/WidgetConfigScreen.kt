@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -693,6 +694,10 @@ private fun ChoiceRow(
 /** How solid the card is: the name and the value on one line, the slider under them, in steps of 5%. */
 @Composable
 private fun OpacityRow(pct: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
+    // The thumb stands where the caller says, not where the finger left it: the value is told to
+    // the state at every composition.
+    val slider = remember { SliderState(steps = 19, trackRange = 0f..100f) }
+    slider.value = pct.toFloat()
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -711,11 +716,9 @@ private fun OpacityRow(pct: Int, onChange: (Int) -> Unit, onDone: () -> Unit) {
             )
         }
         Slider(
-            value = pct.toFloat(),
+            state = slider,
             onValueChange = { raw -> onChange((raw / 5f).roundToInt() * 5) },
             onValueChangeFinished = onDone,
-            valueRange = 0f..100f,
-            steps = 19,
         )
     }
 }

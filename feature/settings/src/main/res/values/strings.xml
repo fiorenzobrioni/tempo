@@ -15,7 +15,6 @@
     <string name="settings_second_zone_off">Off</string>
     <!-- The chosen city in the row: %1$s the city, %2$s its country. -->
     <string name="settings_second_zone_on">%1$s, %2$s</string>
-    <string name="settings_second_zone_note">A city’s time under the clock on Today, and on the widgets you turn it on for.</string>
     <string name="settings_second_zone_none">No second clock</string>
     <string name="settings_time_door">Touch the time</string>
     <string name="settings_time_door_note">On Today, a touch on the time or on its clock face opens the phone’s clock app.</string>

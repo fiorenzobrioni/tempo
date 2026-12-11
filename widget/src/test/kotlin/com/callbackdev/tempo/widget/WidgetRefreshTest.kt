@@ -1,6 +1,7 @@
 package com.callbackdev.tempo.widget
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -10,6 +11,7 @@ import org.junit.Test
  * Whatever asks for a repaint stays until the cards have drawn it (the process is not left cached,
  * and frozen, with a card half drawn), and a new session starts from the card's last model.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WidgetRefreshTest {
     private val sample = WidgetSamples.model()
 

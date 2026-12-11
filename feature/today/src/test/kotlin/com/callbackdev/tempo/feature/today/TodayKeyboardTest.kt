@@ -1,51 +1,38 @@
 package com.callbackdev.tempo.feature.today
 
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
 import com.callbackdev.tempo.core.model.CalendarPermission
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.RuleChain
-import org.junit.rules.TestRule
 import org.junit.runner.RunWith
-import org.junit.runners.model.Statement
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.time.Duration
 
 /**
  * Today under a keyboard: a row takes the focus only where no finger has put the window in touch
- * mode, which is set before the window is made, so these tests stand apart from the page's others.
+ * mode. The tests' rule makes its window in touch mode unless it is told the keyboard's, and a rule
+ * says one mode for all its tests, so these stand apart from the page's others.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en-rGB-w411dp-h891dp-xxhdpi")
 class TodayKeyboardTest {
-    private val compose = createComposeRule()
-
-    private val keyboard = TestRule { base, _ ->
-        object : Statement() {
-            override fun evaluate() {
-                InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
-                try {
-                    base.evaluate()
-                } finally {
-                    InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
-                }
-            }
-        }
-    }
-
-    @get:Rule val rules: RuleChain = RuleChain.outerRule(keyboard).around(compose)
+    // No time limit, as the page's other tests have none: only the input mode is said.
+    @get:Rule val compose =
+        createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard, testTimeout = Duration.INFINITE))
 
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
 
