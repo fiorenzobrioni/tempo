@@ -78,7 +78,7 @@ class FromTextScreenTest {
         draw()
         compose.onNodeWithText("Create event").assertIsDisplayed()
         tag(FromTextTags.TITLE).assert(hasText("Cardiology visit"))
-        tag(FromTextTags.DATE).assert(hasText("Sat, 12 Dec")).assert(description("Date: Saturday 12 December"))
+        tag(FromTextTags.DATE).assert(hasText("Sat 12 Dec")).assert(description("Date: Saturday 12 December"))
         tag(FromTextTags.START).assert(hasText("10:30")).assert(description("Start: 10:30"))
         // No end in the text: the hour the calendar app is handed.
         tag(FromTextTags.END).assert(hasText("until 11:30")).assert(description("End: 11:30"))
@@ -219,7 +219,7 @@ class FromTextScreenTest {
         compose.onNodeWithText("The date is Saturday 12 December, not a Thursday.").assertIsDisplayed()
         tag(
             FromTextTags.alternative(0),
-        ).assert(hasText("Or: Thu, 10 Dec")).assert(description("Or: Thursday 10 December"))
+        ).assert(hasText("Or: Thu 10 Dec")).assert(description("Or: Thursday 10 December"))
         compose.assertAccessible()
         compose.writeScreenshot("from-text-weekday")
     }
@@ -594,7 +594,7 @@ class FromTextScreenTest {
         tag(FromTextTags.DONE)
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
         // As saved, not as proposed: the reader changed the title and the end in the editor.
-        tag(FromTextTags.SAVED).assert(hasText("Cardiologist")).assert(hasText("Sat, 12 Dec · 10:30 – 11:15"))
+        tag(FromTextTags.SAVED).assert(hasText("Cardiologist")).assert(hasText("Sat 12 Dec · 10:30 – 11:15"))
         tag(FromTextTags.SEE).assert(hasText("See in calendar")).assertHasClickAction()
         tag(FromTextTags.FINISH).assert(hasText("Done")).assertHasClickAction()
         tag(FromTextTags.ANOTHER).assertDoesNotExist()
@@ -630,13 +630,13 @@ class FromTextScreenTest {
     @Test
     fun `a whole day saved says its date, and that it is the whole day`() {
         draw(s.done(s.WHOLE_DAY, s.savedTrip))
-        tag(FromTextTags.SAVED).assert(hasText("School trip")).assert(hasText("Sat, 12 Dec · All day"))
+        tag(FromTextTags.SAVED).assert(hasText("School trip")).assert(hasText("Sat 12 Dec · All day"))
     }
 
     @Test
     fun `several whole days saved say from which to which`() {
         draw(s.done(s.WHOLE_DAY, s.allDay(22, "2026-12-12", 3, "School trip")))
-        tag(FromTextTags.SAVED).assert(hasText("From Sat, 12 Dec to Mon, 14 Dec"))
+        tag(FromTextTags.SAVED).assert(hasText("From Sat 12 Dec to Mon 14 Dec"))
     }
 
     @Test

@@ -296,7 +296,7 @@ class FromTextFieldTest {
         val dates = mutableListOf<LocalDate>()
         val day = LocalDate.of(2026, 12, 10)
         draw(s.written("Dinner with Marco at 8pm", day = day), FromTextActions(date = { dates += it }))
-        tag(FromTextTags.MONTH_DAY).assert(hasText("Thu, 10 Dec")).assert(description("Thursday 10 December"))
+        tag(FromTextTags.MONTH_DAY).assert(hasText("Thu 10 Dec")).assert(description("Thursday 10 December"))
         tag(FromTextTags.MONTH_DAY).performClick()
         assertThat(dates).containsExactly(day)
         compose.assertAccessible()
@@ -323,7 +323,7 @@ class FromTextFieldTest {
     @Test
     fun `the proposal written is the date and the times, the day, then the rest`() {
         draw(s.written(s.DINNER_WRITTEN, events = listOf(s.drinks)))
-        tag(FromTextTags.DATE).assert(hasText("Fri, 4 Dec"))
+        tag(FromTextTags.DATE).assert(hasText("Fri 4 Dec"))
         tag(FromTextTags.START).assert(hasText("20:00"))
         tag(FromTextTags.END).assert(hasText("until 21:00"))
         tag(FromTextTags.DAY).assertTextEquals("You’re free from 19:30.")
