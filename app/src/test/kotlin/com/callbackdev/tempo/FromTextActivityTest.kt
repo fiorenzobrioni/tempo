@@ -221,7 +221,7 @@ class FromTextActivityTest {
             compose.onNodeWithTag(FromTextTags.FIELD).performTextInput("Dinner with Marco on 12/12 at 8pm")
             waitFor(FromTextTags.START)
             compose.onNodeWithTag(FromTextTags.START).assert(hasText("20:00"))
-            compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("Sat, 12 Dec"))
+            compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("Sat 12 Dec"))
             compose.onNodeWithTag(FromTextTags.TITLE).assert(hasText("Dinner with Marco"))
             compose.onNodeWithTag(FromTextTags.OPEN).assertExists()
         }

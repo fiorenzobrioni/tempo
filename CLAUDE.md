@@ -54,6 +54,11 @@ event. Package/applicationId: `com.callbackdev.tempo`. minSdk 34, compileSdk 37.
 
 - Build debug APK: `./gradlew :app:assembleDebug` (output: `app/build/outputs/apk/debug/app-debug.apk`)
 - All unit tests: `./gradlew test`
+- The Robolectric tests run on Android 17's image (`sdk=37` in each module's
+  `robolectric.properties`, since 11 Dec 2026). A test names another image only where the image
+  is its subject: `AppLaunchTest` (a start on Android 14, 15 and 17), `DateTimeTextTest` (the
+  British short date, which changes with Android 16), and Today's first screen in
+  `TodayScreenTest`, held on Android 15's until the owner decides (`PLANNING.md` §15, Open).
 - One module: `./gradlew :core:domain:test`; one class: `--tests "com.callbackdev.tempo.core.domain.clock.ClockTest"`
 - Lint (every module, via `checkDependencies`): `./gradlew :app:lintDebug`
 - Format: `./gradlew spotlessApply` (CI runs `spotlessCheck`; rules in `.editorconfig`)

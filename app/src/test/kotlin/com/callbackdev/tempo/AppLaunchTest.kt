@@ -69,6 +69,10 @@ class AppLaunchTest {
     fun `a phone on Android 15, granted`() = startsThroughTheFirstRun(granted = true)
 
     @Test
+    @Config(sdk = [37], qualifiers = "en-rGB-w411dp-h891dp-xxhdpi")
+    fun `a phone on Android 17, granted`() = startsThroughTheFirstRun(granted = true)
+
+    @Test
     @Config(sdk = [34], qualifiers = "it-rIT-w1244dp-h778dp-land-night-xhdpi")
     fun `a tablet on its side`() = startsThroughTheFirstRun()
 

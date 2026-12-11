@@ -1,10 +1,12 @@
 package com.callbackdev.tempo.core.designsystem.format
 
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.model.DateStyle
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
@@ -45,8 +47,23 @@ class DateTimeTextTest {
     fun `a date is capitalised as it starts a line, a numeric one left alone`() {
         val date = LocalDate.of(2026, 10, 7)
         assertThat(DateTimeText.date(date, Locale.ITALY, DateStyle.LONG)).isEqualTo("Mercoledì 7 ottobre")
-        assertThat(DateTimeText.date(date, Locale.UK, DateStyle.MEDIUM)).isEqualTo("Wed, 7 Oct")
         assertThat(DateTimeText.date(date, Locale.UK, DateStyle.NUMERIC)).isEqualTo("07/10/2026")
+    }
+
+    /**
+     * A date's form is the locale's, read from the phone, and the phone's data change with its
+     * Android: British English wrote its short date with a comma up to Android 15 and writes it
+     * without one from Android 16 (CLDR 46, `en_GB`, the day of the week with a day and a month).
+     * The app writes what the phone does, so each form is held on its own image.
+     */
+    @Test
+    @Config(sdk = [35, 37])
+    fun `a short date is written as the phone's Android writes it`() {
+        val date = LocalDate.of(2026, 10, 7)
+        val british = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) "Wed 7 Oct" else "Wed, 7 Oct"
+        assertThat(DateTimeText.date(date, Locale.UK, DateStyle.MEDIUM)).isEqualTo(british)
+        // With its year the form is one on both.
+        assertThat(DateTimeText.date(date, Locale.UK, DateStyle.MEDIUM, withYear = true)).isEqualTo("Wed, 7 Oct 2026")
     }
 
     @Test
