@@ -21,7 +21,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -172,6 +172,14 @@ class FromTextFieldTest {
         assertThat(pasted.single()).isEqualTo(page.take(FIELD_LENGTH))
         tag(FromTextTags.FIELD).assert(hasText(page.take(FIELD_LENGTH)))
         tag(FromTextTags.FIELD).performTextInput("!")
+        tag(FromTextTags.FIELD).assert(hasText(page.take(FIELD_LENGTH)))
+    }
+
+    @Test
+    fun `a page put in by the keyboard is cut to what the field holds, its beginning kept, not refused`() {
+        val page = "Cena domani alle 20 da Luca. ".repeat(FIELD_LENGTH / 20)
+        draw(s.written(""))
+        tag(FromTextTags.FIELD).performTextInput(page)
         tag(FromTextTags.FIELD).assert(hasText(page.take(FIELD_LENGTH)))
     }
 

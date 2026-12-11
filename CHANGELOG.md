@@ -10,6 +10,12 @@ All notable changes to Tempo are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A text too long for the event's field is cut, not refused.** A text longer than the field
+  holds (50,000 characters), pasted from the keyboard or the system's menu, now keeps its
+  beginning, as «Paste» already did; before, nothing happened and nothing said why.
+
 ## [1.2.0] - 2026-12-09
 
 **The month at a glance, an event from a message or in your own words, and a calmer Today**,
