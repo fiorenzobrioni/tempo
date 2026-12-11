@@ -17,9 +17,10 @@ navigation3 = "1.2.2"
 glance = "1.2.0"
 # Glance runs its sessions on WorkManager and asks only for 2.7.1 (2021), which is what resolves
 # when nothing else pins it: on the owner's phone that left cards on Glance's spinner. Pinned to
-# the version proven under Glance widgets there. Not a new dependency: a newer version of one Glance already brings, and
+# a version tried under Glance widgets there: 2.10.5 until 11 Dec 2026, 2.12.0 since (PLANNING.md §15, that day; its
+# check on the phone is a box in «Open»). Not a new dependency: a newer version of one Glance already brings, and
 # Tempo also uses it directly for the calendar's content-URI trigger (PLANNING.md §7).
-work = "2.10.5"
+work = "2.12.0"
 datastore = "1.3.0"
 hilt = "2.61"
 hiltAndroidx = "1.4.0"
