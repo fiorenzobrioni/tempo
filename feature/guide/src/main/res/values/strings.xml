@@ -90,11 +90,11 @@
     <string name="guide_widgets_fit_title">Never a list to scroll</string>
     <string name="guide_widgets_fit_body">A card shows as many events as fit whole, laid out for the size it really has, and says how many more there are: nothing is cut in half, nothing scrolls.</string>
     <string name="guide_widgets_times_title">Clock times, not countdowns</string>
-    <string name="guide_widgets_times_body">A card says the time an event starts, never how many minutes away it is: it is redrawn when your calendar changes and when an event starts or ends, not every minute, so a countdown would soon be wrong. Its clock and date are drawn by Android itself, right to the minute, at no cost.</string>
+    <string name="guide_widgets_times_body">A card says the time an event starts, never how many minutes away it is: it is redrawn when your calendar changes and when an event starts or ends, not every minute, so a countdown would soon be wrong. Its clock is drawn by Android itself, right to the minute, at no cost; its date is Tempo’s, and turns shortly after midnight.</string>
 
     <!-- Battery -->
     <string name="guide_battery_title">Battery</string>
-    <string name="guide_battery_p1">Tempo has no service and nothing on a timer. With the screen off it does nothing, except when your calendar itself changes, or when an event on a card starts or ends: then it reads the calendar once and redraws, with an alarm that waits for the phone to wake rather than waking it.</string>
+    <string name="guide_battery_p1">Tempo has no service and nothing on a timer. With the screen off it does nothing, except when your calendar itself changes, when an event on a card starts or ends, or at midnight: then it reads the calendar once and redraws, with an alarm that waits for the phone to wake rather than waking it.</string>
 
     <!-- Your data -->
     <string name="guide_data_title">Your data</string>

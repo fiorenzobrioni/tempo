@@ -68,8 +68,6 @@ import com.callbackdev.tempo.core.domain.widget.WidgetType
 import com.callbackdev.tempo.core.domain.widget.lineHeight
 import com.callbackdev.tempo.core.domain.widget.widthOf
 import com.callbackdev.tempo.core.model.UserSettings
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -526,11 +524,10 @@ internal fun balancedWidth(
 }
 
 /**
- * How wide a clock line set with [pattern] is at [at], over the lines the pattern breaks it into
- * (a date broken after its first word, `ClockPatterns.brokenAfterFirstWord`): its widest line.
+ * How wide [text] is over the lines it is broken into (a date after its first word, `CardDate`):
+ * its widest line.
  */
-internal fun linesWidth(context: Context, pattern: String, at: ZonedDateTime, sizeSp: Float, weight: TextWeight): Dp {
-    val text = DateTimeFormatter.ofPattern(pattern, context.widgetLocale()).format(at)
+internal fun linesWidth(context: Context, text: String, sizeSp: Float, weight: TextWeight): Dp {
     val em = text.split('\n').maxOf { textEm(context, it, weight) }
     return widthOf(em, sizeSp, fontScale(context)).dp
 }

@@ -80,6 +80,19 @@ class DateTimeTextTest {
     }
 
     @Test
+    fun `a date over two lines breaks after its first word, capital first`() {
+        val date = LocalDate.of(2026, 10, 7)
+        fun broken(locale: Locale, style: DateStyle) = DateTimeText.dateOverTwoLines(date, locale, style)
+        assertThat(broken(Locale.ITALY, DateStyle.LONG)).isEqualTo("Mercoledì\n7 ottobre")
+        assertThat(broken(Locale.ITALY, DateStyle.MEDIUM)).isEqualTo("Mer\n7 ott")
+        assertThat(broken(Locale.US, DateStyle.LONG)).isEqualTo("Wednesday,\nOctober 7")
+        assertThat(broken(Locale.ITALY, DateStyle.NUMERIC)).isNull()
+        // The pattern's space, not the text's: a weekday of two words is one, and so is a literal.
+        assertThat(broken(Locale.forLanguageTag("vi-VN"), DateStyle.LONG)).startsWith("Thứ Tư,\n")
+        assertThat(broken(Locale.forLanguageTag("es-ES"), DateStyle.LONG)).isEqualTo("Miércoles,\n7 de octubre")
+    }
+
+    @Test
     fun `a date inside a sentence keeps the locale's own case`() {
         val date = LocalDate.of(2026, 10, 14)
         assertThat(DateTimeText.date(date, Locale.ITALY, DateStyle.LONG, startsLine = false))

@@ -2,6 +2,8 @@ package com.callbackdev.tempo.core.domain.agenda
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class NextBoundaryTest {
     @Test
@@ -69,5 +71,21 @@ class NextBoundaryTest {
     fun `the midnight after a 23-hour date`() {
         val result = agenda(now = at("2026-03-29T12:00"))
         assertThat(NextBoundary.after(result, Rome)).isEqualTo(at("2026-03-30T00:00"))
+    }
+
+    @Test
+    fun `with no agenda, the phone's next midnight, never the one that is now`() {
+        assertThat(NextBoundary.midnight(at("2026-10-07T23:59"), Rome)).isEqualTo(at("2026-10-08T00:00"))
+        assertThat(NextBoundary.midnight(at("2026-10-08T00:00"), Rome)).isEqualTo(at("2026-10-09T00:00"))
+        assertThat(NextBoundary.midnight(at("2026-10-25T00:30"), Rome)).isEqualTo(at("2026-10-26T00:00"))
+    }
+
+    @Test
+    fun `where the clocks skip midnight, the day's first moment`() {
+        // Beirut goes to summer time at 00:00: 29 March 2026 begins at 01:00.
+        val beirut = ZoneId.of("Asia/Beirut")
+        val first = LocalDate.of(2026, 3, 29).atStartOfDay(beirut)
+        assertThat(first.hour).isEqualTo(1)
+        assertThat(NextBoundary.midnight(first.minusHours(2).toInstant(), beirut)).isEqualTo(first.toInstant())
     }
 }

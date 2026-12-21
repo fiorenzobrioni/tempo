@@ -29,8 +29,8 @@ have, and Tempo needs, is a clock and a refresh driven by a calendar instead of 
    The launcher draws it and the system moves it every minute: no repaint by Tempo, ever. Its
    width is measured on the pattern the phone uses now; switching the phone's format sends
    `ACTION_TIME_CHANGED`, which redraws the cards. Each clock line carries its own height (a
-   container Glance sizes alone took its column's whole height beside a weighted spacer). The
-   date is a `TextClock` too, so it turns at midnight exactly; it is therefore in the locale's own
+   container Glance sizes alone took its column's whole height beside a weighted spacer). (The
+   rest of this decision, on the date, is replaced by decision 18.) The date is a `TextClock` too, so it turns at midnight exactly; it is therefore in the locale's own
    case ("mercoledì 7 ottobre", as Android's lock screen writes it), where Today capitalises it.
 
 3. **What fits is pure Kotlin** (`:core:domain`, `widget/`): `CardAgenda` (what «Agenda» lists:
@@ -250,6 +250,27 @@ colours are seven, with the family's ochre. The code keeps `WordsWidget`, `Widge
     What this does not reach: a card is drawn by a Glance session, a WorkManager job that lives
     45 seconds, and a new one takes a second or a few to draw. A resize is Glance's own work,
     by the same road (`SizeMode.Exact`: every new size is a new composition).
+
+18. **The date is Tempo's text, and its midnight is an alarm's** (amendment of 21 Dec 2026,
+    owner; it replaces what decision 2 says of the date, and the "no" of 7 Dec 2026 in archive
+    05). The weekday opened a card in the locale's case, "lunedì", where Today and the card's own
+    lines write "Venerdì 25". A `TextClock` cannot write a capital: it prints a pattern's fields
+    from the locale's data, a span on a pattern covers a whole field, and a layout the launcher
+    inflates loads no font of the app's. So the date is a `TextView` Tempo fills, and it is as
+    right as the redraw at midnight is on time. Read in Android 16's source
+    (`AlarmManagerService`, `AppStateTrackerImpl`): an alarm set with `set` may come an hour late
+    on a phone in use, and in battery saver not until the saver is off. The boundary is therefore
+    armed twice: `setWindow` over ten minutes, the shortest an app may ask without the exact
+    alarms' permission, and `setAndAllowWhileIdle`, which the saver lets through within the hour.
+    Both are `RTC`: neither wakes the phone. The rows gain by it too. Accepted: up to ten minutes
+    of yesterday's date on a phone in use at midnight, an hour in battery saver, and a moment on
+    a phone that slept through it.
+
+    Considered and left: the date a `TextClock` from 23:00 until the redraw after midnight, never
+    wrong but changing case twice a night (owner: no); an exact alarm (VISION.md, "Key
+    decisions"; PLANNING.md §10's forbidden permissions); the date all in capitals, which a
+    `TextClock` can do and which is not Today's; RemoteCompose, which could keep a date by itself
+    in the launcher, still in alpha: to weigh again when it is stable.
 
 ## Consequences
 

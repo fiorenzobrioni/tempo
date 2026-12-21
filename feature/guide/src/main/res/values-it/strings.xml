@@ -89,11 +89,11 @@
     <string name="guide_widgets_fit_title">Mai una lista da scorrere</string>
     <string name="guide_widgets_fit_body">Una scheda mostra tutti gli impegni che ci stanno interi, disposti per la misura che ha davvero, e dice quanti altri ce ne sono: niente è tagliato a metà, niente scorre.</string>
     <string name="guide_widgets_times_title">Orari, non conti alla rovescia</string>
-    <string name="guide_widgets_times_body">Una scheda dice l’ora in cui un impegno comincia, mai fra quanti minuti: si ridisegna quando il calendario cambia e quando un impegno comincia o finisce, non a ogni minuto, e un conto alla rovescia sarebbe presto sbagliato. L’ora e la data le disegna Android stesso, giuste al minuto, senza costo.</string>
+    <string name="guide_widgets_times_body">Una scheda dice l’ora in cui un impegno comincia, mai fra quanti minuti: si ridisegna quando il calendario cambia e quando un impegno comincia o finisce, non a ogni minuto, e un conto alla rovescia sarebbe presto sbagliato. L’ora la disegna Android stesso, giusta al minuto, senza costo; la data la scrive Tempo, e cambia poco dopo la mezzanotte.</string>
 
     <!-- La batteria -->
     <string name="guide_battery_title">La batteria</string>
-    <string name="guide_battery_p1">Tempo non ha servizi e niente a orario. A schermo spento non fa niente, tranne quando il calendario stesso cambia, o quando un impegno su una scheda comincia o finisce: allora legge il calendario una volta e ridisegna, con una sveglia che aspetta che il telefono si risvegli invece di svegliarlo.</string>
+    <string name="guide_battery_p1">Tempo non ha servizi e niente a orario. A schermo spento non fa niente, tranne quando il calendario stesso cambia, quando un impegno su una scheda comincia o finisce, o a mezzanotte: allora legge il calendario una volta e ridisegna, con una sveglia che aspetta che il telefono si risvegli invece di svegliarlo.</string>
 
     <!-- I tuoi dati -->
     <string name="guide_data_title">I tuoi dati</string>

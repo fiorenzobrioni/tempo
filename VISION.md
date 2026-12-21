@@ -186,8 +186,10 @@ family gives the card with a picture (Chiaro's glyph card, Passo's ring); it was
 
 The concept's widget, in the family's dress.
 
-- **A header with the clock and the date**, each shown or hidden and in its own format, drawn by
-  the system's `TextClock`: always right to the minute, with no work by the app. The second
+- **A header with the clock and the date**, each shown or hidden and in its own format. The clock
+  is the system's `TextClock`: always right to the minute, with no work by the app. The date is
+  written by Tempo as on Today, capital first, and turns with the redraw at midnight (owner, 21
+  Dec 2026). The second
   clock, where the reader turns it on for the card: another `TextClock`, set to the city's zone,
   under the date in the side column or at the far edge of the date's line on top, where it fits.
 - **The rest of the day under the date** on the wide card (review of 30 Oct 2026): "4 left
@@ -228,7 +230,7 @@ its list. Redesigned around a dial after the first cards on the phone (owner, 8 
   widget shows, at no cost to the battery (the arcs change only where an event starts or ends).
 - **What comes next, in words**: its title, and when ("Until 11:00", "15:00 – 15:45",
   "Tomorrow · 9:00"); the day's sentence under it on a larger card ("Then 3 more today.").
-- **The date**, drawn by `TextClock` like the «Agenda» card's: at the far edge of a row, beside
+- **The date**, written like the «Agenda» card's: at the far edge of a row, beside
   the dial on a taller card. The dial is the clock; the reader can hide either. The second clock,
   where the card asks for it, under the date beside the dial.
 - **Forms for every size**: one cell is the dial; one row is the dial, the words and the date,
@@ -341,7 +343,7 @@ corrections and the additions, each with its reason.
 | Widget "with no ListView or RecyclerView" | Kept, and with Jetpack Glance that also means no Glance `LazyColumn` (it is a `ListView` underneath) | Glance's plain `Column` it is. Glance also drops the eleventh child of a container without a word, so the events are laid out in groups (Passo's lesson) |
 | `onAppWidgetOptionsChanged` to read the size | Jetpack Glance with `SizeMode.Exact`: the card is recomposed with the size the launcher really granted, at every resize | The same result as the concept, without writing the callback by hand, and the family's widgets are Glance. The arithmetic of what fits is pure Kotlin, tested at the family's reference sizes |
 | `TextClock` in the XML layout | Kept, inside the Glance card (`AndroidRemoteViews`) | The system redraws it every minute without waking the app. Like every widget text it is drawn in the launcher's system face, as the family's widgets already are |
-| (not in the concept) | **When the list of events changes**: the calendar's own broadcast, a job triggered by the calendar's own changes as a safety net, an inexact alarm at the next start or end of an event and at midnight, and the system's time, zone and language broadcasts | Since Android 8 most broadcasts cannot be received from the manifest; the calendar's is sent so that they can (PLANNING.md §15, 9 Oct 2026), and the job with a content-URI trigger, which costs nothing while nothing changes, covers a phone whose calendar does not send it. The alarm is inexact and does not wake the phone: it is delivered when the screen is next on, which is when someone can see the card |
+| (not in the concept) | **When the list of events changes**: the calendar's own broadcast, a job triggered by the calendar's own changes as a safety net, inexact alarms at the next start or end of an event and at midnight, and the system's time, zone and language broadcasts | Since Android 8 most broadcasts cannot be received from the manifest; the calendar's is sent so that they can (PLANNING.md §15, 9 Oct 2026), and the job with a content-URI trigger, which costs nothing while nothing changes, covers a phone whose calendar does not send it. The alarms are inexact and do not wake the phone: they are delivered when the screen is next on, which is when someone can see the card |
 | A configuration activity "when the widget is added" | Optional at placement, reachable later from the launcher's widget settings | The family's choice (Passo's ADR 0005): the card is on the home screen at once with sensible defaults, and nothing is lost by changing it later |
 | "Control centre of the day" | Kept as an aim, bounded by the non-goals | Tempo answers "what time, what day, what is next". Alarms, tasks, weather and reminders each already have their app |
 | The name **Tempo** | Kept, plain, as the owner chose: the app is published on GitHub only | In Italian *tempo* also means weather, which is Chiaro's, and many apps are called Tempo. A store listing would need a subtitle ("Orologio e agenda"); that is Phase 7's to decide, if Google Play ever comes |
@@ -356,7 +358,7 @@ corrections and the additions, each with its reason.
 | An event written in Tempo | The same sheet opened empty, from a second launcher shortcut and a long touch on the new-event button; read as the reader types, a correction holding until that part is written anew | A text that is in no app yet; no new permission or filter; the clipboard read only on the reader's touch (ADR 0007) |
 | Storage | No database: DataStore for the settings and the widgets' looks | There is nothing of Tempo's to store; the provider is the truth. Room joins the stack the day a feature needs a table (none in v1) |
 | Widget | Jetpack Glance, `SizeMode.Exact`, a plain `Column`, the system `TextClock` for the clock | The family's widget technology; exact sizes; no scrolling; a clock that costs nothing |
-| Refresh | Content-URI-triggered job on calendar changes; inexact non-wakeup alarm at the next event boundary and at midnight; exempt broadcasts for time, zone and language | Event-driven, never periodic. No exact alarms and no `SCHEDULE_EXACT_ALARM`: a card that drops a finished event a few minutes late is acceptable; one that drains the battery is not |
+| Refresh | Content-URI-triggered job on calendar changes; inexact non-wakeup alarms at the next event boundary and at midnight; exempt broadcasts for time, zone and language | Event-driven, never periodic. No exact alarms and no `SCHEDULE_EXACT_ALARM`: a card that drops a finished event a few minutes late is acceptable; one that drains the battery is not |
 | Platform | `minSdk 34` (Android 14), `targetSdk`/`compileSdk 37` (Android 17) | Passo's levels (owner): one platform floor for the two apps built from one build-logic. Per-app languages, themed icons and the Android 12 widget APIs are native. Android 13 phones are left out, a choice the owner made knowingly |
 | UI | Jetpack Compose + Material 3 in Chiaro's design language; Jetpack Glance for the widget | One design system for the family |
 | Languages | Italian and English for the app; English for code and documentation | As the family |
@@ -373,8 +375,8 @@ corrections and the additions, each with its reason.
 - **Fresh on return.** An event created or changed in the calendar app is on Tempo's screen when
   the reader comes back, with no gesture.
 - **Fresh on the home screen.** The widget shows a calendar change within about a minute while
-  the screen is on, and drops a finished event within a few minutes of its end (an inexact alarm's
-  window). Its clock is right to the minute, always, at no cost.
+  the screen is on, and drops a finished event, and turns its date, within ten minutes at most (an
+  inexact alarm's window; an hour in battery saver). Its clock is right to the minute, always, at no cost.
 - **Battery.** With the screen off Tempo does nothing, except a job when the calendar itself
   changes. No wake-up alarms, no wakelocks, no periodic work: checked with `dumpsys alarm`,
   `dumpsys jobscheduler` and `batterystats`.

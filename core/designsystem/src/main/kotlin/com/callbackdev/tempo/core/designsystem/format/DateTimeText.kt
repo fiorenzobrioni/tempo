@@ -83,7 +83,34 @@ object DateTimeText {
         withYear: Boolean = false,
     ): String {
         val text = formatter(locale, if (withYear) skeletonWithYear(style) else skeleton(style)).format(moment)
-        return if (style == DateStyle.NUMERIC || !startsLine) text else text.replaceFirstChar { it.titlecase(locale) }
+        return if (startsLine) startingLine(text, locale, style) else text
+    }
+
+    /** [text], a date already written in [style], as it starts a line: a numeric one is left alone. */
+    private fun startingLine(text: String, locale: Locale, style: DateStyle): String =
+        if (style == DateStyle.NUMERIC) text else text.replaceFirstChar { it.titlecase(locale) }
+
+    /**
+     * [date] over two lines, broken after its first word ("Wednesday" over "7 October", "Wed," over
+     * "7 Oct"), so a day's number stays with its month; null where the locale's pattern has no
+     * space to break at. The break is the pattern's and not the text's: a weekday of two words
+     * ("Thứ Tư") stays whole.
+     */
+    fun dateOverTwoLines(moment: TemporalAccessor, locale: Locale, style: DateStyle): String? {
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton(style)).breakAtFirstSpace() ?: return null
+        return startingLine(format(pattern, locale, moment), locale, style)
+    }
+
+    /** A pattern broken at its first space outside a quoted literal. */
+    private fun String.breakAtFirstSpace(): String? {
+        var quoted = false
+        forEachIndexed { i, c ->
+            when {
+                c == '\'' -> quoted = !quoted
+                c == ' ' && !quoted -> return substring(0, i) + "\n" + substring(i + 1)
+            }
+        }
+        return null
     }
 
     /** A month with its year, as it heads the month's page: "November 2026", "Novembre 2026". */
@@ -107,10 +134,6 @@ object DateTimeText {
         // ICU counts from Sunday as 1; java.time from Monday as 1.
         return DayOfWeek.of((first + DAYS_FROM_SUNDAY) % DAYS_A_WEEK + 1)
     }
-
-    /** The pattern a `TextClock` needs for [style] (Phase 4's widgets), the same as the app's. */
-    fun datePattern(locale: Locale, style: DateStyle): String =
-        DateFormat.getBestDateTimePattern(locale, skeleton(style))
 
     private fun skeleton(style: DateStyle) = when (style) {
         DateStyle.LONG -> "EEEEdMMMM"

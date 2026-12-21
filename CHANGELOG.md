@@ -12,9 +12,18 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Changed
 
+- **The widgets' date begins with a capital**, as on Today: «Lunedì 21 dicembre», where the
+  widgets wrote «lunedì». Tempo writes it now instead of Android, so past midnight it turns with
+  the widget's next redraw: within ten minutes on a phone in use, as the phone wakes otherwise.
 - **A text too long for the event's field is cut, not refused.** A text longer than the field
   holds (50,000 characters), pasted from the keyboard or the system's menu, now keeps its
   beginning, as «Paste» already did; before, nothing happened and nothing said why.
+
+### Fixed
+
+- **The widgets in battery saver.** Android held back their redraw until the saver was off, and a
+  finished event could stay on a widget for hours. It now leaves within the hour, and within ten
+  minutes with the saver off. No new permission, and the phone is never woken for it.
 
 ## [1.2.0] - 2026-12-09
 

@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.provider.CalendarContract
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -30,6 +31,7 @@ import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,9 +46,10 @@ import javax.inject.Singleton
  *   provider: the safety net, for a maker's provider that does not send the broadcast. It costs
  *   nothing while nothing changes, and the next one is armed as soon as one starts (a content
  *   trigger fires once by design);
- * - the agenda changes by itself (an event starts or ends, a day begins): one inexact,
- *   non-wakeup alarm at the next boundary, delivered when the phone is next awake, which is when
- *   someone can see the card;
+ * - the agenda changes by itself (an event starts or ends, a day begins, and the card's date with
+ *   it): the next boundary's inexact, non-wakeup alarm, delivered when the phone is next awake,
+ *   which is when someone can see the card. Two alarms for the one moment, whichever comes first
+ *   ([WidgetRefreshArming.armBoundary]);
  * - the clock, the zone or the language changed, or the app was updated: the exempt broadcasts.
  *
  * Whatever asked stays until the cards are drawn (`TempoWidgets.repaintAll`): Glance draws in a
@@ -54,18 +57,21 @@ import javax.inject.Singleton
  * with the card half drawn. The cards' clocks need none of it: they are the system's `TextClock`.
  */
 
-/** Arms and disarms the two things a card leaves behind it: the calendar's trigger and the boundary alarm. */
+/** Arms and disarms the two things a card leaves behind it: the calendar's trigger and the boundary's alarms. */
 @Singleton
 class WidgetRefreshArming @Inject constructor(@ApplicationContext private val context: Context) {
     /**
-     * After a card is drawn: the calendar's trigger, and the alarm at [agenda]'s next boundary,
-     * counting the moments events come onto the dial where an «At a glance» card is placed.
+     * After a card is read at [now]: the calendar's trigger, and the alarms at [agenda]'s next
+     * boundary, counting the moments events come onto the dial where an «At a glance» card is
+     * placed. A card with no agenda still has a date to turn: midnight.
      */
-    fun afterRender(agenda: Agenda?, zone: ZoneId) {
+    fun afterRender(agenda: Agenda?, now: ZonedDateTime) {
         Arming.launch { armCalendarTrigger(context) }
-        if (agenda != null) {
-            armBoundary(NextBoundary.after(agenda, zone, dial = TempoWidgets.has(context, WidgetKind.WORDS)))
-        }
+        armBoundary(
+            context,
+            agenda?.let { NextBoundary.after(it, now.zone, dial = TempoWidgets.has(context, WidgetKind.WORDS)) }
+                ?: NextBoundary.midnight(now.toInstant(), now.zone),
+        )
     }
 
     /** The last card is gone: nothing of Tempo waits on a calendar no card shows. */
@@ -75,20 +81,41 @@ class WidgetRefreshArming @Inject constructor(@ApplicationContext private val co
             work.cancelAllWorkByTag(CALENDAR_TRIGGER)
             work.cancelUniqueWork(LEGACY_CALENDAR_WORK)
         }
-        context.getSystemService(AlarmManager::class.java)?.cancel(boundaryIntent(context))
-    }
-
-    /**
-     * `AlarmManager.set` with `RTC`: inexact and non-wakeup since Android 4.4, so it needs no
-     * permission and never wakes the phone. One pending intent, so a new boundary replaces the old.
-     */
-    private fun armBoundary(at: Instant) {
-        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        runCatching { alarms.set(AlarmManager.RTC, at.toEpochMilli(), boundaryIntent(context)) }
-            .onFailure { logWidgetFailure("Arming the boundary alarm failed", it) }
+        context.getSystemService(AlarmManager::class.java)?.let { alarms ->
+            alarms.cancel(boundaryIntent(context, IN_USE))
+            alarms.cancel(boundaryIntent(context, IN_BATTERY_SAVER))
+        }
     }
 
     companion object {
+        /**
+         * The boundary [at], armed twice, both `RTC`: inexact and non-wakeup, so neither needs a
+         * permission nor ever wakes the phone (PLANNING.md §9).
+         *
+         * - `setWindow` over [WINDOW], the shortest Android grants an inexact alarm: on a phone in
+         *   use the card is late by ten minutes at most, where `set` may take an hour.
+         * - `setAndAllowWhileIdle`, up to an hour late, for a phone in battery saver, which holds
+         *   every other inexact alarm of an app out of use until the saver is off: the card would
+         *   keep yesterday's date all day.
+         *
+         * Each has a pending intent of its own, so a new boundary replaces the old one in both; the
+         * first to arrive draws the cards, and that drawing arms the next pair ([BoundaryGate]).
+         */
+        internal fun armBoundary(context: Context, at: Instant) {
+            val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+            val millis = at.toEpochMilli()
+            runCatching {
+                alarms.setWindow(AlarmManager.RTC, millis, WINDOW.toMillis(), boundaryIntent(context, IN_USE, millis))
+            }.onFailure { logWidgetFailure("Arming the boundary alarm failed", it) }
+            runCatching {
+                alarms.setAndAllowWhileIdle(
+                    AlarmManager.RTC,
+                    millis,
+                    boundaryIntent(context, IN_BATTERY_SAVER, millis),
+                )
+            }.onFailure { logWidgetFailure("Arming the battery saver's boundary alarm failed", it) }
+        }
+
         /** The tag of the calendar's trigger: one waiting at a time ([armCalendarTrigger]). */
         internal const val CALENDAR_TRIGGER = "tempo-widget-calendar-trigger"
 
@@ -142,13 +169,21 @@ class WidgetRefreshArming @Inject constructor(@ApplicationContext private val co
             )
             .build()
 
-        private fun boundaryIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, BoundaryReceiver::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        /** The pending intent of one of the two alarms, by its [request]; the extra never tells two apart. */
+        private fun boundaryIntent(context: Context, request: Int, boundary: Long = 0): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                request,
+                Intent(context, BoundaryReceiver::class.java).putExtra(EXTRA_BOUNDARY, boundary),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
 
+        internal const val EXTRA_BOUNDARY = "com.callbackdev.tempo.widget.BOUNDARY"
+        private const val IN_USE = 0
+        private const val IN_BATTERY_SAVER = 1
+
+        /** The shortest window Android 12 and up grants an inexact alarm: a shorter one is stretched to it. */
+        internal val WINDOW: Duration = Duration.ofMinutes(10)
         private val QUIET: Duration = Duration.ofSeconds(3)
         private val LONGEST: Duration = Duration.ofSeconds(20)
     }
@@ -185,9 +220,52 @@ class CalendarChangedReceiver : BroadcastReceiver() {
     }
 }
 
-/** The boundary alarm: the agenda changed by itself (an event began or ended, a day began). */
+/**
+ * A boundary's alarm: the agenda changed by itself (an event began or ended, a day began). The next
+ * midnight is armed before the repaint, which arms the real next boundary over it: were a read to
+ * fail here, nothing else would be left to turn the card's date.
+ */
 class BoundaryReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = repaint(context, "Boundary")
+    override fun onReceive(context: Context, intent: Intent) {
+        val now = System.currentTimeMillis()
+        val boundary = intent.getLongExtra(WidgetRefreshArming.EXTRA_BOUNDARY, now)
+        if (!Gate.opens(boundary, now, SystemClock.elapsedRealtime())) return
+        repaint(context, "Boundary") {
+            WidgetRefreshArming.armBoundary(
+                it,
+                NextBoundary.midnight(Instant.ofEpochMilli(now), ZoneId.systemDefault()),
+            )
+        }
+    }
+
+    private companion object {
+        val Gate = BoundaryGate()
+    }
+}
+
+/**
+ * One repaint a boundary, of the two alarms armed on it: a phone that wakes after both are due is
+ * given both at once, before the first has drawn anything and armed the next pair. An alarm that
+ * comes a moment before its boundary passes and is not counted: the card it draws is still the old
+ * one, and the same boundary, armed again, must find the gate open. All times in milliseconds.
+ */
+internal class BoundaryGate {
+    private var last: Long? = null
+    private var openedAt = 0L
+
+    /** Whether the alarm of [boundary], arriving at [now] by the clock and [elapsed] since boot, repaints. */
+    fun opens(boundary: Long, now: Long, elapsed: Long): Boolean {
+        if (now < boundary) return true
+        if (boundary == last && elapsed - openedAt < TOGETHER_MILLIS) return false
+        last = boundary
+        openedAt = elapsed
+        return true
+    }
+
+    private companion object {
+        /** Two alarms delivered together arrive within moments; a clock set back meets its boundary again later. */
+        const val TOGETHER_MILLIS = 60_000L
+    }
 }
 
 /**

@@ -120,8 +120,9 @@ the phase that brings its first code.
 - **Battery first** (PLANNING.md §9): no service of any kind, no polling, no timers while the
   screen is off, no wakelocks of the app's own, no exact or wake-up alarms, no periodic workers.
   The minute ticker and the calendar observer live in a visible page's lifecycle. The widget's
-  clock is the system's `TextClock`, never an app repaint per minute; the widget's list changes
-  on the calendar's content-URI trigger, a non-wakeup inexact alarm at the next boundary, and the
+  clock is the system's `TextClock`, never an app repaint per minute; the widget's list and its
+  date change on the calendar's content-URI trigger, the next boundary's non-wakeup inexact alarms
+  (two for one moment: a ten-minute window, and one that battery saver lets through), and the
   exempt time broadcasts. Nothing else.
 - **The widget never scrolls**: a Glance `Column`, never `LazyColumn`; what does not fit is
   counted. Glance drops the eleventh child of a container silently: count them.
