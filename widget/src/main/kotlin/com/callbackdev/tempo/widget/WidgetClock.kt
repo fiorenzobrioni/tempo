@@ -22,9 +22,13 @@ import java.util.Locale
 import com.callbackdev.tempo.core.designsystem.R as DesignR
 
 /*
- * The card's clock and date: the system's `TextClock` (PLANNING.md §7), in a small layout placed
- * in the card through Glance's `AndroidRemoteViews`. The launcher draws it and the system moves it
- * every minute, with no work by Tempo, asleep or awake; a card's own repaints never touch it.
+ * The card's clock: the system's `TextClock` (PLANNING.md §7), in a small layout placed in the
+ * card through Glance's `AndroidRemoteViews`. The launcher draws it and the system moves it every
+ * minute, with no work by Tempo, asleep or awake; a card's own repaints never touch it.
+ *
+ * And its date, which is text: a `TextClock` writes a weekday in the locale's own case ("lunedì")
+ * and cannot write it as the head of a line, so Tempo writes it as Today does, and the card's
+ * redraw at midnight turns it (owner, 21 Dec 2026; `WidgetRefreshArming`).
  */
 
 /**
@@ -36,21 +40,6 @@ import com.callbackdev.tempo.core.designsystem.R as DesignR
 internal data class ClockPatterns(val twelve: String, val twentyFour: String) {
     /** The pattern this phone draws now: the samples draw it as text. */
     fun current(context: Context): String = if (DateFormat.is24HourFormat(context)) twentyFour else twelve
-
-    /**
-     * The same line broken after its first word, for a date over two lines ("Wednesday" over
-     * "7 October", "Wed," over "7 Oct"), so a day's number stays with its month; null where the
-     * pattern has no space to break at. The break is the pattern's first space outside a quoted
-     * literal, which `TextClock` and `DateTimeFormatter` both print as it is.
-     */
-    fun brokenAfterFirstWord(): ClockPatterns? {
-        val twelve = twelve.breakAtFirstSpace() ?: return null
-        val twentyFour = twentyFour.breakAtFirstSpace() ?: return null
-        return ClockPatterns(twelve, twentyFour)
-    }
-
-    /** The time, then [date]: the «At a glance» card's small line, one `TextClock` for both. */
-    fun withDate(date: String): ClockPatterns = ClockPatterns("$twelve$SEPARATOR$date", "$twentyFour$SEPARATOR$date")
 
     /**
      * The time with [city] before it, as the second clock writes it ("New York 04:20", step 8.5):
@@ -75,12 +64,6 @@ internal data class ClockPatterns(val twelve: String, val twentyFour: String) {
             }
         }
 
-        /** A date never depends on the clock's format: the same pattern twice. */
-        fun date(locale: Locale, style: DateStyle): ClockPatterns =
-            DateTimeText.datePattern(locale, style).let { ClockPatterns(it, it) }
-
-        private const val SEPARATOR = " · "
-
         /**
          * [text] as a pattern's literal: quoted, its own apostrophes doubled ("L'Avana" is
          * `'L''Avana'`), so no letter of a city's name is read as a field of the time.
@@ -89,23 +72,27 @@ internal data class ClockPatterns(val twelve: String, val twentyFour: String) {
     }
 }
 
-private fun String.breakAtFirstSpace(): String? {
-    var quoted = false
-    forEachIndexed { i, c ->
-        when {
-            c == '\'' -> quoted = !quoted
-            c == ' ' && !quoted -> return substring(0, i) + "\n" + substring(i + 1)
-        }
+/**
+ * A card's date in one style, as Today writes it, capital first.
+ *
+ * @property broken the same date over two lines; null where it has no place to break.
+ */
+internal data class CardDate(val text: String, val broken: String?) {
+    /** The date as drawn over [lines] lines. */
+    fun over(lines: Int): String = if (lines > 1) broken ?: text else text
+
+    companion object {
+        fun of(moment: ZonedDateTime, locale: Locale, style: DateStyle): CardDate =
+            CardDate(DateTimeText.date(moment, locale, style), DateTimeText.dateOverTwoLines(moment, locale, style))
     }
-    return null
 }
 
 /** Whether a card's times are on the 24-hour clock: its own format, Tempo's, or the phone's. */
 internal fun widgetUses24Hour(context: Context, format: ClockFormat): Boolean =
     format.uses24Hour(DateFormat.is24HourFormat(context))
 
-/** The face a clock line is set in, live (a `TextClock`) or frozen at a sample's moment (a `TextView`). */
-internal enum class ClockFace(val live: Int, val frozen: Int, val weight: TextWeight) {
+/** The face a header's line is set in: [live] (a `TextClock`), or [text] (a `TextView`: a date, a sample's time). */
+internal enum class ClockFace(val live: Int, val text: Int, val weight: TextWeight) {
     BOLD(R.layout.widget_clock_bold, R.layout.widget_clock_bold_frozen, TextWeight.BOLD),
     MEDIUM(R.layout.widget_clock_medium, R.layout.widget_clock_medium_frozen, TextWeight.MEDIUM),
     REGULAR(R.layout.widget_clock_regular, R.layout.widget_clock_regular_frozen, TextWeight.REGULAR),
@@ -129,24 +116,38 @@ internal fun clockViews(
     frozenAt: ZonedDateTime?,
     zone: ZoneId? = null,
 ): RemoteViews {
-    val views = RemoteViews(context.packageName, if (frozenAt == null) face.live else face.frozen)
-    if (frozenAt == null) {
-        views.setCharSequence(R.id.widget_clock, "setFormat12Hour", patterns.twelve)
-        views.setCharSequence(R.id.widget_clock, "setFormat24Hour", patterns.twentyFour)
-        if (zone != null) views.setString(R.id.widget_clock, "setTimeZone", zone.id)
-    } else {
-        val pattern = patterns.current(context)
-        views.setTextViewText(
-            R.id.widget_clock,
-            DateTimeFormatter.ofPattern(pattern, context.widgetLocale())
-                .format(zone?.let { frozenAt.withZoneSameInstant(it) } ?: frozenAt),
-        )
+    if (frozenAt != null) {
+        val time = DateTimeFormatter.ofPattern(patterns.current(context), context.widgetLocale())
+            .format(zone?.let { frozenAt.withZoneSameInstant(it) } ?: frozenAt)
+        return textViews(context, face, time, sizeSp, color, maxLines, tap)
     }
-    views.setTextViewTextSize(R.id.widget_clock, TypedValue.COMPLEX_UNIT_SP, sizeSp)
-    views.setTextColor(R.id.widget_clock, color.toArgb())
-    views.setInt(R.id.widget_clock, "setMaxLines", maxLines)
-    if (tap != null) views.setOnClickPendingIntent(R.id.widget_clock, tap)
-    return views
+    return RemoteViews(context.packageName, face.live).apply {
+        setCharSequence(R.id.widget_clock, "setFormat12Hour", patterns.twelve)
+        setCharSequence(R.id.widget_clock, "setFormat24Hour", patterns.twentyFour)
+        if (zone != null) setString(R.id.widget_clock, "setTimeZone", zone.id)
+        dress(sizeSp, color, maxLines, tap)
+    }
+}
+
+/** One line of the header as plain text in the clock's own faces and measures: the date. */
+internal fun textViews(
+    context: Context,
+    face: ClockFace,
+    text: String,
+    sizeSp: Float,
+    color: Color,
+    maxLines: Int,
+    tap: PendingIntent?,
+): RemoteViews = RemoteViews(context.packageName, face.text).apply {
+    setTextViewText(R.id.widget_clock, text)
+    dress(sizeSp, color, maxLines, tap)
+}
+
+private fun RemoteViews.dress(sizeSp: Float, color: Color, maxLines: Int, tap: PendingIntent?) {
+    setTextViewTextSize(R.id.widget_clock, TypedValue.COMPLEX_UNIT_SP, sizeSp)
+    setTextColor(R.id.widget_clock, color.toArgb())
+    setInt(R.id.widget_clock, "setMaxLines", maxLines)
+    if (tap != null) setOnClickPendingIntent(R.id.widget_clock, tap)
 }
 
 /**

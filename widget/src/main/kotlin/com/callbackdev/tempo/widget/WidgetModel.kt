@@ -84,7 +84,7 @@ data class WidgetDoors(val canOpenEvent: Boolean, val canOpenDay: Boolean, val c
 
 /**
  * Reads a [WidgetModel], and arms what keeps the card fresh once it is drawn: the calendar's
- * content-URI trigger and the alarm at the next boundary ([WidgetRefreshArming], PLANNING.md §7).
+ * content-URI trigger and the alarms at the next boundary ([WidgetRefreshArming], PLANNING.md §7).
  */
 @Singleton
 class WidgetModelLoader
@@ -131,7 +131,7 @@ constructor(
                 )
             }
         }
-        if (arm) arming.afterRender((content as? WidgetContent.Ready)?.agenda, now.zone)
+        if (arm) arming.afterRender((content as? WidgetContent.Ready)?.agenda, now)
         return WidgetModel(look, settings, now, content, doors(now.toInstant()))
     }
 

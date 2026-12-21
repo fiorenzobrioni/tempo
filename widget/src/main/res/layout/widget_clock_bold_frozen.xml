@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The same line as widget_clock_bold.xml, frozen: plain text at a sample's moment, for the
-  previews and the pictures, which must show the sample's time and not the moment they were drawn.
+  The same line as widget_clock_bold.xml as plain text: a card's date, and the clock frozen at a
+  sample's moment for the previews and the pictures, which must show the sample's time and not the
+  moment they were drawn.
 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_clock"

@@ -8,7 +8,7 @@ import java.time.ZoneId
 /**
  * The next moment the agenda changes by itself, with nothing changing in the calendar
  * (PLANNING.md §6): the nearest start or end of a timed event after now, or the next midnight,
- * whichever comes first. The widgets arm their one inexact, non-wakeup alarm on it (§7).
+ * whichever comes first. The widgets arm their inexact, non-wakeup alarms on it (§7).
  *
  * All-day events need no boundary of their own: their dates turn over at the phone's midnight,
  * which is always a candidate.
@@ -21,7 +21,7 @@ import java.time.ZoneId
  */
 object NextBoundary {
     fun after(agenda: Agenda, zone: ZoneId, dial: Boolean = false): Instant {
-        val midnight = agenda.today.plusDays(1).atStartOfDay(zone).toInstant()
+        val midnight = midnight(agenda.now, zone)
         val events = agenda.days.flatMap { day ->
             day.timed.map { it.event } + day.allDay.map { it.event }.filterNot { it.allDay }
         } + agenda.underWay
@@ -34,4 +34,11 @@ object NextBoundary {
             .filter { it > agenda.now }
             .fold(midnight) { soonest, moment -> minOf(soonest, moment) }
     }
+
+    /**
+     * The start of the day after [now]'s in [zone]: a card's boundary where it has no agenda (the
+     * calendar not allowed, no calendar to read), since its date turns there all the same.
+     */
+    fun midnight(now: Instant, zone: ZoneId): Instant =
+        now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant()
 }

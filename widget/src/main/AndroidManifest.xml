@@ -7,7 +7,8 @@
   runs), RECEIVE_BOOT_COMPLETED (to re-arm its jobs after a reboot), FOREGROUND_SERVICE and
   ACCESS_NETWORK_STATE (which lets nothing leave the phone: there is no INTERNET permission).
   All are left as WorkManager declares them (reviewed in Phase 4,
-  PLANNING.md §10). The boundary alarm is AlarmManager.set(RTC): inexact, non-wakeup, no permission.
+  PLANNING.md §10). The boundary's two alarms are RTC, inexact (setWindow and
+  setAndAllowWhileIdle), non-wakeup: no permission.
   The calendar's PROVIDER_CHANGED receiver adds no permission either. The clock app a card's time
   opens is seen through :core:calendar's <queries> (ClockApp).
 -->
@@ -66,7 +67,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- The next boundary's inexact alarm: Tempo's own pending intent, nobody else's. -->
+        <!-- The next boundary's inexact alarms: Tempo's own pending intents, nobody else's. -->
         <receiver
             android:name=".refresh.BoundaryReceiver"
             android:exported="false" />

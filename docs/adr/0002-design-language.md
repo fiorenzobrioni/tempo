@@ -81,4 +81,4 @@ shortest way to the same look, and keeps one drawing of each thing in the family
   not name the sister apps (owner, 10 Oct 2026): the provenance lives in this record.
 - Two fonts travel in the APK (about 1.2 MB), whatever the setting says.
 - The widget is drawn by the launcher in the system face whatever the setting says, as the
-  family's are; the `TextClock` header too.
+  family's are; the header, the `TextClock` and the date, too.

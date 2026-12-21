@@ -58,6 +58,7 @@ import com.callbackdev.tempo.core.domain.widget.lineHeight
 import com.callbackdev.tempo.core.domain.widget.widthOf
 import com.callbackdev.tempo.core.model.DateStyle
 import com.callbackdev.tempo.core.model.EntryState
+import com.callbackdev.tempo.widget.CardDate
 import com.callbackdev.tempo.widget.CardMessage
 import com.callbackdev.tempo.widget.CardModels
 import com.callbackdev.tempo.widget.CardText
@@ -88,14 +89,14 @@ import com.callbackdev.tempo.widget.measureWidgetLines
 import com.callbackdev.tempo.widget.rememberWidgetModel
 import com.callbackdev.tempo.widget.secondClock
 import com.callbackdev.tempo.widget.textEm
+import com.callbackdev.tempo.widget.textViews
 import com.callbackdev.tempo.widget.widgetDressFor
 import com.callbackdev.tempo.widget.widgetLocale
-import java.time.format.DateTimeFormatter
 
 /**
- * «Agenda» (PLANNING.md §7, VISION.md): the concept's widget on the card. The clock and
- * the date are the system's `TextClock`; under them, or beside them, the rest of the day, as many
- * events as the card holds whole, then how many more. Never a scrolling list: a Glance `Column`,
+ * «Agenda» (PLANNING.md §7, VISION.md): the concept's widget on the card. The clock is the
+ * system's `TextClock`, the date under it is text; under them, or beside them, the rest of the day,
+ * as many events as the card holds whole, then how many more. Never a scrolling list: a Glance `Column`,
  * its rows in groups, because Glance drops a container's eleventh child without a word.
  * `AgendaFit` (`:core:domain`) holds the forms and every number's reason.
  */
@@ -193,11 +194,9 @@ private class AgendaParts(
     val timePatterns = ClockPatterns.time(locale, look.clockFormat ?: model.settings.clockFormat)
 
     /** The reader's date style first, then the shorter ones: a date is shortened before it is shrunk. */
-    val dateStyles: List<DateStyle> = DateStyle.entries.drop(text.dateStyle.ordinal)
-    private val dateEms = dateStyles.map { style ->
-        val pattern = ClockPatterns.date(locale, style).twentyFour
-        textEm(context, DateTimeFormatter.ofPattern(pattern, locale).format(model.now), ClockFace.MEDIUM.weight)
-    }
+    private val dates: List<CardDate> =
+        DateStyle.entries.drop(text.dateStyle.ordinal).map { CardDate.of(model.now, locale, it) }
+    private val dateEms = dates.map { textEm(context, it.text, ClockFace.MEDIUM.weight) }
 
     private val lines: List<CardLine> = wholeCard?.lines.orEmpty()
 
@@ -330,20 +329,19 @@ private class AgendaParts(
     val headerWidth: Dp get() = (plan.header?.width ?: 0f).dp
 
     /**
-     * The date's patterns and, over two lines, its width. Broken after its first word where both
+     * The date as drawn and, over two lines, its width. Broken after its first word where both
      * lines fit the column ("Wednesday / 7 October": a day's number stays with its month); else
      * balanced, so the two lines are even and no word stands alone.
      */
-    fun date(header: HeaderPlan): Pair<ClockPatterns, Dp?> {
-        val patterns = ClockPatterns.date(locale, dateStyles[header.dateChoice])
-        if (header.dateLines < 2) return patterns to null
-        patterns.brokenAfterFirstWord()?.let { broken ->
-            val width = linesWidth(context, broken.twentyFour, model.now, header.dateSp, TextWeight.MEDIUM)
+    fun date(header: HeaderPlan): Pair<String, Dp?> {
+        val date = dates[header.dateChoice]
+        if (header.dateLines < 2) return date.text to null
+        date.broken?.let { broken ->
+            val width = linesWidth(context, broken, header.dateSp, TextWeight.MEDIUM)
             if (width <= header.width.dp) return broken to width
         }
-        val date = DateTimeFormatter.ofPattern(patterns.twentyFour, locale).format(model.now)
-        return patterns to
-            balancedWidth(context, date, header.dateSp, header.width.dp, TextWeight.MEDIUM, header.dateLines)
+        return date.text to
+            balancedWidth(context, date.text, header.dateSp, header.width.dp, TextWeight.MEDIUM, header.dateLines)
     }
     val listWidth: Dp get() = plan.listWidth.dp
 
@@ -435,7 +433,7 @@ private class AgendaParts(
 // --- The header --------------------------------------------------------------------------------
 
 /**
- * The clock over the date, both the system's `TextClock`, each where the reader keeps it; in a
+ * The clock, the system's `TextClock`, over the date, each where the reader keeps it; in a
  * side column, the rest of the day in a few words under them.
  */
 @Composable
@@ -466,21 +464,20 @@ private fun Header(parts: AgendaParts, palette: WidgetPalette) {
             )
         }
         if (header.dateChoice >= 0) {
-            val (patterns, twoLineWidth) = parts.date(header)
+            val (text, twoLineWidth) = parts.date(header)
             // Beside the second clock the date's own width, measured: a container Glance sizes
             // alone takes its row's, and pushed the clock past the card's edge.
             val width = twoLineWidth ?: parts.dateWidth(header).takeIf { header.second == SecondPlace.BESIDE }
             val date: @Composable () -> Unit = {
                 AndroidRemoteViews(
-                    remoteViews = clockViews(
+                    remoteViews = textViews(
                         context,
                         ClockFace.MEDIUM,
-                        patterns,
+                        text,
                         header.dateSp,
                         if (header.clockSp > 0f) palette.secondary else palette.primary,
                         header.dateLines,
                         parts.headerIntent,
-                        frozen,
                     ),
                     modifier = GlanceModifier
                         .height((clockLineHeight(header.dateSp, parts.scale) * header.dateLines).dp)

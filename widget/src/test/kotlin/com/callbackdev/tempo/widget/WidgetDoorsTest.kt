@@ -145,20 +145,34 @@ class WidgetDoorsTest {
         assertThat((0 until frame.childCount).map { frame.getChildAt(it) }.filterIsInstance<AnalogClock>()).isEmpty()
     }
 
+    private val alarms get() = shadowOf(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
+
     @Test
-    fun `a card arms one inexact, non-wakeup alarm, at the next boundary`() {
+    fun `a card arms its next boundary twice, inexact and non-wakeup, in use and in battery saver`() {
         val arming = WidgetRefreshArming(context)
         val agenda = (WidgetSamples.model().content as WidgetContent.Ready).agenda
-        arming.afterRender(agenda, WidgetSamples.Now.zone)
-        val alarms = shadowOf(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-        val alarm = checkNotNull(alarms.peekNextScheduledAlarm())
         // Design review ends at 11:00, the sample's next boundary after 10:20.
-        assertThat(alarm.type).isEqualTo(AlarmManager.RTC)
-        assertThat(alarm.triggerAtMs).isEqualTo(WidgetSamples.at("2026-10-07T11:00").toInstant().toEpochMilli())
-        assertThat(alarms.scheduledAlarms).hasSize(1)
-        arming.afterRender(agenda, WidgetSamples.Now.zone)
-        assertThat(alarms.scheduledAlarms).hasSize(1)
+        val boundary = WidgetSamples.at("2026-10-07T11:00").toInstant().toEpochMilli()
+        // Drawn twice: a new boundary replaces the old one, it never adds to it.
+        repeat(2) {
+            arming.afterRender(agenda, WidgetSamples.Now)
+            val armed = alarms.scheduledAlarms
+            assertThat(armed.map { it.type }).containsExactly(AlarmManager.RTC, AlarmManager.RTC)
+            assertThat(armed.map { it.triggerAtMs }).containsExactly(boundary, boundary)
+            assertThat(armed.map { it.isAllowWhileIdle }).containsExactly(true, false)
+            // Never exact (a window of zero), and in use never later than ten minutes.
+            assertThat(armed.map { it.windowLengthMs }).doesNotContain(0L)
+            assertThat(armed.single { !it.isAllowWhileIdle }.windowLengthMs)
+                .isEqualTo(WidgetRefreshArming.WINDOW.toMillis())
+        }
         arming.disarm()
         assertThat(alarms.scheduledAlarms).isEmpty()
+    }
+
+    @Test
+    fun `a card with no agenda still turns its date at midnight`() {
+        WidgetRefreshArming(context).afterRender(agenda = null, now = WidgetSamples.Now)
+        val midnight = WidgetSamples.at("2026-10-08T00:00").toInstant().toEpochMilli()
+        assertThat(alarms.scheduledAlarms.map { it.triggerAtMs }).containsExactly(midnight, midnight)
     }
 }

@@ -27,8 +27,9 @@ minute. Then:
 adb shell dumpsys alarm | grep -i tempo
 ```
 
-Expected: at most **one** alarm of Tempo's, type `RTC` (not `RTC_WAKEUP`), at the next start or
-end of an event, or at midnight.
+Expected: at most **two** alarms of Tempo's, both `RTC` (not `RTC_WAKEUP`), on one moment: the next
+start or end of an event, or midnight (two since 21 Dec 2026: one with a ten-minute window, one
+that battery saver lets through).
 
 ## 3. A calendar change reaches the card
 
@@ -67,6 +68,18 @@ and the date» to each choice and touch the time: Tempo, the calendar app at tod
 app. Touch an event: its occurrence in the calendar app (the right one for a repeating event:
 today's, not tomorrow's), or Tempo.
 
+## 7. The date across midnight
+
+The date is Tempo's own text since 21 Dec 2026, turned by the boundary's alarm. Three nights, or
+the phone's clock set by hand to 23:58 (the change of clock itself redraws the cards: wait for the
+minute, do not set it past midnight):
+
+- the phone in use at midnight: the date turns within ten minutes; note how many;
+- the phone asleep through it: today's date as the screen comes on; note how long yesterday's shows;
+- in battery saver, in use: within the hour. An event that ends leaves the card too.
+
+`adb logcat -s TempoWidget` says «Boundary: … drawn in … ms» when it happens.
+
 ## Results
 
 | Check | Phone, Android, launcher | Result | Date |
@@ -77,3 +90,4 @@ today's, not tomorrow's), or Tempo.
 | 4 |  |  |  |
 | 5 |  |  |  |
 | 6 |  |  |  |
+| 7 |  |  |  |

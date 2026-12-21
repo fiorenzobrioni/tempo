@@ -54,6 +54,7 @@ import com.callbackdev.tempo.core.domain.widget.quarterPoint
 import com.callbackdev.tempo.core.domain.widget.spThatFits
 import com.callbackdev.tempo.core.domain.widget.widthOf
 import com.callbackdev.tempo.core.model.DateStyle
+import com.callbackdev.tempo.widget.CardDate
 import com.callbackdev.tempo.widget.CardModels
 import com.callbackdev.tempo.widget.CardText
 import com.callbackdev.tempo.widget.ClockFace
@@ -84,9 +85,9 @@ import com.callbackdev.tempo.widget.measureWidgetLines
 import com.callbackdev.tempo.widget.rememberWidgetModel
 import com.callbackdev.tempo.widget.secondClock
 import com.callbackdev.tempo.widget.textEm
+import com.callbackdev.tempo.widget.textViews
 import com.callbackdev.tempo.widget.widgetDressFor
 import com.callbackdev.tempo.widget.widgetLocale
-import java.time.format.DateTimeFormatter
 
 /**
  * «At a glance» (PLANNING.md §7): a dial and the day in a few words. The dial: the system's hands over the focus's arc
@@ -173,13 +174,10 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
     }
 
     /** The date in the reader's style, then the shorter ones: a date is shortened before it is lost. */
-    val datePatterns: List<ClockPatterns> = if (look.showDate) {
-        DateStyle.entries.drop(text.dateStyle.ordinal).map { ClockPatterns.date(locale, it) }
+    val dates: List<CardDate> = if (look.showDate) {
+        DateStyle.entries.drop(text.dateStyle.ordinal).map { CardDate.of(model.now, locale, it) }
     } else {
         emptyList()
-    }
-    private val dateTexts = datePatterns.map {
-        DateTimeFormatter.ofPattern(it.current(context), locale).format(model.now)
     }
 
     /**
@@ -190,16 +188,9 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
      */
     val dateFace: ClockFace = if (form == WordsForm.TALL) ClockFace.MEDIUM else ClockFace.REGULAR
 
-    /**
-     * A date over two lines: the wider of its two lines, broken after its first word as it is
-     * drawn ([ClockPatterns.brokenAfterFirstWord]); a date of one word, on its one line.
-     */
-    private fun twoLineEm(patterns: ClockPatterns, date: String): Float {
-        val broken = patterns.brokenAfterFirstWord() ?: return textEm(context, date, dateFace.weight)
-        return DateTimeFormatter.ofPattern(broken.current(context), locale).format(model.now)
-            .split('\n')
-            .maxOf { textEm(context, it, dateFace.weight) }
-    }
+    /** A date over two lines: the wider of the two; a date of one word, on its one line. */
+    private fun twoLineEm(date: CardDate): Float =
+        date.over(2).split('\n').maxOf { textEm(context, it, dateFace.weight) }
 
     /**
      * The events after the focus a tall card may list as rows, the first [WordsFit.ROWS_MAX], with
@@ -227,8 +218,8 @@ private class WordsParts(val context: Context, val model: WidgetModel, private v
             height = size.height.value,
             fontScale = scale,
             dial = look.showClock,
-            dateEms = dateTexts.map { textEm(context, it, dateFace.weight) },
-            dateTwoLineEms = datePatterns.zip(dateTexts) { patterns, date -> twoLineEm(patterns, date) },
+            dateEms = dates.map { textEm(context, it.text, dateFace.weight) },
+            dateTwoLineEms = dates.map(::twoLineEm),
             titleEm = textEm(context, title, TextWeight.MEDIUM),
             titleLines = measureWidgetLines(context, title, WordsFit.TALL_TITLE_SP, innerWidth, TextWeight.MEDIUM),
             whenEms = whens.map { textEm(context, it, TextWeight.REGULAR) },
@@ -364,20 +355,19 @@ private fun Dial(parts: WordsParts, palette: WidgetPalette) {
     )
 }
 
-/** The date, a `TextClock` so it turns at midnight; at the far edge of a row, aligned to it. */
+/** The date, turned by the redraw at midnight; at the far edge of a row, aligned to it. */
 @Composable
 private fun DateLine(parts: WordsParts, palette: WidgetPalette, end: Boolean) {
     val plan = parts.plan
     if (plan.dateChoice < 0) return
-    val views = clockViews(
+    val views = textViews(
         parts.context,
         parts.dateFace,
-        parts.datePatterns[plan.dateChoice].let { if (plan.dateLines > 1) it.brokenAfterFirstWord() ?: it else it },
+        parts.dates[plan.dateChoice].over(plan.dateLines),
         plan.dateSp,
         if (parts.form == WordsForm.TALL) palette.primary else palette.secondary,
         plan.dateLines,
         parts.headerIntent,
-        parts.model.now.takeIf { parts.model.frozenClock },
     )
     if (end) {
         views.setViewLayoutWidth(R.id.widget_clock, MATCH_PARENT.toFloat(), TypedValue.COMPLEX_UNIT_PX)
