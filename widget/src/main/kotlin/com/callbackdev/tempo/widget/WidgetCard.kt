@@ -35,6 +35,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -302,8 +303,10 @@ private fun FinishedGround(ground: WidgetGround, alpha: Float) {
     val density = context.resources.displayMetrics.density
     val widthPx = (size.width.value * density).roundToInt()
     val heightPx = (size.height.value * density).roundToInt()
-    val bitmap =
-        remember(ground, widthPx, heightPx, alpha) { GroundPainter.paintGround(ground, widthPx, heightPx, alpha) }
+    val scale = groundScale(widthPx, heightPx, cardSizesPx(LocalAppWidgetOptions.current, density))
+    val bitmap = remember(ground, widthPx, heightPx, alpha, scale) {
+        GroundPainter.paintGround(ground, widthPx, heightPx, alpha, scale)
+    }
     Image(
         provider = ImageProvider(bitmap),
         contentDescription = null,

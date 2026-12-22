@@ -119,11 +119,7 @@ fun widgetGround(finish: WidgetFinish, base: Color, inks: List<Color>, appHue: F
                         WidgetGround.Corner.TOP_START,
                         1.2f,
                         1.7f,
-                        listOf(
-                            0f to 1f,
-                            0.25f to 0.6f,
-                            0.7f to 0f,
-                        ),
+                        GLOW_ALPHAS,
                     ),
                 ),
             )
@@ -131,15 +127,21 @@ fun widgetGround(finish: WidgetFinish, base: Color, inks: List<Color>, appHue: F
 
         WidgetFinish.GLASS -> WidgetGround(
             base,
+            // One curve from the head to the foot. Until 22 Dec 2026 it was four stops joined by
+            // straight runs, the second paler in chroma than the ones around it: a greyish stripe a
+            // third of the way down, and an edge the eye draws wherever a slope turns (owner, on
+            // the phone: "I see bands").
             linear = WidgetGround.Linear(
                 180f,
-                listOf(
-                    0f to shades.moved(0.09, chromaTimes = 1.1),
-                    0.32f to shades.moved(0.02),
-                    0.5f to base,
+                smoothRun(
+                    from = shades.moved(0.09, chromaTimes = GLASS_CHROMA),
                     // A white pane's foot takes the app's hue, as Glow's deep corner does: left to
                     // its own grey it reads as a shadow under the card, not as glass.
-                    1f to if (neutral && lightGround) shades.at(-0.1, appHue, GLASS_FOOT_TINT) else shades.moved(-0.1),
+                    to = if (neutral && lightGround) {
+                        shades.at(-0.1, appHue, GLASS_FOOT_TINT)
+                    } else {
+                        shades.moved(-0.12, chromaTimes = GLASS_CHROMA)
+                    },
                 ),
             ),
             edge = when {
@@ -178,7 +180,7 @@ fun widgetGround(finish: WidgetFinish, base: Color, inks: List<Color>, appHue: F
 
                 else -> shades.moved(0.04, -45.0, 1.45) to shades.moved(-0.02, 50.0, 1.45)
             }
-            val alphas = listOf(0f to 1f, 0.35f to 0.75f, 1f to 0f)
+            val alphas = falloff(reach = 1f)
             WidgetGround(
                 base,
                 washes = listOf(
@@ -189,6 +191,44 @@ fun widgetGround(finish: WidgetFinish, base: Color, inks: List<Color>, appHue: F
         }
     }
 }
+
+/** The light's fall from its corner: whole at the corner, gone at 0.7 of the ellipse. */
+private val GLOW_ALPHAS = falloff(reach = 0.7f)
+
+/**
+ * The stops of one unbroken run between two shades: straight in OKLab, so neither its lightness
+ * nor its colour turns back on the way, and eased a little at both ends, so nothing on the card
+ * starts or stops at a line.
+ */
+private fun smoothRun(from: Color, to: Color): List<Pair<Float, Color>> {
+    val head = Oklch.of(from)
+    val foot = Oklch.of(to)
+    return (0..CURVE_STEPS).map { step ->
+        val t = step / CURVE_STEPS.toDouble()
+        val eased = (1 - RUN_EASE) * t + RUN_EASE * smoothstep(t)
+        t.toFloat() to head.towards(foot, eased).toColor()
+    }
+}
+
+/** A wash's strength from its corner (1) to [reach] of its ellipse (0), with no turn in between. */
+private fun falloff(reach: Float): List<Pair<Float, Float>> {
+    val run = (0..CURVE_STEPS).map { step ->
+        val t = step / CURVE_STEPS.toDouble()
+        (t * reach).toFloat() to smoothstep(1 - t).toFloat()
+    }
+    return if (reach < 1f) run + (1f to 0f) else run
+}
+
+private fun smoothstep(t: Double): Double = t * t * (3 - 2 * t)
+
+/** Enough straight pieces that a curve shows no corner. */
+private const val CURVE_STEPS = 16
+
+/** How much of the pane's run is eased; the rest is straight, so no stretch of it stands still. */
+private const val RUN_EASE = 0.35
+
+/** The pane holds a little more colour than the card, from its head to its foot. */
+private const val GLASS_CHROMA = 1.12
 
 /** How far apart two colours are, in OKLab: about 0.02 is the least an eye tells apart side by side. */
 fun oklabDistance(a: Color, b: Color): Float {
@@ -289,6 +329,13 @@ private data class Oklch(val l: Double, val c: Double, val h: Double) {
             rgb = linear(lo)
         }
         return Color(encode(rgb[0]), encode(rgb[1]), encode(rgb[2]))
+    }
+
+    /** The colour [t] of the way to [other], along a straight line in OKLab. */
+    fun towards(other: Oklch, t: Double): Oklch {
+        val a = c * cos(h * PI / 180) * (1 - t) + other.c * cos(other.h * PI / 180) * t
+        val b = c * sin(h * PI / 180) * (1 - t) + other.c * sin(other.h * PI / 180) * t
+        return Oklch(l * (1 - t) + other.l * t, sqrt(a * a + b * b), (atan2(b, a) * 180 / PI + 360) % 360)
     }
 
     private fun linear(chroma: Double): DoubleArray {

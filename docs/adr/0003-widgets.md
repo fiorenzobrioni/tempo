@@ -211,8 +211,9 @@ colours are seven, with the family's ochre. The code keeps `WordsWidget`, `Widge
       the lit corner of a dark card from the dark side, and would be lost on the rest of it),
       from that end first (`markFar`; `GroundPainterTest`).
     - **Painted** (`GroundPainter`): a `RemoteViews` takes no gradient built at run time. The
-      ground is painted at a quarter of the card's pixels and enlarged by the launcher's
-      filtering (about 110 KB for a four-by-two card, against 1.8 MB at full size); the glass's
+      ground is painted at the card's own pixels, each rounded up or down by chance (a grain),
+      where the update's grounds fit in 3 MB together, else at a half or a third of them
+      (amendment of 22 Dec 2026, below); the glass's
       thread, one pixel sharp, at full size in a strip as tall as the launcher's corner, which
       it follows. A card carries the strip's two ends and a sliver of its run, stretched
       between them, three bitmaps in a row: the whole strip weighed more than the ground under
@@ -223,6 +224,17 @@ colours are seven, with the family's ochre. The code keeps `WordsWidget`, `Widge
       painted exactly as before, and so is a card at no opacity, which has no ground to finish.
       The dial's face is its own bitmap,
       on a transparent ground: nothing in it is painted in the card's colour, so nothing changes.
+    - **No bands** (amendment of 22 Dec 2026, owner: "I see bands"). Two causes. Glass was four
+      stops joined by straight runs, the second paler in chroma than its neighbours: a greyish
+      stripe a third of the way down and a corner in the slope. It is now one curve, straight in
+      OKLab and eased at its ends (`smoothRun`), a touch fuller in colour and its foot at −0.12;
+      the washes of Glow and Aurora fall off on a smoothstep (`falloff`). And the ground was
+      painted at a quarter of the card's pixels with the platform's ordered dither, whose pattern,
+      enlarged, came out as rows. It is now computed in floats and rounded once, with grain. The
+      full size weighs about 1.8 MB on a four-by-two card at 2.6 density, where it was 110 KB: the
+      cost accepted for it, only for a finished card and only when a card is redrawn. Android
+      refuses, by crashing the app, an update whose bitmaps weigh more than a screen and a half, and
+      Glance sends every size of a card in one, so `groundScale` shares 3 MB among them.
     - The settings offer it as a group of its own after the background: four tiles side by side,
       each the card's own ground so finished, the name under it (four in a row from a 360 dp
       phone at the default text size, a tile keeping 64 dp times the text size; two over two

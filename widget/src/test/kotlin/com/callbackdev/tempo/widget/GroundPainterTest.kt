@@ -1,8 +1,11 @@
 package com.callbackdev.tempo.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Bundle
+import android.util.SizeF
 import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.ui.graphics.Color
@@ -17,6 +20,8 @@ import com.callbackdev.tempo.core.designsystem.theme.WidgetFinish
 import com.callbackdev.tempo.core.designsystem.theme.WidgetGround
 import com.callbackdev.tempo.core.designsystem.theme.contrastRatio
 import com.callbackdev.tempo.core.designsystem.theme.oklabDistance
+import com.callbackdev.tempo.core.designsystem.theme.oklchChroma
+import com.callbackdev.tempo.core.designsystem.theme.oklchLightness
 import com.callbackdev.tempo.core.designsystem.theme.widgetDress
 import com.callbackdev.tempo.core.model.AppPalette
 import com.callbackdev.tempo.widget.words.WordsWidgetContent
@@ -66,7 +71,7 @@ class GroundPainterTest {
     }
 
     private fun painted(card: Card, finish: WidgetFinish, width: Int, height: Int): IntArray =
-        pixels(GroundPainter.paintGround(checkNotNull(card.ground(finish)), width, height, alpha = 1f))
+        pixels(GroundPainter.paintGround(checkNotNull(card.ground(finish)), width, height, alpha = 1f, scale = PIXELS))
 
     @Test
     fun `every finish changes the whole card, not a corner of it`() {
@@ -208,20 +213,116 @@ class GroundPainterTest {
     }
 
     @Test
-    fun `the thread weighs less than the ground it lies on`() {
+    fun `the thread's pieces weigh a fraction of the strip they are cut from`() {
         // A four-by-two card on a 2.6 density phone whose launcher rounds its cards by 28 dp.
         val width = (340 * 2.625f).roundToInt()
-        val height = (189 * 2.625f).roundToInt()
-        val card = colours.first()
-        val ground = GroundPainter.paintGround(checkNotNull(card.ground(WidgetFinish.GLASS)), width, height, alpha = 1f)
-        val edge = checkNotNull(card.ground(WidgetFinish.GLASS)?.edge)
+        val edge = checkNotNull(colours.first().ground(WidgetFinish.GLASS)?.edge)
         val strip = GroundPainter.paintEdge(edge, width, 28 * 2.625f, 2.625f, alpha = 1f)
         val thread = GroundPainter.paintThread(edge, width, 28 * 2.625f, 2.625f, alpha = 1f)
         val pieces = thread.start.byteCount + thread.run.byteCount + thread.end.byteCount
-        // The whole strip is why the thread is carried in pieces: it outweighs the ground.
-        assertThat(strip.byteCount).isGreaterThan(ground.byteCount)
-        assertThat(pieces).isLessThan(ground.byteCount / 2)
         assertThat(pieces).isLessThan(strip.byteCount / 5)
+    }
+
+    /**
+     * What the owner saw on the phone (22 Dec 2026): a greyish stripe a third of the way down a
+     * pane, and an edge at it. Down a pane nothing may turn back, not its lightness nor its colour,
+     * and no stretch may meet the next at a corner.
+     */
+    @Test
+    fun `a pane of glass runs from its head to its foot without a stripe`() {
+        for (card in colours) {
+            val stops = checkNotNull(card.ground(WidgetFinish.GLASS)?.linear).stops.map { it.second }
+            val steps = stops.map { oklchLightness(it) }.zipWithNext { above, below -> above - below }
+            assertWithMessage("${card.name} turns back: $steps").that(steps.all { it > 0f }).isTrue()
+            // The colour goes with the light, one way, a rounding of eight bits aside.
+            val pales = stops.map { oklchChroma(it) }.zipWithNext { above, below -> above - below }
+            assertWithMessage("${card.name} pales and comes back: $pales").that(pales.all { it > -0.002f }).isTrue()
+            val corner = steps.zipWithNext { one, next -> abs(one - next) }.max()
+            assertWithMessage("${card.name} has a corner of $corner").that(corner < 0.004f).isTrue()
+        }
+    }
+
+    /**
+     * Rounded to eight bits a pane is some forty flat strips; painted with grain, the average of a
+     * row is the colour that row should have, so no strip has an edge to see. At any opacity: a
+     * thinned card is rounded once too. All three channels, on a card whose red and blue are far
+     * apart: exchanged, they would move a card as far from its flat self as a finish does.
+     */
+    @Test
+    fun `the grain keeps every row at its own colour, not at the nearest of forty`() {
+        val card = colours.maxBy { abs(it.flat.red - it.flat.blue) }
+        val stops = checkNotNull(card.ground(WidgetFinish.GLASS)?.linear).stops
+        val width = 893
+        val height = 437
+        for (alpha in listOf(1f, 0.6f)) {
+            val ground = checkNotNull(card.ground(WidgetFinish.GLASS))
+            val painted = pixels(GroundPainter.paintGround(ground, width, height, alpha))
+            // Back to the level the bitmap keeps, already times the alpha: read as a colour it is
+            // rounded once more, by the reading and not by the painter.
+            val kept = IntArray(256) { (it * alpha).roundToInt() }
+            for ((shift, channel) in listOf<Pair<Int, (Color) -> Float>>(
+                16 to { it.red },
+                8 to { it.green },
+                0 to { it.blue },
+            )) {
+                var worst = 0.0
+                for (y in 0 until height) {
+                    val at = (y + 0.5f) / height
+                    val next = stops.indexOfFirst { it.first >= at }.coerceAtLeast(1)
+                    val (from, above) = stops[next - 1]
+                    val (to, below) = stops[next]
+                    val due = channel(above) + (channel(below) - channel(above)) * (at - from) / (to - from)
+                    val row =
+                        (0 until width).sumOf { kept[(painted[y * width + it] shr shift) and 0xFF] } / width.toDouble()
+                    worst = maxOf(worst, abs(row - due * 255 * alpha))
+                }
+                // Rounded to the nearest level, a row is up to half a level off all along it.
+                assertWithMessage("at $alpha channel $shift is $worst levels off a row").that(worst < 0.1).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `the same card is painted the same twice`() {
+        val ground = checkNotNull(colours.first().ground(WidgetFinish.AURORA))
+        fun painted() = pixels(GroundPainter.paintGround(ground, 200, 100, alpha = 0.8f)).toList()
+        assertThat(painted()).isEqualTo(painted())
+    }
+
+    @Test
+    fun `the grounds of one update share their weight, the upright one first`() {
+        val upright = 893 to 496
+        val onItsSide = 1640 to 340
+        val both = listOf(onItsSide, upright)
+        // A phone's four-by-two is painted at its own pixels, in whatever order the sizes come.
+        assertThat(groundScale(upright.first, upright.second, both)).isEqualTo(1)
+        assertThat(groundScale(onItsSide.first, onItsSide.second, both)).isEqualTo(2)
+        assertThat(groundScale(onItsSide.first, onItsSide.second, listOf(onItsSide))).isEqualTo(1)
+        // Outside a home screen no size is named, and the card is the whole update.
+        assertThat(groundScale(upright.first, upright.second, emptyList())).isEqualTo(1)
+        // Whatever a launcher may ask for, together they stay near the budget.
+        val many = listOf(upright, onItsSide, 1080 to 1200, 2000 to 1100)
+        val weight = many.sumOf { (w, h) -> groundScale(w, h, many).let { (w / it) * (h / it) * 4 } }
+        assertThat(weight).isLessThan(GROUND_BYTES * 16 / 10)
+    }
+
+    @Test
+    fun `an update's sizes are the launcher's, or the card upright and on its side`() {
+        val named = Bundle().apply {
+            putParcelableArrayList(
+                AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                arrayListOf(SizeF(340f, 189f), SizeF(600f, 130f)),
+            )
+        }
+        assertThat(cardSizesPx(named, 2f)).isEqualTo(listOf(680 to 378, 1200 to 260))
+        val sides = Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 340)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 600)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 130)
+            putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 189)
+        }
+        assertThat(cardSizesPx(sides, 2f)).isEqualTo(listOf(680 to 378, 1200 to 260))
+        assertThat(cardSizesPx(Bundle(), 2f)).isEqualTo(emptyList<Pair<Int, Int>>())
     }
 
     @Test
@@ -318,6 +419,9 @@ class GroundPainterTest {
          * half times the 0.02 an eye tells apart side by side, over the whole card.
          */
         const val SEEN = 0.03
+
+        /** The scale the whole-card measures are taken at: an average needs no more pixels than that. */
+        const val PIXELS = 4
 
         /** The thread over the ground beside it, in luminance: about half of what it gives. */
         const val THREAD_SEEN = 0.004f

@@ -21,6 +21,9 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Fixed
 
+- **The widgets' finishes without bands.** Glass had a greyish stripe a third of the way down, and
+  every finish showed faint steps in its shading. The light now runs in one smooth curve and is
+  painted at the card's own pixels.
 - **The widgets in battery saver.** Android held back their redraw until the saver was off, and a
   finished event could stay on a widget for hours. It now leaves within the hour, and within ten
   minutes with the saver off. No new permission, and the phone is never woken for it.
