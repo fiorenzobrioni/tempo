@@ -2,6 +2,7 @@ package com.callbackdev.tempo.core.domain.text
 
 import com.callbackdev.tempo.core.model.NumericDateOrder
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -969,6 +970,114 @@ class TextDatesTest {
         )
         assertThat(asides("alle 10.30, il 12/12. (sabato)")).isEmpty()
     }
+
+    // The review of 23 Dec 2026
+
+    @Test
+    fun `a morning's shift from 1 to 6 is no evening that ends the day after`() {
+        val shifts = mapOf(
+            "dalle 6 alle 14" to "06:00-14:00",
+            "dalle 6 alle 12" to "06:00-12:00",
+            "dalle 5 alle 13" to "05:00-13:00",
+            "dalle 6 alle 09:30" to "06:00-09:30",
+            "domani 6-14" to "06:00-14:00",
+            "from 6 to 14" to "06:00-14:00",
+            // the afternoon's still, where its end is after it
+            "dalle 4 alle 6" to "16:00-18:00",
+            "dalle 6 alle 8" to "18:00-20:00",
+            "dalle 2 alle 10" to "14:00-22:00",
+            "dalle 5 alle 3" to "17:00-03:00",
+            "dalle 22 alle 6" to "22:00-06:00",
+        )
+        for ((text, said) in shifts) assertWithMessage(text).that(clock(text)).isEqualTo(said)
+    }
+
+    @Test
+    fun `the minutes after noon and midnight`() {
+        val hours = mapOf(
+            "a mezzogiorno e un quarto" to "12:15",
+            "a mezzogiorno e venti" to "12:20",
+            "a mezzogiorno e mezzo" to "12:30",
+            "a mezzogiorno meno dieci" to "11:50",
+            "a mezzanotte meno un quarto" to "23:45",
+            "a mezzogiorno e 4 persone" to "12:00",
+        )
+        for ((text, said) in hours) assertWithMessage(text).that(clock(text)).isEqualTo(said)
+    }
+
+    @Test
+    fun `the part of the day said earlier in the sentence is the hour's`() {
+        val hours = mapOf(
+            "stasera cinema alle 9" to "21:00",
+            "domani sera partita alle 9" to "21:00",
+            "domani mattina sveglia alle 6" to "06:00",
+            "domani mattina presto alle 6" to "06:00",
+            "tomorrow morning run at 6" to "06:00",
+            "sabato notte alle 2" to "02:00",
+            "sabato notte alle 11" to "23:00",
+            // another sentence's, another date's, and a greeting: not this hour's
+            "Ci sentiamo in serata. Domani alle 9" to "09:00",
+            "stasera ti chiamo, visita domani alle 9" to "09:00",
+            "buona notte, domani alle 5" to "17:00",
+        )
+        for ((text, said) in hours) assertWithMessage(text).that(clock(text)).isEqualTo(said)
+        // a dinner is the evening's, whatever the sentence said before it
+        assertThat(read("Ci sentiamo domani mattina per la cena alle 8").start?.value).isEqualTo(LocalTime.of(20, 0))
+    }
+
+    @Test
+    fun `this evening and this morning in Italian are today`() {
+        assertThat(dates("questa sera alle 8")).containsExactly("questa sera=2026-12-03")
+        assertThat(dates("questa mattina alle 11")).containsExactly("questa mattina=2026-12-03")
+        assertThat(dates("questo pomeriggio alle 5")).containsExactly("questo pomeriggio=2026-12-03")
+        assertThat(clock("questa sera alle 8")).isEqualTo("20:00")
+        assertThat(dates("in questa serata speciale")).isEmpty()
+    }
+
+    @Test
+    fun `the day an hour or an appointment is of`() {
+        assertThat(dates("mezzogiorno del 26 pranzo")).containsExactly("26=2026-12-26")
+        assertThat(dates("cena alle 20 del 26")).containsExactly("26=2026-12-26")
+        assertThat(dates("la riunione del 28 alle 15")).containsExactly("28=2026-12-28")
+        val noon = read("mezzogiorno del 26 pranzo")
+        assertThat(noon.start?.value).isEqualTo(LocalTime.NOON)
+        assertThat(noon.title?.value).isEqualTo("Pranzo")
+        // what counts, costs or shares something is no day
+        for (text in listOf("interno del 12 piano", "sconto del 10 per cento", "fattura del 20 euro", "il 20%")) {
+            assertWithMessage(text).that(dates(text)).isEmpty()
+        }
+    }
+
+    @Test
+    fun `a day and a month with a dot, right before an hour`() {
+        assertThat(dates("31.12 ore 20 cenone")).containsExactly("31.12=2026-12-31")
+        assertThat(times("31.12 ore 20 cenone")).containsExactly("20=20:00")
+        assertThat(dates("torneo 12.12, ore 15")).containsExactly("12.12=2026-12-12")
+        assertThat(dates("28.12 alle 9 prelievo")).containsExactly("28.12=2026-12-28")
+        // from one hour to another, and a price
+        assertThat(dates("treno 9.10 alle 10.05")).isEmpty()
+        assertThat(dates("prezzo 28.10 ore 20")).isEmpty()
+    }
+
+    @Test
+    fun `a length with its minutes said short`() {
+        assertThat(lengths("per un'ora e 30")).containsExactly("un'ora e 30=PT1H30M")
+        assertThat(lengths("per un'ora e un quarto")).containsExactly("un'ora e un quarto=PT1H15M")
+        assertThat(lengths("durata 1h30")).containsExactly("1h30=PT1H30M")
+        assertThat(lengths("durata 1h 30min")).containsExactly("1h 30min=PT1H30M")
+        assertThat(lengths("durata 1 ora e 20 minuti")).containsExactly("1 ora e 20 minuti=PT1H20M")
+        assertThat(lengths("per tre quarti d'ora")).containsExactly("tre quarti d'ora=PT45M")
+        assertThat(lengths("per 2,5 ore")).containsExactly("2,5 ore=PT2H30M")
+        assertThat(lengths("for 1.5 hours")).containsExactly("1.5 hours=PT1H30M")
+        assertThat(lengths("per un'ora e 4 persone")).containsExactly("un'ora=PT1H")
+        assertThat(lengths("per un'ora e 10 persone")).containsExactly("un'ora=PT1H")
+        // its word is taken with it, and is no title
+        assertThat(title("domani alle 15 durata 90 minuti")).isNull()
+    }
+
+    /** The time of [text]'s draft, a range as its two ends: "06:00-14:00". */
+    private fun clock(text: String): String =
+        read(text).let { listOfNotNull(it.start?.value, it.end?.value).joinToString("-") }
 
     private fun asides(text: String): List<String> {
         val tokens = Tokens.of(text)

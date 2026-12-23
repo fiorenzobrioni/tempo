@@ -1,9 +1,11 @@
 package com.callbackdev.tempo.feature.guide
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -69,6 +71,14 @@ class GuideScreenTest {
             scrollTo(line)
             compose.onNodeWithText(line, substring = true).assertIsDisplayed()
             compose.writeScreenshot("guide-${index + 1}")
+        }
+    }
+
+    @Test
+    fun `each chapter's title is a heading`() {
+        show()
+        for (chapter in listOf("Where your events come from", "On the home screen", "Your data")) {
+            compose.onNodeWithText(chapter).assert(isHeading())
         }
     }
 

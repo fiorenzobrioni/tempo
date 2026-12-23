@@ -1,5 +1,7 @@
 package com.callbackdev.tempo.feature.settings
 
+import android.app.Application
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.data.widget.TempoWidget
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
@@ -32,6 +36,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -309,6 +314,24 @@ class SettingsScreenTest {
         draw(settings = CalendarChoices.choose(UserSettings(), hidden, shown = false, listOf(hidden)))
         scrollTo(SettingsTags.calendar(1))
         compose.onNodeWithTag(SettingsTags.calendar(1)).assertIsOn()
+    }
+
+    @Test
+    fun `a phone without the system's language page is no crash`() {
+        // Robolectric then refuses what no activity takes, as such a phone does.
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        draw()
+        compose.onNodeWithTag(SettingsTags.LIST).performScrollToNode(hasText("App language"))
+        compose.onNodeWithText("App language").performClick()
+        compose.onNodeWithText("App language").assertIsDisplayed()
+    }
+
+    @Test
+    fun `each group's name is a heading`() {
+        draw()
+        compose.onNodeWithText("Clock").assert(isHeading())
+        compose.onNodeWithTag(SettingsTags.LIST).performScrollToNode(hasText("Appearance"))
+        compose.onNodeWithText("Appearance").assert(isHeading())
     }
 
     @Test

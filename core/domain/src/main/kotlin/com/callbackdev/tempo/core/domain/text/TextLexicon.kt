@@ -162,7 +162,8 @@ internal object TextLexicon {
      * and the verbs a sentence goes on with ("la visita è fissata", "the meeting starts").
      */
     val afterTitle: Set<String> = (
-        "il lo la i gli le l un uno una a ad al allo alla all ai alle in nel nella nell nei su sul sulla per tra fra " +
+        "il lo la i gli le l un uno una a ad al allo alla all ai agli alle in nel nello nella nell nei negli nelle " +
+            "su sul sullo sulla sull sui sugli sulle per tra fra " +
             "presso e ed o che non ci vi ti mi si se ma ok va ha hanno sono era sara saranno avra avverra terra " +
             "terranno inizia iniziera comincia finisce termina parte dura durera viene verra resta rimane salta " +
             "slitta fissato fissata fissati fissate confermato confermata confermati confermate previsto prevista " +
@@ -285,9 +286,9 @@ internal object TextLexicon {
      * title with it ("è fissato per", "is on", "alle ore").
      */
     val glue: Set<String> = (
-        "il lo l i le del dell della di dal dall al all alle alla ore ora h per nel nella nell in su entro verso tra " +
-            "fra dalle giorno data a ad da e ed o si terra terranno sara fissato fissata previsto prevista " +
-            "confermato confermata prenotato prenotata programmato programmata " +
+        "il lo l i le del dell della delle di dal dall al all alle alla ore ora h per nel nella nell in su " +
+            "entro verso tra fra dalle giorno data a ad da e ed o si terra terranno sara fissato fissata " +
+            "previsto prevista confermato confermata prenotato prenotata programmato programmata " +
             "on at from by of the this next for until till to is are and or will be booked scheduled confirmed"
         ).split(' ').toSet()
 

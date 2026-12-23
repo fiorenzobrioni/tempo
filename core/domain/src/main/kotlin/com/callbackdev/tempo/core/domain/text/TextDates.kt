@@ -140,10 +140,25 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         if (!isNoDate(run) && (!dotted || (expectsDate(run.from) && !expectsTime))) {
             days.ofRun(run)?.let { return foundDate(run.from, DateAt(it, run.to)) }
         }
+        if (dotted && !expectsTime && !isPrice(run.from) && isBeforeHour(run)) {
+            days.ofRun(run)?.let { return foundDate(run.from, DateAt(it, run.to)) }
+        }
         // "Ticket 20.00", "costo: 15.50": a price written with no sign of its money
         if (dotted && !expectsTime && isPrice(run.from)) return null
         val read = clocks.ofRun(run, expectsTime) ?: return null
         return foundTime(clocks.connect(read, Clocks.PLAIN), run.from)
+    }
+
+    /**
+     * Whether the two figures with a dot of [run] stand right before an hour, which a time does not:
+     * "31.12 ore 20", "12.12, h 21"; and before "alle" and "dalle" where no clock shows them ("28.12
+     * alle 9"), since "9.10 alle 10.05" is from one hour to another.
+     */
+    private fun isBeforeHour(run: Run): Boolean {
+        if (run.numbers[1].text.length != 2) return false
+        val j = if (tokens.isSymbol(run.to, ",")) run.to + 1 else run.to
+        if (tokens.isWord(j, "ore", "h")) return tokens.isNumber(if (tokens.isSymbol(j + 1, ".")) j + 2 else j + 1)
+        return tokens.isWord(j, "alle", "dalle") && clocks.ofRun(run, hint = true) == null
     }
 
     /**
@@ -349,8 +364,15 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         TextWords.relativeDays[word]?.let { (ahead, daypart) -> return relative(i, i + 1, ahead, daypart) }
         return when {
             word == "dopo" && tokens.isWord(i + 1, "domani") -> relative(i, i + 2, 2)
+
             word == "day" && tokens.isWord(i + 1, "after") && tokens.isWord(i + 2, "tomorrow") -> relative(i, i + 3, 2)
+
             word == "this" -> TextWords.vague[tokens.word(i + 1)]?.let { relative(i, i + 2, 0, it) }
+
+            (word == "questa" && tokens.isWord(i + 1, "mattina", "sera")) ||
+                (word == "questo" && tokens.isWord(i + 1, "pomeriggio")) ->
+                relative(i, i + 2, 0, TextWords.vague[tokens.word(i + 1)])
+
             else -> null
         }
     }
@@ -401,11 +423,17 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         val notice = tokens.word(to) in TextWords.early ||
             (tokens.isWord(to, "di", "in") && tokens.isWord(to + 1, "anticipo"))
         if (notice || minutes !in 1..DAY_MINUTES) return null
-        return add(LengthFound(j, to, Found(Duration.ofMinutes(minutes.toLong()), tokens.span(j, to))))
+        // its word is taken with it: "durata" is no title
+        return add(LengthFound(i, to, Found(Duration.ofMinutes(minutes.toLong()), tokens.span(j, to))))
     }
 
-    /** An amount of time at [j] in minutes, and the token after it: "30 minuti", "un'ora e mezza", "half an hour". */
+    /**
+     * An amount of time at [j] in minutes, and the token after it: "30 minuti", "un'ora e mezza", "1h30",
+     * "un quarto d'ora", "1,5 ore", "half an hour".
+     */
     private fun amount(j: Int): Pair<Int, Int>? {
+        quartersOfAnHour(j)?.let { return it }
+        halfHours(j)?.let { return it }
         if (tokens.isWord(j, "mezzora")) return HALF_HOUR to j + 1
         if (tokens.isWord(j, "mezz") && tokens.isSymbol(j + 1, "'") && tokens.isWord(j + 2, "ora")) {
             return HALF_HOUR to j + 3
@@ -418,7 +446,7 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         var total = count * unit
         var to = after + 1
         if (unit == HOUR) {
-            val more = if (tokens.isWord(to, "e", "and")) quantity(to + 1) else null
+            minutesAfterHour(to)?.let { (more, end) -> return total + more to end }
             when {
                 tokens.isWord(to, "e") && tokens.isWord(to + 1, "mezza", "mezzo") -> {
                     total += HALF_HOUR
@@ -429,22 +457,58 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
                     total += HALF_HOUR
                     to += 3
                 }
-
-                more != null && TextWords.minutes[tokens.word(more.second)] == 1 -> {
-                    total += more.first
-                    to = more.second + 1
-                }
             }
         }
         return total to to
     }
 
-    /** "il 12", "giorno 12", "l'8", "the 12th", "primo dicembre": a day with no month, or the first of one. */
+    /** "un quarto d'ora", "tre quarti d'ora". */
+    private fun quartersOfAnHour(j: Int): Pair<Int, Int>? {
+        val quarters = quarters(j) ?: return null
+        val hour = tokens.isWord(j + 2, "d") && tokens.isSymbol(j + 3, "'") && tokens.isWord(j + 4, "ora")
+        return if (hour) quarters to j + 5 else null
+    }
+
+    private fun quarters(j: Int): Int? = when {
+        tokens.isWord(j, "un") && tokens.isWord(j + 1, "quarto") -> QUARTER_HOUR
+        tokens.isWord(j, "tre") && tokens.isWord(j + 1, "quarti") -> 3 * QUARTER_HOUR
+        else -> null
+    }
+
+    /** "1,5 ore", "2.5 hours": hours and a half, in figures. */
+    private fun halfHours(j: Int): Pair<Int, Int>? {
+        if (!tokens.isNumber(j)) return null
+        val run = tokens.runAt(j)
+        if (run.numbers.size != 2 || run.seps !in ".," || run.numbers[1].text != "5") return null
+        val hours = run.numbers[0].number.takeIf { it in 0..LAST_HOUR } ?: return null
+        return if (TextWords.minutes[tokens.word(run.to)] == HOUR) hours * HOUR + HALF_HOUR to run.to + 1 else null
+    }
+
+    /**
+     * The minutes said after an amount's hours at [j]: "un'ora e un quarto", "1 ora e 30", "1 hour and 20
+     * minutes", "1h30", "1h 30min". With no unit of their own they are an hour's, five by five, or
+     * written against it.
+     */
+    private fun minutesAfterHour(j: Int): Pair<Int, Int>? {
+        val joined = tokens.isWord(j, "e", "and")
+        val k = if (joined) j + 1 else j
+        if (joined) quarters(k)?.let { return it to k + 2 }
+        val (minutes, after) = quantity(k)?.takeIf { it.first < HOUR } ?: return null
+        if (!joined && !tokens.isNumber(k)) return null
+        if (TextWords.minutes[tokens.word(after)] == 1) return minutes to after + 1
+        val against = !joined && !tokens[k].spaced && tokens[k].text.length == 2
+        if (against) return minutes to if (tokens.isWord(after, "m") && !tokens[after].spaced) after + 1 else after
+        val said = joined && minutes >= FIVE && minutes % FIVE == 0 && tokens.word(after) !in TextWords.units &&
+            tokens.month(after) == null
+        return if (said) minutes to after else null
+    }
+
+    /** "il 12", "del 12", "giorno 12", "l'8", "the 12th", "primo dicembre": a day with no month, or the first of one. */
     private fun dayAlone(i: Int): Int? {
         val word = tokens[i].text
         val j = when {
             word == "primo" -> return firstOf(i)
-            word == "il" || word == "giorno" || word == "the" -> i + 1
+            word == "il" || word == "del" || word == "giorno" || word == "the" -> i + 1
             word in ELIDED && tokens.isSymbol(i + 1, "'") -> i + 2
             else -> return null
         }
@@ -452,7 +516,9 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         // with its month after it, the number's own turn reads it
         if (days.dayAndMonth(j) != null) return null
         val at = days.dayAlone(j) ?: return null
-        return if (endsDay(at.to)) foundDate(j, at) else null
+        // "a mezzogiorno del 26 pranzo", "alle 20 del 26 cena": after an hour it is its day, whatever follows
+        val ofAnHour = word == "del" && (last as? TimeFound)?.to == i
+        return if (ofAnHour || endsDay(at.to)) foundDate(j, at) else null
     }
 
     /** "primo dicembre", "primo dicembre 2027". */
@@ -482,6 +548,8 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         val daypart = TextWords.vague[tokens[i].text] ?: return null
         // "buona serata", "every morning"
         if (tokens.word(i - 1) in TextWords.notVague) return i + 1
+        // "Parents' evening": whose evening it is, a school's meeting and no part of a day
+        if (tokens.isSymbol(i - 1, "'") && !tokens[i - 1].spaced && tokens.word(i - 2) != null) return i + 1
         return add(VagueFound(i, i + 1, tokens.span(i, i + 1), daypart))
     }
 
@@ -561,27 +629,41 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
     }
 
     /**
-     * The time [read], from the token [at] where its words start. The part of the day said right
-     * before it is its own: "stasera alle 8" is 20:00, "domani mattina alle 6" is 6:00.
+     * The time [read], from the token [at] where its words start. The part of the day said before it
+     * is its own: right before it ("stasera alle 8" is 20:00, "sabato notte alle 2" 2:00), or earlier
+     * in its sentence, with no other date or time between ("stasera cinema alle 9" is 21:00, "domani
+     * mattina sveglia alle 6" 6:00).
      */
     private fun foundTime(read: TimeRead, at: Int): Int {
-        val before = last?.takeIf { it.to == at || (it.to == at - 1 && tokens.isSymbol(it.to, ",")) }
-        val daypart = (before as? VagueFound)?.daypart ?: (before as? DateFound)?.daypart
+        val atNight = tokens.isWord(at - 1, "notte", "night") && tokens.word(at - 2) !in TextWords.notVague
+        val before = last?.takeIf { piece -> (piece.to until at).none { tokens[it].endsWhatIsSaid(it) } }
+        val adjacent = before != null &&
+            (before.to == at || (before.to == at - 1 && tokens.isSymbol(before.to, ",")))
+        val daypart = if (atNight) {
+            Daypart.NIGHT
+        } else {
+            (before as? VagueFound)?.daypart ?: (before as? DateFound)?.daypart
+        }
         val range = read.end
         fun found(times: Pair<LocalTime, LocalTime?>, evening: TimeFound?): TimeFound {
             val (start, end) = times
             return TimeFound(
-                from = read.start.from,
+                from = if (atNight) at - 1 else read.start.from,
                 to = read.to,
                 start = Found(start, tokens.span(read.start.from, read.start.to)),
                 end = if (range != null && end != null) Found(end, tokens.span(range.from, range.to)) else null,
                 evening = evening,
             )
         }
-        // with the part of the day said before it, the hour is settled: no other reading
-        val evening = if (daypart == null) clocks.evening(read)?.let { found(it, null) } else null
+        // with the part of the day said right before it, the hour is settled: no other reading
+        val settled = atNight || (adjacent && daypart != null)
+        val evening = if (!settled) clocks.evening(read)?.let { found(it, null) } else null
         return add(found(clocks.resolve(read, daypart), evening))
     }
+
+    /** Whether this token, at [k], ends a sentence or a line, or labels what comes after it. */
+    private fun Token.endsWhatIsSaid(k: Int): Boolean =
+        kind == TokenKind.BREAK || kind == TokenKind.LABEL || endsSentence(k)
 
     private fun add(piece: Piece): Int {
         when (piece) {
@@ -717,6 +799,8 @@ private class Scan(private val tokens: Tokens, private val today: LocalDate, ord
         const val COUNT_DIGITS = 3
         const val HOUR = 60
         const val HALF_HOUR = 30
+        const val QUARTER_HOUR = 15
+        const val FIVE = 5
         const val DAY_MINUTES = 24 * 60
         const val HOURS_RANGES = 3
         const val DEADLINE_REACH = 6
