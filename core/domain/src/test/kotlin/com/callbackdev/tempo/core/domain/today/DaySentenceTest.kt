@@ -50,6 +50,27 @@ class DaySentenceTest {
         assertThat(result).isEqualTo(TodaySentence.FreeDay(Tomorrow.Free))
     }
 
+    /** A conference over two nights, on the date between them: in the all-day row, and under way. */
+    private val conference = timed(6, "2026-10-06T09:00", "2026-10-08T17:00", title = "Conference")
+
+    @Test
+    fun `in the middle of an event over several days, today is not free`() {
+        val result = DaySentence.today(agenda(conference, now = at("2026-10-07T10:00")))
+        assertThat(result).isEqualTo(TodaySentence.UnderWay(conference, laterToday = 0))
+        // The day's other events first, while there are any; then it, and not "nothing left today".
+        val before = DaySentence.today(agenda(conference, dentist, now = at("2026-10-07T10:00")))
+        assertThat(before).isEqualTo(TodaySentence.FreeUntil(dentist, laterToday = 0))
+        val after = DaySentence.today(agenda(conference, dentist, now = at("2026-10-07T20:00")))
+        assertThat(after).isEqualTo(TodaySentence.UnderWay(conference, laterToday = 0))
+    }
+
+    @Test
+    fun `an event over the whole of tomorrow does not leave tomorrow free`() {
+        val move = timed(7, "2026-10-08T00:00", "2026-10-09T00:00", title = "Moving house")
+        val result = DaySentence.today(agenda(move, now = at("2026-10-07T10:00")))
+        assertThat(result).isEqualTo(TodaySentence.FreeDay(Tomorrow.StartsWith(move)))
+    }
+
     @Test
     fun `with today alone on the horizon, tomorrow is not guessed at`() {
         val result = DaySentence.today(agenda(tomorrow, now = at("2026-10-07T20:00"), days = 1))
@@ -74,6 +95,15 @@ class DaySentenceTest {
         assertThat(summary.allDayCount).isEqualTo(1)
         assertThat(summary.first).isEqualTo(at("2026-10-07T09:30"))
         assertThat(summary.lastEnd).isEqualTo(at("2026-10-07T19:00"))
+    }
+
+    @Test
+    fun `a day with an event past its midnight says no end`() {
+        val night = timed(8, "2026-10-07T22:00", "2026-10-08T02:00", title = "Night shift")
+        val summary = DaySummary.of(agenda(standup, night, now = at("2026-10-06T12:00")).days[1])
+        assertThat(summary.timedCount).isEqualTo(2)
+        assertThat(summary.first).isEqualTo(at("2026-10-07T09:30"))
+        assertThat(summary.lastEnd).isNull()
     }
 
     @Test

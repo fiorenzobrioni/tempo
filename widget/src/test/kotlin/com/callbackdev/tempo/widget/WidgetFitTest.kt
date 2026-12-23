@@ -1,6 +1,8 @@
 package com.callbackdev.tempo.widget
 
 import android.content.Context
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.model.ClockFormat
@@ -149,6 +151,34 @@ class WidgetFitTest {
         val found = cuts(1.15f) + cuts(1.3f)
         assertWithMessage(found.joinToString("\n")).that(found).isEmpty()
     }
+
+    /**
+     * A row with nothing on the day, at the largest text sizes, where the sentence does not fit
+     * beside the clock: one word in its place, whole, and never a count of nothing ("0 more today").
+     */
+    private fun assertEmptyRowSaysFree(free: String, sentence: String) {
+        val empty = WidgetSamples.model(instances = emptyList())
+        for (height in listOf(85, 72)) {
+            val row = DpSize(340.dp, height.dp)
+            RuntimeEnvironment.setFontScale(1f)
+            assertThat(shownTexts(context, row) { AgendaWidgetContent(empty) }).contains(sentence)
+            RuntimeEnvironment.setFontScale(2f)
+            val shown = shownTexts(context, row) { AgendaWidgetContent(empty) }
+            assertThat(shown).contains(free)
+            assertWithMessage("$shown").that(shown.filter { '0' in it && ':' !in it && '/' !in it }).isEmpty()
+            assertThat(cutTexts(context, row, STRETCH) { AgendaWidgetContent(empty) }).isEmpty()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB-w411dp-h891dp-xhdpi")
+    fun `an empty day on a row at the largest text, in English`() =
+        assertEmptyRowSaysFree("Free", "Nothing on the calendar today.")
+
+    @Test
+    @Config(qualifiers = "it-rIT-w411dp-h891dp-xhdpi")
+    fun `an empty day on a row at the largest text, in Italian`() =
+        assertEmptyRowSaysFree("Libero", "Oggi niente in calendario.")
 
     private companion object {
         const val STRETCH = 1.05f

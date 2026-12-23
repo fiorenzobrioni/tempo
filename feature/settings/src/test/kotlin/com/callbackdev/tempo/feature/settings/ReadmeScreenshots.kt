@@ -48,7 +48,7 @@ class ReadmeScreenshots {
             calendar(4, "Work", "lucia@studio.example", 0xFF039BE5.toInt(), primary = true),
             calendar(5, "Team rota", "lucia@studio.example", 0xFFF6BF26.toInt()),
         )
-        val settings = CalendarChoices.choose(UserSettings(), calendars[4], shown = false)
+        val settings = CalendarChoices.choose(UserSettings(), calendars[4], shown = false, calendars)
         compose.setContent {
             TempoTheme {
                 SettingsScreen(

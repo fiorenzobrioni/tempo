@@ -296,10 +296,19 @@ class SettingsScreenTest {
 
     @Test
     fun `the reader's word is what the switch shows`() {
-        val chosen = CalendarChoices.choose(UserSettings(), birthdays, shown = true)
+        val chosen = CalendarChoices.choose(UserSettings(), birthdays, shown = true, listed.all)
         draw(settings = chosen)
         scrollTo(SettingsTags.calendar(2))
         compose.onNodeWithTag(SettingsTags.calendar(2)).assertIsOn()
+    }
+
+    @Test
+    fun `a choice whose id is now another calendar's leaves that one's switch alone`() {
+        // A restored phone: birthdays were hidden under the id the family's calendar has now.
+        val hidden = birthdays.copy(id = family.id)
+        draw(settings = CalendarChoices.choose(UserSettings(), hidden, shown = false, listOf(hidden)))
+        scrollTo(SettingsTags.calendar(1))
+        compose.onNodeWithTag(SettingsTags.calendar(1)).assertIsOn()
     }
 
     @Test

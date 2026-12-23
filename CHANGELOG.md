@@ -21,6 +21,19 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Fixed
 
+- **The right calendars after a restore.** On a new phone a calendar you had not hidden could be
+  hidden in place of the one you had. Two calendars with the same name in one account can now be
+  shown and hidden apart.
+- **An event over several days counts in its middle days.** In the middle of a conference, Today
+  and «At a glance» said there was nothing on the calendar; they now say it is under way. The
+  widgets' all-day switch no longer hides it.
+- **A day with an event past midnight** no longer says it ends before it does.
+- **«Agenda» on one row with very large text** says "Free" on an empty day, where it said "0 more
+  today".
+- **«New event» from the launcher** no longer opens again by itself when Tempo is reopened from the
+  recents.
+- **The widgets' text after a change of theme** could stay dark on a dark card until the next
+  redraw.
 - **The widgets' finishes without bands.** Glass had a greyish stripe a third of the way down, and
   every finish showed faint steps in its shading. The light now runs in one smooth curve and is
   painted at the card's own pixels.

@@ -262,9 +262,8 @@ internal fun WidgetCard(
 ) {
     val context = LocalContext.current
     val night = isNight(context)
-    val flat = remember(model.look, dress) { widgetPalette(context, model.look, dress) }
     val ground = remember(model.look, dress, night) { widgetFinishedGround(model.look, dress, night) }
-    val palette = remember(flat, ground, model.look) { flat.onGround(ground, model.look) }
+    val palette = rememberCardPalette(context, model.look, dress, ground, night)
     val tap = WidgetIntents.tempo(context)
     Box(
         modifier = GlanceModifier
@@ -288,6 +287,24 @@ internal fun WidgetCard(
             content(palette)
         }
     }
+}
+
+/**
+ * The inks for [ground] as the phone is now. The phone's theme is one of what they follow: a card
+ * redrawn as the phone turns dark took the new ground and kept the old inks, dark on dark.
+ *
+ * @param night [isNight] at this redraw: given, not read here, since Compose skips a function whose
+ *   arguments are what they were.
+ */
+@Composable
+internal fun rememberCardPalette(
+    context: Context,
+    look: WidgetLook,
+    dress: WidgetDress,
+    ground: WidgetGround?,
+    night: Boolean,
+): WidgetPalette = remember(look, dress, ground, night) {
+    widgetPalette(context, look, dress).onGround(ground, look)
 }
 
 /**

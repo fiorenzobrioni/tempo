@@ -81,9 +81,14 @@ class MainActivity : ComponentActivity() {
         newEventIfAsked(intent)
     }
 
-    /** The shortcut's new event, once per touch, if a calendar app takes it; otherwise Today alone. */
+    /**
+     * The shortcut's new event, once per touch, if a calendar app takes it; otherwise Today alone.
+     * Not from the recents: a task the shortcut began keeps its intent, and Android starts it with
+     * that intent again after a forced stop, when the reader asked for Tempo and for no event.
+     */
     private fun newEventIfAsked(intent: Intent?) {
         if (intent?.getBooleanExtra(LauncherShortcuts.EXTRA_NEW_EVENT, false) != true) return
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.removeExtra(LauncherShortcuts.EXTRA_NEW_EVENT)
         val insert = CalendarIntents.insert(nextHalfHour(Instant.now(), ZoneId.systemDefault()))
         if (CalendarIntents.canOpen(this, insert)) runCatching { startActivity(insert) }

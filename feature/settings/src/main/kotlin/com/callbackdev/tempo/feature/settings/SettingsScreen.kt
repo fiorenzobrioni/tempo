@@ -498,9 +498,9 @@ private fun CalendarsSection(
                 }
                 return
             }
-            val shown = all.count { CalendarChoices.isShown(it, settings.calendarChoices) }
+            val shown = CalendarChoices.shown(calendars.all, settings.calendarChoices)
             Text(
-                text = pluralStringResource(R.plurals.settings_calendars_summary, all.size, all.size, shown),
+                text = pluralStringResource(R.plurals.settings_calendars_summary, all.size, all.size, shown.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -508,14 +508,14 @@ private fun CalendarsSection(
                     .testTag(SettingsTags.CALENDARS_SUMMARY),
             )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                calendars.accounts.forEach { account -> AccountGroup(account, settings, actions) }
+                calendars.accounts.forEach { account -> AccountGroup(account, shown, actions) }
             }
         }
     }
 }
 
 @Composable
-private fun AccountGroup(account: AccountCalendars, settings: UserSettings, actions: SettingsActions) {
+private fun AccountGroup(account: AccountCalendars, shown: Set<Long>, actions: SettingsActions) {
     SettingsGroup {
         Text(
             text = if (account.accountType == CalendarGroups.LOCAL_ACCOUNT_TYPE) {
@@ -531,7 +531,7 @@ private fun AccountGroup(account: AccountCalendars, settings: UserSettings, acti
             if (index > 0) GroupDivider()
             CalendarRow(
                 calendar = calendar,
-                shown = CalendarChoices.isShown(calendar, settings.calendarChoices),
+                shown = calendar.id in shown,
                 onChange = { actions.setCalendarShown(calendar, it) },
             )
         }
