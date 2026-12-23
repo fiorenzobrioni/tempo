@@ -468,7 +468,8 @@ object WordsFit {
      * ([TALL_WORDS_BAND], [WIDE_WORDS_BAND] from [WIDE_BAND_MIN_WIDTH]; [EVENT_WORDS_BAND] where the
      * reader keeps the card to the event, without its [note]), never measured, between
      * [TALL_CIRCLE_MIN] and the ceiling ([tallDialCeiling]) or the card's inner width, rounded down
-     * to a quarter.
+     * to a quarter. A card under 72 dp wide has less than [TALL_CIRCLE_MIN] inside its insets: it is
+     * one cell and takes [cellCircle], but asked here it still gets the floor, never an empty range.
      */
     fun tallCircle(width: Float, height: Float, fontScale: Float, note: Boolean = true): Float {
         val innerHeight = height - AgendaFit.CARD_PADDING * 2
@@ -478,7 +479,7 @@ object WordsFit {
             width < WIDE_BAND_MIN_WIDTH -> TALL_WORDS_BAND
             else -> WIDE_WORDS_BAND
         }
-        val most = minOf(tallDialCeiling(innerHeight, innerWidth), innerWidth)
+        val most = maxOf(TALL_CIRCLE_MIN, minOf(tallDialCeiling(innerHeight, innerWidth), innerWidth))
         return quarterPoint((innerHeight - band * LINE_BOX_EM * fontScale).coerceIn(TALL_CIRCLE_MIN, most))
     }
 
