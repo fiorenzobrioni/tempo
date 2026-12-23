@@ -485,6 +485,26 @@ class WordsTest {
         assertThat(WordsFit.tallCircle(340f, 397f, 1f)).isEqualTo(140.25f)
     }
 
+    /** A dense grid or a large display size grants less than the 72 dp a tall card's circle needs. */
+    @Test
+    fun `a cell narrower than the smallest tall circle's card still has its plan`() {
+        for (width in 40..119) {
+            for (height in 40..400 step 10) {
+                val (w, h) = width.toFloat() to height.toFloat()
+                listOf(1f, 1.3f, 2f).forEach { scale ->
+                    listOf(true, false).forEach { dial ->
+                        assertThat(WordsFit.plan(spec(w, h, scale, dial = dial)).form).isEqualTo(WordsForm.CELL)
+                    }
+                    listOf(true, false).forEach { note ->
+                        assertThat(WordsFit.tallCircle(w, h, scale, note)).isAtLeast(WordsFit.TALL_CIRCLE_MIN)
+                    }
+                }
+            }
+        }
+        assertThat(WordsFit.tallCircle(71f, 293f, 1f)).isEqualTo(WordsFit.TALL_CIRCLE_MIN)
+        assertThat(WordsFit.tallCircle(72f, 293f, 1f)).isEqualTo(WordsFit.TALL_CIRCLE_MIN)
+    }
+
     @Test
     fun `the dial is one size through the day, at every size`() {
         // Busy: the title, its time, a note over two lines, the next events. Free: the title alone

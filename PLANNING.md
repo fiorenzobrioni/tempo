@@ -661,3 +661,13 @@ Reread on 9 Dec 2026, at archive 05: four boxes open, the question on the two-ro
 **Verified here**: the tests of `:widget` and `:core:designsystem`, the gallery of the finishes looked at, the README's pictures drawn again and unchanged. `GroundPainterTest` has three new measures: no stripe down a pane, every row of the painted card at its own colour in all three channels at 100% and at 60%, and the weight the sizes of an update share. The whole suite, lint and the minified build are CI's run on the branch.
 
 **Not seen here**: a phone. A box in Open.
+
+### The tall circle under 72 dp (owner, 23 Dec 2026)
+
+**The request.** A bug found and fixed in Saldo, whose widgets share these functions: a card less than 72 dp wide threw, stopped the other cards' update and crashed its settings. The owner asked to verify it here and correct it if present.
+
+**Found.** `WordsFit.tallCircle` had the same formula: under 72 dp the card's inner width is less than the circle's floor (44 dp), and `coerceIn` throws on an empty range. No card of Tempo reaches it: only `tallPlan` asks for it, from 120 dp of width up, and a narrower card takes `cellCircle`. The two consequences are not here either: `TempoWidgets.update` draws each card on its own, and the settings' preview is guarded and asks `WordsFit.form` alone for its sentence. The other ranges computed in the widgets were read: none can be empty.
+
+**Built.** The range's top is never under its floor, as in Saldo: every circle from 72 dp up is what it was. Two tests: every plan of «At a glance» from 40 to 119 dp (`WordsTest`), and both cards composed, inflated and drawn from the 40 dp the providers allow (`WidgetNarrowTest`). Nothing a reader sees changes, so nothing in the changelog.
+
+**Not run here**, at the owner's request (the PC was busy): no build, no test, no formatting. CI on the pull request is the gate.
