@@ -282,7 +282,7 @@ private class AgendaParts(
                         line,
                         styleOf(line),
                         scale,
-                        (line as? CardLine.Note)?.let { noteLines(it, plan.listWidth.dp) } ?: 1,
+                        (line as? CardLine.Note)?.let { noteLines(it, plan) } ?: 1,
                     )
                 },
                 room = plan.listRoom,
@@ -352,13 +352,22 @@ private class AgendaParts(
     val secondWidth: Dp get() = widthOf(secondEm, AgendaFit.SECOND_SP, scale).dp
 
     /** The note's lines at the list's width, two at most. */
-    fun noteLines(line: CardLine.Note, width: Dp = listWidth): Int = measureWidgetLines(
-        context,
-        text.note(line.note),
-        AgendaFit.NOTE_SP,
-        width,
-        TextWeight.REGULAR,
-    ).coerceIn(1, AgendaFit.NOTE_MAX_LINES)
+    fun noteLines(line: CardLine.Note, on: AgendaPlan = plan): Int =
+        measuredLines(note(line, on), on).coerceIn(1, AgendaFit.NOTE_MAX_LINES)
+
+    /**
+     * The note as the list holds it whole: its sentence, or the one word «At a glance» says of the
+     * same day where the sentence does not fit (a row, at the largest text sizes).
+     */
+    fun note(line: CardLine.Note, on: AgendaPlan = plan): String {
+        val sentence = text.note(line.note)
+        val lines = measuredLines(sentence, on)
+        val whole = lines <= AgendaFit.NOTE_MAX_LINES && AgendaFit.noteHeight(lines, scale) <= on.listRoom
+        return if (whole) sentence else context.getString(R.string.widget_free)
+    }
+
+    private fun measuredLines(note: String, on: AgendaPlan): Int =
+        measureWidgetLines(context, note, AgendaFit.NOTE_SP, on.listWidth.dp, TextWeight.REGULAR)
 
     val timeColumn: Dp
         get() = AgendaFit.timeColumn(plan.rowStyle, pass.columns.range.em, pass.columns.start.em, scale).dp
@@ -600,7 +609,7 @@ private fun Line(parts: AgendaParts, palette: WidgetPalette, line: CardLine) {
         )
 
         is CardLine.Note -> Text(
-            text = parts.text.note(line.note),
+            text = parts.note(line),
             style = TextStyle(
                 color = palette.secondaryInk,
                 fontSize = AgendaFit.NOTE_SP.sp,

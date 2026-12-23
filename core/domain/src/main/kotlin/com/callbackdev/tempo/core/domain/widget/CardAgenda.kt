@@ -85,8 +85,15 @@ data class CardAgenda(val today: List<CardLine>, val later: List<CardLine>) {
             return CardAgenda(today, later)
         }
 
-        private fun allDayLine(day: AgendaDay, show: Boolean): List<CardLine> =
-            if (show && day.allDay.isNotEmpty()) listOf(CardLine.AllDay(day.allDay, day.date)) else emptyList()
+        /**
+         * A date's all-day line. With the card's switch off it keeps the events with a time that
+         * cover the date (a conference's middle day): they are not all-day events, and Tempo's own
+         * switch does not hide them either (`AgendaFilter`).
+         */
+        private fun allDayLine(day: AgendaDay, show: Boolean): List<CardLine> {
+            val entries = if (show) day.allDay else day.allDay.filterNot { it.event.allDay }
+            return if (entries.isEmpty()) emptyList() else listOf(CardLine.AllDay(entries, day.date))
+        }
     }
 }
 
@@ -126,7 +133,9 @@ fun fitLines(
     if (today.size > maxLines || total(today, heights) > room) {
         // Today is cut: the days ahead are not begun, and today's own remainder is counted.
         val shown = greedy(today, 0, 0f, heights, room - footerHeight, maxLines)
-        return CardFit(shown, CardFooter.MoreToday(today.drop(shown).sumOf { it.events }))
+        // A note left out is no event: with none to count there is no footer ("0 more today").
+        val left = today.drop(shown).sumOf { it.events }
+        return CardFit(shown, if (left > 0) CardFooter.MoreToday(left) else null)
     }
     val shown = greedy(lines, today.size, total(today, heights), heights, room - footerHeight, maxLines)
     if (lines.subList(today.size, shown).none { it.isEvent }) return CardFit(today.size, null)

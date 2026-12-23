@@ -120,11 +120,7 @@ fun SettingsRoute(onBack: () -> Unit, onOpenGuide: () -> Unit = {}, viewModel: S
             update = viewModel::update,
             setCalendarShown = viewModel::setCalendarShown,
             askPermission = { ask.launch(CalendarAccess.PERMISSION) },
-            openAppSettings = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri(context)),
-                )
-            },
+            openAppSettings = { openSystemPage(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS) },
             pinWidget = viewModel::pinWidget,
             openGuide = onOpenGuide,
         ),
@@ -347,9 +343,7 @@ private fun SettingsList(
                     trailing = true,
                     onClick = {
                         // The system's per-app language page: one place for it, the same in every app.
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_LOCALE_SETTINGS, appUri(context)),
-                        )
+                        openSystemPage(context, Settings.ACTION_APP_LOCALE_SETTINGS)
                     },
                 )
             }
@@ -498,9 +492,9 @@ private fun CalendarsSection(
                 }
                 return
             }
-            val shown = all.count { CalendarChoices.isShown(it, settings.calendarChoices) }
+            val shown = CalendarChoices.shown(calendars.all, settings.calendarChoices)
             Text(
-                text = pluralStringResource(R.plurals.settings_calendars_summary, all.size, all.size, shown),
+                text = pluralStringResource(R.plurals.settings_calendars_summary, all.size, all.size, shown.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -508,14 +502,14 @@ private fun CalendarsSection(
                     .testTag(SettingsTags.CALENDARS_SUMMARY),
             )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                calendars.accounts.forEach { account -> AccountGroup(account, settings, actions) }
+                calendars.accounts.forEach { account -> AccountGroup(account, shown, actions) }
             }
         }
     }
 }
 
 @Composable
-private fun AccountGroup(account: AccountCalendars, settings: UserSettings, actions: SettingsActions) {
+private fun AccountGroup(account: AccountCalendars, shown: Set<Long>, actions: SettingsActions) {
     SettingsGroup {
         Text(
             text = if (account.accountType == CalendarGroups.LOCAL_ACCOUNT_TYPE) {
@@ -531,7 +525,7 @@ private fun AccountGroup(account: AccountCalendars, settings: UserSettings, acti
             if (index > 0) GroupDivider()
             CalendarRow(
                 calendar = calendar,
-                shown = CalendarChoices.isShown(calendar, settings.calendarChoices),
+                shown = calendar.id in shown,
                 onChange = { actions.setCalendarShown(calendar, it) },
             )
         }
@@ -746,6 +740,18 @@ private fun currentLanguageLabel(): String {
 
 /** This app's own page in the system's settings, for its permissions and its language. */
 private fun appUri(context: Context): Uri = Uri.fromParts("package", context.packageName, null)
+
+/**
+ * This app's page of the system's settings that [action] names. Android says of each that a phone may
+ * not have it: then the app's own page, from which a maker's phone leads to the rest, and no crash.
+ */
+private fun openSystemPage(context: Context, action: String) {
+    runCatching { context.startActivity(Intent(action, appUri(context))) }.onFailure {
+        runCatching {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri(context)))
+        }
+    }
+}
 
 private fun openUrl(context: Context, url: String) {
     // The browser opens it: Tempo itself has no network access. No browser, no crash.

@@ -49,6 +49,17 @@ class WordsTest {
     }
 
     @Test
+    fun `in the middle of an event over several days, that event, whatever the card's switches`() {
+        val conference = timed(6, "2026-10-06T09:00", "2026-10-08T17:00", title = "Conference")
+        val now = at("2026-10-07T20:00")
+        for (on in listOf(true, false)) {
+            val result = WordsDay.of(agenda(conference, dentist, call, now = now), showAllDay = on, showDaysAhead = on)
+            assertThat(result.focus).isEqualTo(WordsFocus.UnderWay(conference))
+            assertThat(result.note).isEqualTo(WordsNote.ThenMore(0))
+        }
+    }
+
+    @Test
     fun `a free day says its all-day events`() {
         val result = day(holiday, now = "2026-10-07T08:00", ahead = false)
         assertThat(result.focus).isEqualTo(WordsFocus.Free)

@@ -771,7 +771,8 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
         while (kept.isNotEmpty()) {
             val last = tokens[kept.last()]
             val hangs = when (last.kind) {
-                TokenKind.SYMBOL -> last.isSymbol(HANGING)
+                // a quote that closes one stays: `Webinar "Kotlin 2.4"`
+                TokenKind.SYMBOL -> last.isSymbol(HANGING) && !(last.isSymbol("\"") && isClosed(kept))
 
                 TokenKind.WORD ->
                     last.text in TextLexicon.glue || last.text in BEFORE_NUMBER ||
@@ -783,6 +784,9 @@ internal class Titles(private val rest: TextRest, private val places: List<Place
             kept.removeAt(kept.size - 1)
         }
     }
+
+    /** Whether every quote among [kept] has its other half. */
+    private fun isClosed(kept: List<Int>): Boolean = kept.count { tokens.isSymbol(it, "\"") } % 2 == 0
 
     private fun title(kept: MutableList<Int>): DraftTitle? {
         unhang(kept)

@@ -163,8 +163,12 @@ internal class Places(private val rest: TextRest) {
         while (to > from) {
             val last = tokens[to - 1]
             val hangs = when (last.kind) {
-                TokenKind.SYMBOL -> last.isSymbol(",;:-(/'<[\"")
+                // a quote that closes one stays: `presso "Il Cigno"`
+                TokenKind.SYMBOL -> last.isSymbol(",;:-(/'<[") ||
+                    (last.isSymbol("\"") && (from until to).count { tokens.isSymbol(it, "\"") } % 2 == 1)
+
                 TokenKind.WORD -> !last.capital && (last.text in TextLexicon.glue || last.text in HANGING)
+
                 else -> false
             }
             if (!hangs) break

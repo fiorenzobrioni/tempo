@@ -39,6 +39,13 @@ data class AgendaDay(
 ) {
     val isEmpty: Boolean get() = allDay.isEmpty() && timed.isEmpty()
 
+    /**
+     * The events with a time that cover the whole date, the middle day of a conference: in the
+     * date's all-day row, and not among the calendars' all-day events, which leave the reader's
+     * day free. On today they are under way all day long.
+     */
+    val wholeDate: List<EventInstance> get() = allDay.map { it.event }.filterNot { it.allDay }
+
     /** The gaps long enough to be a row (owner, PLANNING.md §15): an hour or more. */
     val freeRows: List<FreeGap> get() = free.filter { it.duration >= FREE_ROW_MINIMUM }
 

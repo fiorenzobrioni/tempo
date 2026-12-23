@@ -72,6 +72,15 @@ data class WordsDay(val focus: WordsFocus, val note: WordsNote, val then: List<E
                     upcoming.drop(1),
                 )
             }
+            // Nothing at an hour is left, and the reader is not free: the conference goes on. Not
+            // one of the all-day events the card's switch takes away.
+            if (today.wholeDate.isNotEmpty()) {
+                return WordsDay(
+                    WordsFocus.UnderWay(today.wholeDate.minBy { it.end }),
+                    WordsNote.ThenMore(0),
+                    emptyList(),
+                )
+            }
             val later = if (showDaysAhead) {
                 agenda.days.drop(1).firstNotNullOfOrNull { day ->
                     day.timed.firstOrNull {

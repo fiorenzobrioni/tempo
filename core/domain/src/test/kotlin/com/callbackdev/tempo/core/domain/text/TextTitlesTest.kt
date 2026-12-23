@@ -746,4 +746,16 @@ class TextTitlesTest {
         )
         for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
     }
+
+    @Test
+    fun `a title keeps its two quotes, ends on no preposition, and an evening that is somebody's`() {
+        val titles = mapOf(
+            "Webinar \"Kotlin 2.4\" il 14/01/2027 alle 17:00" to "Webinar \"Kotlin 2.4\"",
+            "Webinar “Kotlin 2.4” il 14/01/2027 alle 17 su Zoom" to "Webinar “Kotlin 2.4” su Zoom",
+            "Visita guidata agli Uffizi, 2 gennaio, 10:00" to "Visita guidata",
+            "Parents' evening Thursday 14 January 6pm" to "Parents' evening",
+            "treno delle 8.10 di domani" to "Treno",
+        )
+        for ((text, title) in titles) assertWithMessage(text).that(title(text)).isEqualTo(title)
+    }
 }

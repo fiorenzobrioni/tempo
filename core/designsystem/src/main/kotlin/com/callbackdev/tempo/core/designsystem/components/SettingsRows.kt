@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.callbackdev.tempo.core.designsystem.R
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
@@ -47,7 +49,10 @@ fun GroupHeader(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 20.dp, end = ScreenMargin, top = SectionTop, bottom = SectionBottom + 4.dp),
+        // A heading to a screen reader, which goes through a long page from one to the next.
+        modifier = modifier
+            .semantics { heading() }
+            .padding(start = 20.dp, end = ScreenMargin, top = SectionTop, bottom = SectionBottom + 4.dp),
     )
 }
 

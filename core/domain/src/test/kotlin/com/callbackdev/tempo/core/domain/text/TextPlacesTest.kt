@@ -336,6 +336,12 @@ class TextPlacesTest {
         assertThat(failure).isNull()
     }
 
+    @Test
+    fun `a place in quotes keeps both`() {
+        assertThat(place("Festa domani alle 20 presso \"Il Cigno\"")).isEqualTo("\"Il Cigno\"")
+        assertThat(place("Festa presso \"Il Cigno\", via Dante 7, domani")).isEqualTo("\"Il Cigno\", via Dante 7")
+    }
+
     private companion object {
         val NBSP = Char(0x00A0).toString()
     }

@@ -30,7 +30,14 @@ import javax.inject.Inject
 
 /** The calendars section: the phone's calendars by account, or why there is no list. */
 sealed interface CalendarsState {
-    data class Listed(val accounts: List<AccountCalendars>) : CalendarsState
+    /**
+     * @property all every calendar the phone lists, those it does not sync too: what the reader's
+     *   choices are matched against, here as on the agenda (`CalendarChoices.matched`).
+     */
+    data class Listed(
+        val accounts: List<AccountCalendars>,
+        val all: List<CalendarInfo> = accounts.flatMap { it.calendars },
+    ) : CalendarsState
 
     data object NoPermission : CalendarsState
 }
@@ -72,7 +79,8 @@ class SettingsViewModel @Inject constructor(
     private val rereads = MutableStateFlow(0)
 
     private val calendars: Flow<CalendarsState?> = merge(rereads.map { }, changes.flow(restarts = rereads)).map {
-        source.readCalendars()?.let { CalendarsState.Listed(CalendarGroups.of(it)) } ?: CalendarsState.NoPermission
+        source.readCalendars()?.let { CalendarsState.Listed(CalendarGroups.of(it), all = it) }
+            ?: CalendarsState.NoPermission
     }
 
     val state: StateFlow<SettingsUiState?> =
@@ -90,8 +98,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { repository.update(transform) }
     }
 
-    fun setCalendarShown(calendar: CalendarInfo, shown: Boolean) = update {
-        CalendarChoices.choose(it, calendar, shown)
+    fun setCalendarShown(calendar: CalendarInfo, shown: Boolean) {
+        val calendars = (state.value?.calendars as? CalendarsState.Listed)?.all ?: listOf(calendar)
+        update { CalendarChoices.choose(it, calendar, shown, calendars) }
     }
 
     /** The launcher shows its own dialog; the reader decides there. */

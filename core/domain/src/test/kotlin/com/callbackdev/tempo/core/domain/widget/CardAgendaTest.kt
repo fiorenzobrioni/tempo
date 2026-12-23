@@ -49,6 +49,23 @@ class CardAgendaTest {
     }
 
     @Test
+    fun `the card's own switch leaves an event with a time that covers the date`() {
+        val conference = timed(6, "2026-10-06T09:00", "2026-10-08T17:00", title = "Conference")
+        val card = CardAgenda.of(
+            agenda(holiday, conference, now = at("2026-10-07T10:20")),
+            showAllDay = false,
+            showDaysAhead = false,
+        )
+        assertThat(titles(card.today)).containsExactly("Conference")
+    }
+
+    @Test
+    fun `a note that does not fit is left out, never counted`() {
+        val card = CardAgenda.of(agenda(now = at("2026-10-07T10:20")), showAllDay = true, showDaysAhead = true)
+        assertThat(fitLines(card, { 75f }, room = 73f, footerHeight = 10f)).isEqualTo(CardFit(0, null))
+    }
+
+    @Test
     fun `the days ahead under their headings, an empty day skipped`() {
         val card = CardAgenda.of(
             agenda(dentist, call, friday, now = at("2026-10-07T10:20")),

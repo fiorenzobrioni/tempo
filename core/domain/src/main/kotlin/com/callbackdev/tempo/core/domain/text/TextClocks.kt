@@ -90,7 +90,8 @@ internal class Clocks(private val tokens: Tokens) {
                 val named = named(j)
                 val hour = TextWords.italianHours[token.text]
                 when {
-                    named != null -> TimeRead(qualified(named))
+                    // "mezzogiorno e un quarto", "mezzanotte meno dieci"
+                    named != null -> TimeRead(qualified(if (minutes) spoken(named) else named))
 
                     // "per le due settimane": so many of something
                     hour != null && !counts(j + 1) ->
@@ -159,7 +160,7 @@ internal class Clocks(private val tokens: Tokens) {
 
     /** The minutes said after an hour: "9 e mezza", "9 e un quarto", "10 meno un quarto", "9 e 30". */
     private fun spoken(clock: Clock): Clock {
-        if (clock.digital) return clock
+        if (clock.digital || clock.minute != 0 || clock.less != 0) return clock
         val j = clock.to
         if (tokens.isWord(j, "e")) {
             if (tokens.isWord(j + 1, "mezza", "mezzo")) return clock.copy(minute = 30, to = j + 2)
@@ -175,7 +176,7 @@ internal class Clocks(private val tokens: Tokens) {
                 return clock.copy(minute = minutes, to = j + 2)
             }
         }
-        if (tokens.isWord(j, "meno") && clock.hour > 0) {
+        if (tokens.isWord(j, "meno") && (clock.hour > 0 || clock.settled)) {
             if (tokens.isWord(j + 1, "un") && tokens.isWord(j + 2, "quarto")) {
                 return clock.copy(less = QUARTER, to = j + 3)
             }
@@ -370,7 +371,9 @@ internal class Clocks(private val tokens: Tokens) {
     /**
      * The times [read] is. A range is settled together: "pm" after the end speaks for the start too
      * ("3-4pm", but "11-1pm" starts in the morning), and an end written as an hour is the first one
-     * after the start ("dalle 9 alle 5" ends at 17, "dalle 22 alle 2" at 2).
+     * after the start ("dalle 9 alle 5" ends at 17, "dalle 22 alle 2" at 2). A start from 1 to 6 is
+     * the afternoon's as any such hour is, but where the end would then be the day after's and as
+     * written it is not: "dalle 6 alle 14" is a morning's shift, and no twenty hours.
      */
     fun resolve(read: TimeRead, daypart: Daypart?): Pair<LocalTime, LocalTime?> {
         val end = read.end ?: return read.start.time(daypart) to null
@@ -383,15 +386,22 @@ internal class Clocks(private val tokens: Tokens) {
             first = within(first, part, end)
         }
         val from = first.time(daypart)
-        if (end.settled) return from to end.written
+        val to = endAfter(from, end, daypart)
+        // "dalle 6 alle 14", "dalle 5 alle 13": a morning's shift, which the afternoon's start would end the day after
+        val written = daypart == null && !first.settled && to <= from && first.written < end.written
+        return if (written) first.written to end.written else from to to
+    }
+
+    /** The time [end] is after a start at [from]: as settled, or the first such hour, or as written the day after. */
+    private fun endAfter(from: LocalTime, end: Clock, daypart: Daypart?): LocalTime {
+        if (end.settled) return end.written
         val preferred = end.time(daypart)
         val other = if (preferred == end.written) end.written.plusHours(HALF_DAY) else end.written
-        val to = when {
+        return when {
             preferred > from -> preferred
             end.hour in 1..11 && other > from -> other
             else -> end.written
         }
-        return from to to
     }
 
     /**

@@ -21,6 +21,25 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Fixed
 
+- **The right calendars after a restore.** On a new phone a calendar you had not hidden could be
+  hidden in place of the one you had. Two calendars with the same name in one account can now be
+  shown and hidden apart.
+- **An event over several days counts in its middle days.** In the middle of a conference, Today
+  and «At a glance» said there was nothing on the calendar; they now say it is under way. The
+  widgets' all-day switch no longer hides it.
+- **A day with an event past midnight** no longer says it ends before it does.
+- **«Agenda» on one row with very large text** says "Free" on an empty day, where it said "0 more
+  today".
+- **«New event» from the launcher** no longer opens again by itself when Tempo is reopened from the
+  recents.
+- **The widgets' text after a change of theme** could stay dark on a dark card until the next
+  redraw.
+- **Events from a text: hours read more as they are meant.** "Turno dalle 6 alle 14" is a morning's
+  shift and not twenty hours; "stasera cinema alle 9" is 21:00 and "domani mattina sveglia alle 6"
+  6:00; "mezzogiorno e un quarto", "31.12 ore 20", "la riunione del 28", "questa sera" and lengths
+  such as "un'ora e un quarto" or "1h30" are read whole. Titles keep both their quotes.
+- **The app's language** in the settings no longer closes Tempo on a phone that has no such page.
+- **TalkBack** goes from heading to heading in the settings, the widgets' settings and the guide.
 - **The widgets' finishes without bands.** Glass had a greyish stripe a third of the way down, and
   every finish showed faint steps in its shading. The light now runs in one smooth curve and is
   painted at the card's own pixels.
