@@ -71,6 +71,8 @@ class GuideScreenTest {
         show(opened = emptySet())
         compose.onNodeWithText("Battery").performClick()
         compose.onNodeWithText("nothing on a timer", substring = true).assertExists()
+        // Battery, open, has pushed it down the page.
+        scrollTo("Your data")
         compose.onNodeWithText("Your data").performClick()
         scrollTo("it sends nothing, to anyone")
         compose.onNodeWithText("nothing on a timer", substring = true).assertExists()
