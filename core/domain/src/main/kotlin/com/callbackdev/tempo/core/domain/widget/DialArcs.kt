@@ -11,7 +11,10 @@ import java.time.ZoneId
 /**
  * One event on the «At a glance» dial: where it starts on a twelve-hour face, in minutes from twelve
  * o'clock (0 until 720), and how long it is there, in minutes. [focus] is the event the card's words
- * are about, drawn in the accent; the others are drawn quiet.
+ * are about, told from the others, which are drawn quiet. [underWay] is the focus while it is
+ * happening: Today's face gives it the accent, which on that page means now, and only then; what
+ * is next is its calendar's colour in full, the colour its row has in the list (PLANNING.md §15,
+ * 24 Dec 2026). The cards draw their focus in one ink either way.
  *
  * [color] is the event's calendar colour (its own, else its calendar's; null when neither is
  * known). Today's face draws a quiet arc in it, as a mark, so the ring says which calendar each
@@ -30,6 +33,7 @@ data class DialArc(
     val color: Int? = null,
     val cutAtStart: Boolean = false,
     val cutAtEnd: Boolean = false,
+    val underWay: Boolean = false,
 )
 
 /**
@@ -87,7 +91,7 @@ object DialArcs {
                 focus = event.sameAs(focused),
                 color =
                 event.color ?: calendars[event.calendarId]?.color,
-            )
+            )?.let { if (it.focus && focus is WordsFocus.UnderWay) it.copy(underWay = true) else it }
         }.sortedBy { it.focus }
     }
 

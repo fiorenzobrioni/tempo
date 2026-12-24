@@ -132,6 +132,7 @@ object FromTextSample {
         pasted: Boolean = false,
         which: Int = 0,
         settings: UserSettings = this.settings,
+        canOpen: Boolean = true,
         saved: Map<Int, SavedEvent> = emptyMap(),
         correct: (DraftEdit) -> DraftEdit = { it },
     ): FromTextUiState {
@@ -143,7 +144,7 @@ object FromTextSample {
             which = which,
             settings = settings,
             read = if (shown[which].date == null) null else CalendarRead.Read(calendars, events),
-            canOpen = true,
+            canOpen = canOpen,
             now = now,
             saved = saved,
             written = Written(day, WrittenText.isMessage(text, pasted)),

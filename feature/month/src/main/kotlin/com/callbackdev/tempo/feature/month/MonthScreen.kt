@@ -9,12 +9,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,8 +28,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -37,7 +41,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
@@ -88,6 +92,7 @@ import com.callbackdev.tempo.core.designsystem.components.LocalTimeColumn24
 import com.callbackdev.tempo.core.designsystem.components.MonthCellTags
 import com.callbackdev.tempo.core.designsystem.components.MonthDays
 import com.callbackdev.tempo.core.designsystem.components.MonthWeekdays
+import com.callbackdev.tempo.core.designsystem.components.NameDoor
 import com.callbackdev.tempo.core.designsystem.components.NewEventFab
 import com.callbackdev.tempo.core.designsystem.components.REVEAL_MILLIS
 import com.callbackdev.tempo.core.designsystem.components.StatusCard
@@ -101,6 +106,8 @@ import com.callbackdev.tempo.core.designsystem.theme.PageGutter
 import com.callbackdev.tempo.core.designsystem.theme.ScreenMargin
 import com.callbackdev.tempo.core.designsystem.theme.TempoMotion
 import com.callbackdev.tempo.core.designsystem.theme.TwoPanes
+import com.callbackdev.tempo.core.designsystem.theme.leadGround
+import com.callbackdev.tempo.core.designsystem.theme.leadGroundShape
 import com.callbackdev.tempo.core.designsystem.theme.padding
 import com.callbackdev.tempo.core.designsystem.theme.pageGutter
 import com.callbackdev.tempo.core.designsystem.theme.reducedMotion
@@ -221,7 +228,7 @@ class MonthActions(
     val openEvent: (EventInstance) -> Unit = {},
     /** A new event from its start to its end, in the calendar app. */
     val newEvent: (begin: Instant, end: Instant) -> Unit = { _, _ -> },
-    /** Tempo's own field, the chosen day at hand: the new-event button's long touch. */
+    /** Tempo's own field, the chosen day at hand: the new-event button's touch. */
     val writeEvent: (LocalDate) -> Unit = {},
     val openDay: (Instant) -> Unit = {},
     /** The event the reader made is being brought forward: the state need not say it again. */
@@ -305,6 +312,7 @@ fun MonthScreen(
         turnBy = { months -> turnTo(MonthPages.monthOf(pager.currentPage + months)) },
         goToday = { choose(today) },
         jump = { jumping = true },
+        ground = leadGround,
     )
     Surface(modifier = modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalTimeColumn24 provides text.uses24Hour, LocalGlowingEvent provides glowing) {
@@ -342,6 +350,8 @@ private class MonthView(
     val turnBy: (Int) -> Unit,
     val goToday: () -> Unit,
     val jump: () -> Unit,
+    /** What the grid stands on: the page's two subjects, the month and the day, have a ground each. */
+    val ground: Color,
 ) {
     /** Whether the page is somewhere else than today: only then is "Today" a way back, and drawn. */
     val away: Boolean get() = shown != YearMonth.from(state.today) || selected != state.today
@@ -366,6 +376,7 @@ private class MonthView(
             onChoose = choose,
             chooseLabel = chooseLabel,
             onNew = newEvent,
+            ground = ground,
         )
 }
 
@@ -374,20 +385,33 @@ private suspend fun PagerState.turnTo(page: Int, reduced: Boolean) {
     if (reduced || abs(page - currentPage) > NEAR_PAGES) scrollToPage(page) else animateScrollToPage(page)
 }
 
-/** A phone's page: the month, and the chosen day under it, in one column that scrolls as one. */
+/**
+ * A phone's page: the month on its ground, and the chosen day under it on the page, in one column
+ * that scrolls as one. The ground is the clock's on Today: what the page opens with, to the screen's
+ * top edge, round where the day begins. Behind the status bar it stays when the month has gone up.
+ */
 @Composable
 private fun MonthPage(view: MonthView, gutter: PageGutter, list: LazyListState) {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(Modifier.fillMaxSize()) {
+        Spacer(
+            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(view.ground),
+        )
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize().statusBarsPadding().testTag(MonthTags.LIST),
             // Room for the button over the last row, whatever the day ends with.
             contentPadding = PaddingValues(bottom = navigationBar + 88.dp),
         ) {
-            item(key = "top") { MonthTopBar(view, Modifier.padding(gutter)) }
+            item(key = "top") { MonthTopBar(view, Modifier.background(view.ground).padding(gutter)) }
             item(key = "grid") {
-                Column(Modifier.padding(gutter)) {
+                Column(
+                    Modifier
+                        .padding(bottom = GROUND_GAP)
+                        .background(view.ground, leadGroundShape)
+                        .padding(gutter)
+                        .padding(bottom = GROUND_FOOT),
+                ) {
                     MonthWeekdays(view.firstDay)
                     MonthPager(view.pager, view.firstDay, view.days)
                 }
@@ -398,17 +422,30 @@ private fun MonthPage(view: MonthView, gutter: PageGutter, list: LazyListState) 
     }
 }
 
+/** Under the grid's last week, inside its ground; and between the ground and the day's name. */
+private val GROUND_FOOT = 8.dp
+private val GROUND_GAP = 4.dp
+
 /** The page's items before the day's, in its one column: the top row and the grid. */
 private const val COLUMN_LEADING = 2
 
-/** On a large screen: the month in the leading pane, the chosen day beside it, the button over the day. */
+/**
+ * On a large screen: the month in the leading pane, the whole pane its ground, the chosen day beside
+ * it on the page, the button over the day.
+ */
 @Composable
 private fun MonthPanes(view: MonthView, panes: TwoPanes, list: LazyListState) {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val leading = panes.leadingGutter
     val trailing = panes.trailingGutter
-    Row(Modifier.fillMaxSize().statusBarsPadding()) {
-        BoxWithConstraints(Modifier.width(leading.start + panes.leading).fillMaxHeight()) {
+    Row(Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            Modifier
+                .width(leading.start + panes.leading)
+                .fillMaxHeight()
+                .background(view.ground)
+                .statusBarsPadding(),
+        ) {
             // The month fills its pane as a wall calendar fills its page: six weeks share the
             // height the top rows leave, up to a size past which a date is only air.
             val least = monthCellHeight()
@@ -426,14 +463,14 @@ private fun MonthPanes(view: MonthView, panes: TwoPanes, list: LazyListState) {
                 MonthPager(view.pager, view.firstDay, view.days, cell = room.coerceIn(least, least * LARGEST_CELL))
             }
         }
-        Box(Modifier.weight(1f).fillMaxHeight()) {
+        Box(Modifier.weight(1f).fillMaxHeight().statusBarsPadding()) {
             LazyColumn(
                 state = list,
                 modifier = Modifier.fillMaxSize().testTag(MonthTags.LIST),
                 // The day's name level with the month's; room for the button over the last row.
                 contentPadding = PaddingValues(top = 2.dp, bottom = navigationBar + 88.dp),
             ) {
-                dayPanel(view, trailing, underGrid = false)
+                dayPanel(view, trailing)
             }
             NewEventButton(view, trailing, Modifier.align(Alignment.BottomEnd))
         }
@@ -560,11 +597,8 @@ private val TODAY_FIGURES = 9.dp
  * The chosen day, under the month: its name and the day in a few words (a touch opens the calendar
  * app on it), its all-day events, its events in order, each as Today draws it and a touch from the
  * calendar app. Or the state's card that says why the calendar gives nothing.
- *
- * @param underGrid whether the day stands under the month and not beside it: a hairline then
- *   parts the two, the page's own (a day's name draws none).
  */
-private fun LazyListScope.dayPanel(view: MonthView, gutter: PageGutter, underGrid: Boolean = true) {
+private fun LazyListScope.dayPanel(view: MonthView, gutter: PageGutter) {
     val state = view.state
     val actions = view.actions
     when (val content = state.content) {
@@ -599,27 +633,18 @@ private fun LazyListScope.dayPanel(view: MonthView, gutter: PageGutter, underGri
             val day = content.days[date]
             val now = state.now.toInstant()
             val openEvent = actions.openEvent.takeIf { state.doors.canOpenEvent }
-            val openDay = actions.openDay.takeIf { state.doors.canOpenDay }
             panelItems(date, day).forEach { item ->
                 row(item.key, gutter) {
                     when (item) {
-                        is PanelItem.Heading -> Column {
-                            if (underGrid) {
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant,
-                                    modifier = Modifier.padding(start = AgendaRowEdge, end = AgendaRowEdge, top = 8.dp),
-                                )
-                            }
-                            DayHeading(
-                                title = view.text.date(date, state.settings.dateStyle),
-                                // A date not read yet (the page is on its way to a far month): its name alone.
-                                summary = day?.let { view.text.summary(DaySummary.of(it)) }.orEmpty(),
-                                onOpen = openDay?.let { open ->
-                                    { open(date.atStartOfDay(state.now.zone).toInstant()) }
-                                },
-                                modifier = Modifier.testTag(MonthTags.DAY),
-                            )
-                        }
+                        is PanelItem.Heading -> DayHeading(
+                            title = view.text.date(date, state.settings.dateStyle),
+                            // A date not read yet (the page is on its way to a far month): its name alone.
+                            summary = day?.let { view.text.summary(DaySummary.of(it)) }.orEmpty(),
+                            // The day is whole here: what is left is the calendar app's to show.
+                            door = NameDoor.OUTSIDE.takeIf { state.doors.canOpenDay },
+                            onOpen = { actions.openDay(date.atStartOfDay(state.now.zone).toInstant()) },
+                            modifier = Modifier.testTag(MonthTags.DAY),
+                        )
 
                         is PanelItem.AllDay -> AgendaAllDayRow(
                             item.day.allDay,
@@ -707,8 +732,9 @@ private fun LazyListScope.row(key: String, gutter: PageGutter, content: @Composa
 }
 
 /**
- * The new-event button, at the page's bottom corner (over the day's pane on a large screen): a new
- * event on the chosen day, and by a long touch Tempo's field with that day at hand (step 12.3).
+ * The new-event button, at the page's bottom corner (over the day's pane on a large screen): Tempo's
+ * field with the chosen day at hand, and by a long touch, as by one on a date of the grid, the
+ * calendar app's new event on that day.
  * Not drawn where no calendar app takes one. In the scheme's second colour, as Today's: the colour
  * the chosen day wears in the grid.
  */
@@ -718,8 +744,8 @@ private fun NewEventButton(view: MonthView, gutter: PageGutter, modifier: Modifi
     val locale = LocalLocale.current.platformLocale
     val date = DateTimeText.date(view.selected, locale, DateStyle.LONG, startsLine = false)
     NewEventFab(
-        onClick = { new(view.selected) },
-        onLongClick = { view.actions.writeEvent(view.selected) },
+        onClick = { view.actions.writeEvent(view.selected) },
+        onLongClick = { new(view.selected) },
         contentDescription = stringResource(R.string.month_new_event_on, date),
         modifier = modifier
             .navigationBarsPadding()

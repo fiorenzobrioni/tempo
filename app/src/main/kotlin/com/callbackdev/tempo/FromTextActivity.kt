@@ -20,6 +20,7 @@ import com.callbackdev.tempo.feature.fromtext.FromTextViewModel
 import com.callbackdev.tempo.shell.Door
 import com.callbackdev.tempo.shell.ReaderTheme
 import dagger.hilt.android.AndroidEntryPoint
+import java.time.Instant
 import java.util.Locale
 import javax.inject.Inject
 
@@ -68,7 +69,13 @@ class FromTextActivity : ComponentActivity() {
             // is worse than a moment with none.
             settings?.let {
                 ReaderTheme(it) {
-                    FromTextRoute(onOpen = ::open, onView = ::view, onClose = ::finish, viewModel = viewModel)
+                    FromTextRoute(
+                        onOpen = ::open,
+                        onBlank = ::blank,
+                        onView = ::view,
+                        onClose = ::finish,
+                        viewModel = viewModel,
+                    )
                 }
             }
         }
@@ -88,6 +95,16 @@ class FromTextActivity : ComponentActivity() {
      */
     private fun open(event: FilledEvent) {
         runCatching { startActivity(CalendarIntents.insert(event)) }.onFailure { viewModel.notOpened() }
+    }
+
+    /**
+     * The calendar app's own form, in place of the field: the sheet has nothing to say after it and
+     * goes, so back from it is the page the button is on, which brings the event saved into view.
+     */
+    private fun blank(start: Instant) {
+        runCatching { startActivity(CalendarIntents.insert(start)) }
+            .onSuccess { finish() }
+            .onFailure { viewModel.notOpened() }
     }
 
     /** «See in calendar»: the event as saved, on its own page. */

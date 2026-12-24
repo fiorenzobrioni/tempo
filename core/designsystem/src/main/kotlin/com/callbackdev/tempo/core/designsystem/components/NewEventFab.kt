@@ -29,15 +29,16 @@ import com.callbackdev.tempo.core.designsystem.R
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
 
 /**
- * The new-event button, at the bottom corner of Today and of the month: a touch is the calendar
- * app's new event, a long touch ([onLongClick]) Tempo's own field, where the event is written in
- * words (PLANNING.md §11 step 12.3). In the scheme's second colour.
+ * The new-event button, at the bottom corner of Today and of the month: a touch is Tempo's own
+ * field, where the event is written in words, a long touch ([onLongClick]) the calendar app's new
+ * event at once, which the field's sheet offers too (PLANNING.md §15, 24 Dec 2026: the other way
+ * round, the field was a gesture nobody would find). In the scheme's second colour.
  *
  * Material's `FloatingActionButton` takes a touch and nothing else, so this is that button drawn
  * again, part for part as Material 3 1.4 draws it (its shape, its 56 dp, its elevation's 6 dp
  * shadow and 8 dp under a pointer's hover, its ripple clipped to the shape, its minimum touch
  * size), with `combinedClickable` where it has `clickable`: the phone's haptic answers the long
- * press, and a screen reader offers it by [R.string.agenda_write_event]. The pages' screenshots
+ * press, and a screen reader offers it by [R.string.agenda_blank_event]. The pages' screenshots
  * were compared with the Material button's, pixel for pixel, when it came (§15, «Step 12.3 built»).
  * The surface's tonal elevation is left out: it tints only a ground of the scheme's `surface`.
  */
@@ -64,7 +65,7 @@ fun NewEventFab(
                     interactionSource = interactions,
                     indication = ripple(),
                     role = Role.Button,
-                    onLongClickLabel = stringResource(R.string.agenda_write_event),
+                    onLongClickLabel = stringResource(R.string.agenda_blank_event),
                     onLongClick = onLongClick,
                     onClick = onClick,
                 ),

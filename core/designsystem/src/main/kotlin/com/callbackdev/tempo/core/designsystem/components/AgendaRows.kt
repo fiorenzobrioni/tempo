@@ -1,5 +1,6 @@
 package com.callbackdev.tempo.core.designsystem.components
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -109,8 +111,8 @@ val agendaTimeColumn: Dp
     }
 
 /**
- * A day under its name: the name, the day in a few words under it, a touch on them opening the
- * calendar app on that day, and its rows after them. A run of empty days is its heading alone. No
+ * A day under its name: the name, the day in a few words under it, a touch on them opening that
+ * day ([door] says where), and its rows after them. A run of empty days is its heading alone. No
  * ground of its own: on the calendar's side of a page the one ground is the event under way's.
  *
  * The name is a size above its rows' titles and parts the day from the one before by that alone:
@@ -121,17 +123,18 @@ val agendaTimeColumn: Dp
 fun DayHeading(
     title: String,
     summary: String,
-    onOpen: (() -> Unit)?,
+    door: NameDoor?,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
-    val openLabel = stringResource(R.string.agenda_open_day)
+    val openLabel = door?.let { stringResource(it.label) }
     Column(modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(
-                    if (onOpen != null) {
+                    if (door != null) {
                         Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                     } else {
                         Modifier
@@ -145,7 +148,7 @@ fun DayHeading(
             // two halves and never leaves a word alone.
             DayName(
                 name = title,
-                opens = onOpen != null,
+                door = door,
                 style = MaterialTheme.typography.titleLarge.copy(lineBreak = LineBreak.Heading),
             )
             Text(
@@ -159,40 +162,56 @@ fun DayHeading(
 }
 
 /**
- * A day's name, a heading, with the chevron that says a touch on it opens the calendar app on that
- * day: one sign for one door, on a day of the agenda, on the month's chosen day, and on Today's
- * own date (owner, PLANNING.md §15, 23 Nov 2026). No chevron where no app takes the day.
+ * Where a touch on a name leads, and the sign the name wears for it (PLANNING.md §15, 24 Dec 2026).
+ * One chevron stood for both until then: on a large screen the date's opened another app and the
+ * month's, a hand below it, a page of Tempo's.
  *
- * The chevron is set in the line, after the name's last word: beside the text it went to the
+ * @property label what a screen reader says the touch does, for a day's name.
+ */
+enum class NameDoor(internal val icon: ImageVector, @param:StringRes internal val label: Int) {
+    /** Further into Tempo: the month's page, on that day. */
+    INSIDE(TempoIcons.ChevronRight, R.string.agenda_open_month_day),
+
+    /** Out of Tempo: the calendar app, on that day. */
+    OUTSIDE(TempoIcons.Outward, R.string.agenda_open_day),
+}
+
+/**
+ * A name that may be a door (a day's, a month's), a heading, with the sign that says where a touch
+ * on it leads ([NameDoor]); none, and no sign, where [door] is null.
+ *
+ * The sign is set in the line, after the name's last word: beside the text it went to the
  * page's far side as soon as a long name took two lines. A screen reader hears the name alone;
  * the touch, and what it opens, are the caller's ([modifier]).
  */
 @Composable
-fun DayName(name: String, opens: Boolean, style: TextStyle, modifier: Modifier = Modifier) {
+fun DayName(name: String, door: NameDoor?, style: TextStyle, modifier: Modifier = Modifier) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Text(
-        text = remember(name, opens) {
+        text = remember(name, door) {
             buildAnnotatedString {
                 append(name)
-                if (opens) {
-                    // Joined to the name's last word: where the name breaks, the chevron goes
+                if (door != null) {
+                    // Joined to the name's last word: where the name breaks, the sign goes
                     // with that word and never stands on a line of its own.
                     append(WORD_JOINER)
-                    appendInlineContent(CHEVRON)
+                    appendInlineContent(SIGN)
                 }
             }
         },
         style = style,
         inlineContent = mapOf(
-            CHEVRON to InlineTextContent(
+            SIGN to InlineTextContent(
                 Placeholder(1.5.em, 1.em, PlaceholderVerticalAlign.TextCenter),
             ) {
-                Icon(
-                    TempoIcons.ChevronRight,
-                    contentDescription = null,
-                    tint = quiet,
-                    modifier = Modifier.fillMaxSize().padding(start = 4.dp),
-                )
+                door?.let {
+                    Icon(
+                        it.icon,
+                        contentDescription = null,
+                        tint = quiet,
+                        modifier = Modifier.fillMaxSize().padding(start = 4.dp),
+                    )
+                }
             },
         ),
         modifier = modifier.clearAndSetSemantics {
@@ -202,8 +221,8 @@ fun DayName(name: String, opens: Boolean, style: TextStyle, modifier: Modifier =
     )
 }
 
-/** The chevron's place in a day's name ([DayName]). */
-private const val CHEVRON = "chevron"
+/** The sign's place in a name ([DayName]). */
+private const val SIGN = "sign"
 
 /** No line breaks on either side of it, and nothing drawn. */
 private const val WORD_JOINER = '\u2060'

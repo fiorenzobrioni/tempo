@@ -78,9 +78,9 @@ app the reader already uses.
   wobble, each figure rolling to its next value as the minute changes), the date above it in the
   page's top row, both in the reader's format. Digital (Key decisions), beside the dial.
 - **The dial**: the «At a glance» card's clock face beside the time (the owner's review of 9 Oct
-  2026): what is left of today as arcs on its ring (today only: owner, 5 Nov 2026), what comes
-  next in the accent, the others quieter in their calendars' colours (as the list's marks, review
-  of 30 Oct 2026), the hands moving with the minute. An event that goes on past the ring's
+  2026): what is left of today as arcs on its ring (today only: owner, 5 Nov 2026), in their
+  calendars' colours (as the list's marks, review of 30 Oct 2026), what comes after the next event
+  quieter, and the event under way alone in the accent (24 Dec 2026), the hands moving with the minute. An event that goes on past the ring's
   twelve hours fades out at that end (owner, 11 Nov 2026). The face stands while today has an
   event left, its ring empty early in the day until the afternoon comes onto it; with the day
   done the time stands alone. When the page opens the hands wind forward to now and the arcs
@@ -115,13 +115,16 @@ app the reader already uses.
   event out of view. In the evening, when today has nothing left, tomorrow moves up.
 - **Touch an event**: the calendar app opens it, at that occurrence of it; editing is one tap
   away there.
-- **The new-event button** (Material's floating action button): the calendar app's new event
-  page, with the start already set to the next half hour. Back on Today, the event the reader
+- **The new-event button** (Material's floating action button): Tempo's own field, where the
+  event is written in words (owner, 24 Dec 2026; the long touch opened it until then). The
+  calendar app's new event page, with the start already set to the next half hour, is a touch
+  further, under the empty field, or a long touch on the button. Back on Today, the event the reader
   made is brought into view and its row glows once (step 8.6): Tempo tells it from the events
   the page held when they left, in memory, and stores nothing.
-- **Touch the date**: the calendar app opens on today. Touch a day's name: it opens on that day.
-  The date wears the chevron the days' names wear (owner, 23 Nov 2026): one sign for one door,
-  and the calendar app's only one in the top row since the button beside it opens the month.
+- **Touch the date**: the calendar app opens on today. **Touch a day's name**: the month opens on
+  that day, in Tempo, where the day is whole. Each wears the sign of where it leads (owner, 24 Dec
+  2026): a chevron goes further into Tempo, an arrow up and out leaves for the calendar app. One
+  chevron stood for both from 23 Nov 2026.
 - **Touch the time**, its figures or its clock face (owner, 23 Nov 2026): the phone's Clock app
   opens, as from the alarm's line. The date opens the calendar, the time opens the clock. On by
   default, one switch turns it off; no door where the phone has no clock app.
@@ -150,7 +153,8 @@ app the reader already uses.
 
 Added on 23 Nov 2026 (owner; PLANNING §11 Phase 9, ADR 0005): the one question Today cannot
 answer, "which days are taken", and from it the way to plan one. A month and nothing else: no
-week view, no day view. Today is the day.
+week view, no day view. Today is the day. It stands on Today's two grounds (24 Dec 2026): the
+month on the first, the chosen day on the page.
 
 - **A whole month at a glance**, in whole weeks from the reader's first day of the week, the few
   dates of the months beside that complete a week drawn quieter. Today's number stands on the
@@ -163,8 +167,9 @@ week view, no day view. Today is the day.
   (its name and the day in a few words, its all-day events, its events in order, the one under
   way with what is left), each event a touch from the calendar app, the day's name a touch from
   the calendar app on that day. Today is chosen when the page opens.
-- **A new event on the chosen day**: the button at the bottom corner, or a long touch on a date.
-  The calendar app's new-event page, on that date, at the time of day the next half hour has now.
+- **A new event on the chosen day**: the button at the bottom corner, Tempo's field with that day
+  at hand; or a long touch, on the button or on a date, for the calendar app's new-event page, on
+  that date, at the time of day the next half hour has now.
   Back in Tempo, the event made is brought forward, its date chosen and its row glowing once.
 - **Near and far**: the months turn under the finger (and by two arrows where the top row has
   room for them). A touch on the month's name goes to any month of any year in two or three
@@ -258,7 +263,8 @@ its list. Redesigned around a dial after the first cards on the phone (owner, 8 
   (Google Sans, Inter, the phone's), wallpaper colours on or off.
 - **Language**: Italian or English, through Android's per-app language setting.
 - **The guide**, as in Chiaro and Passo: what the screen answers, how the widget fits, what Tempo
-  does not do and who does it instead.
+  does not do and who does it instead. It opens on its chapters' titles, each a touch from what
+  it says (24 Dec 2026); from the first day's tip, with Today's chapter open.
 - **About**: the privacy statement (what Tempo reads, what it never does), credits, the licence.
 
 ### Onboarding
@@ -278,8 +284,8 @@ its list. Redesigned around a dial after the first cards on the phone (owner, 8 
   phone, in Italian and in English, says what the day already holds, and proposes the event; the
   reader corrects it or cancels, and the calendar app's editor saves it. Never a guessed date, no
   permission, nothing stored, nothing read that the reader did not hand over.
-- **An event written in Tempo** (Phase 12, ADR 0007): a second launcher shortcut, «Write
-  event», and a long touch on the new-event button open the same sheet with an empty field. The
+- **An event written in Tempo** (Phase 12, ADR 0007): the new-event button (a long touch on it
+  until 24 Dec 2026) and a second launcher shortcut, «Write event», open the same sheet with an empty field. The
   reader writes "cena con Marco venerdì alle 20", or pastes a text, and the proposal forms under
   the words as they are typed; a correction made with a chip holds until they write that part
   anew. The clipboard is read only when the reader touches «Paste».
@@ -355,7 +361,7 @@ corrections and the additions, each with its reason.
 | Data source | The system Calendar Provider (`Instances`, `Calendars`), through the `ContentResolver` | Every account the phone syncs is already there, with no account, no network and no library |
 | Writing | None: the reader's calendar app, through `ACTION_VIEW` and `ACTION_INSERT` | No write permission, no way to damage the reader's calendar, no editor to build and keep right |
 | A text into an event | Only a text the reader hands over («Create event» in the selection menu, Share), read on the phone, proposed, then saved in the calendar app's editor | No SMS or notification permission, nothing in the background, nothing stored; the calendar app keeps the last word (ADR 0006) |
-| An event written in Tempo | The same sheet opened empty, from a second launcher shortcut and a long touch on the new-event button; read as the reader types, a correction holding until that part is written anew | A text that is in no app yet; no new permission or filter; the clipboard read only on the reader's touch (ADR 0007) |
+| An event written in Tempo | The same sheet opened empty, from the new-event button and a second launcher shortcut; read as the reader types, a correction holding until that part is written anew | A text that is in no app yet; no new permission or filter; the clipboard read only on the reader's touch (ADR 0007) |
 | Storage | No database: DataStore for the settings and the widgets' looks | There is nothing of Tempo's to store; the provider is the truth. Room joins the stack the day a feature needs a table (none in v1) |
 | Widget | Jetpack Glance, `SizeMode.Exact`, a plain `Column`, the system `TextClock` for the clock | The family's widget technology; exact sizes; no scrolling; a clock that costs nothing |
 | Refresh | Content-URI-triggered job on calendar changes; inexact non-wakeup alarms at the next event boundary and at midnight; exempt broadcasts for time, zone and language | Event-driven, never periodic. No exact alarms and no `SCHEDULE_EXACT_ALARM`: a card that drops a finished event a few minutes late is acceptable; one that drains the battery is not |

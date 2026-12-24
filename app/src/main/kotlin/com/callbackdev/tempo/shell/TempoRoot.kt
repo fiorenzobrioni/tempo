@@ -40,8 +40,8 @@ import java.time.LocalDate
 data object TodayKey : NavKey
 
 /**
- * The month, from the button beside Today's gear (Phase 9) and, on a large screen, from the month
- * under Today's clock (step 10.5).
+ * The month, from the button beside Today's gear (Phase 9), from a day ahead's name and, on a large
+ * screen, from the month under Today's clock (step 10.5).
  *
  * @property day the date the page opens on, as its day's count, which is what a key can save;
  *   null for today, whatever day the page is drawn on.
@@ -53,9 +53,13 @@ data class MonthKey(val day: Long? = null) : NavKey
 @Serializable
 data object SettingsKey : NavKey
 
-/** The guide, from the card at the top of Settings (Phase 5) and from Today's first tip (step 8.6). */
+/**
+ * The guide, from the card at the top of Settings (Phase 5) and from Today's first tip (step 8.6).
+ *
+ * @property onToday from the tip, which is about Today: that chapter is open, the others closed.
+ */
 @Serializable
-data object GuideKey : NavKey
+data class GuideKey(val onToday: Boolean = false) : NavKey
 
 /**
  * The shell (PLANNING.md §11 Phases 2, 3 and 9): the first run until it is done, then the pages.
@@ -79,7 +83,7 @@ private fun MainPages() {
     val backStack = rememberNavBackStack(TodayKey)
     val reduced = reducedMotion()
     val context = LocalContext.current
-    // The field's sheet, from the new-event button's long touch: in this task, over the page
+    // The field's sheet, from the new-event button: in this task, over the page
     // (PLANNING.md §11 step 12.3); the month gives it its chosen day.
     val writeEvent: (LocalDate?) -> Unit = { day -> context.startActivity(Door.writing(context, day)) }
     val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }
@@ -95,7 +99,7 @@ private fun MainPages() {
                 entry<TodayKey> {
                     TodayRoute(
                         onOpenSettings = { backStack.add(SettingsKey) },
-                        onOpenGuide = { backStack.add(GuideKey) },
+                        onOpenGuide = { backStack.add(GuideKey(onToday = true)) },
                         onOpenMonth = { date -> backStack.add(MonthKey(date?.toEpochDay())) },
                         onWriteEvent = { writeEvent(null) },
                     )
@@ -108,8 +112,8 @@ private fun MainPages() {
                         onWriteEvent = writeEvent,
                     )
                 }
-                entry<SettingsKey> { SettingsRoute(onBack = goBack, onOpenGuide = { backStack.add(GuideKey) }) }
-                entry<GuideKey> { GuideRoute(onBack = goBack) }
+                entry<SettingsKey> { SettingsRoute(onBack = goBack, onOpenGuide = { backStack.add(GuideKey()) }) }
+                entry<GuideKey> { key -> GuideRoute(onBack = goBack, onToday = key.onToday) }
             },
         )
     }

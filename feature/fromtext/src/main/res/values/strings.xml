@@ -116,5 +116,7 @@
     <!-- %1$s the time read. -->
     <string name="from_text_when_time">At %1$s: which day? Write it, or choose:</string>
     <!-- Beside «Done», for the next event written in the same sheet. -->
+    <!-- Under the empty field: the calendar app's own new-event page, in place of writing. -->
+    <string name="from_text_blank">Use your calendar’s form</string>
     <string name="from_text_write_another">Write another</string>
 </resources>

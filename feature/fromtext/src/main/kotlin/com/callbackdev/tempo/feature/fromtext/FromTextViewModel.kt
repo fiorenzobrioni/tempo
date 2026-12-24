@@ -10,6 +10,8 @@ import com.callbackdev.tempo.core.calendar.CalendarRead
 import com.callbackdev.tempo.core.calendar.CalendarSource
 import com.callbackdev.tempo.core.data.settings.SettingsRepository
 import com.callbackdev.tempo.core.domain.agenda.AgendaWindow
+import com.callbackdev.tempo.core.domain.clock.newEventOn
+import com.callbackdev.tempo.core.domain.clock.nextHalfHour
 import com.callbackdev.tempo.core.domain.text.CorrectedDraft
 import com.callbackdev.tempo.core.domain.text.DraftEdit
 import com.callbackdev.tempo.core.domain.text.DraftPart
@@ -257,6 +259,17 @@ class FromTextViewModel @Inject constructor(
         mark(door.copy(pasted = false))
         saved[KEY_TEXT] = ""
         reading.value = empty()
+    }
+
+    /**
+     * Where the calendar app's own form starts, for a reader who would rather fill it in than write
+     * (PLANNING.md §15, 24 Dec 2026): on the month's day as a long touch on it starts one, else at
+     * the next half hour.
+     */
+    fun blankStart(): Instant {
+        val now = ZonedDateTime.now(clock)
+        val day = writing.value?.day
+        return if (day != null) newEventOn(day, now.toInstant(), now.zone) else nextHalfHour(now.toInstant(), now.zone)
     }
 
     private fun open(door: Field, text: String) {

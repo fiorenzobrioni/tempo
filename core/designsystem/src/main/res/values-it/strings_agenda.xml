@@ -20,9 +20,9 @@
 
     <string name="sentence_under_way">%1$s %2$s</string>
     <plurals name="sentence_soon">
-        <item quantity="one">%1$s tra %2$d minuto</item>
-        <item quantity="many">%1$s tra %2$d minuti</item>
-        <item quantity="other">%1$s tra %2$d minuti</item>
+        <item quantity="one">%1$s tra %2$d\u00A0minuto</item>
+        <item quantity="many">%1$s tra %2$d\u00A0minuti</item>
+        <item quantity="other">%1$s tra %2$d\u00A0minuti</item>
     </plurals>
     <string name="sentence_free_until">Libero fino alle %1$s, poi %2$s</string>
     <plurals name="sentence_then_more">
@@ -78,8 +78,9 @@
     <string name="zone_offset">UTC%1$s</string>
 
     <string name="agenda_open_day">Apri il giorno nel tuo calendario</string>
+    <string name="agenda_open_month_day">Apri il mese su questo giorno</string>
     <string name="agenda_new_event">Nuovo evento</string>
-    <string name="agenda_write_event">Scrivi un evento</string>
+    <string name="agenda_blank_event">Apri il modulo del tuo calendario</string>
     <string name="agenda_all_day">Tutto il giorno</string>
     <string name="agenda_day_of">Giorno %1$d di %2$d</string>
     <string name="agenda_left">Ancora %1$s</string>

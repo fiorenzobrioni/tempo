@@ -121,6 +121,33 @@ class FromTextFieldTest {
     }
 
     @Test
+    fun `under the empty field stands the calendar app's own form, gone with the first letter`() {
+        var blank = 0
+        draw(s.written(""), FromTextActions(blank = { blank++ }))
+        tag(FromTextTags.BLANK).assert(hasText("Use your calendar’s form")).performClick()
+        assertThat(blank).isEqualTo(1)
+        // At once, not with the next reading: a touch on it would lose what is written.
+        tag(FromTextTags.FIELD).performTextInput("D")
+        tag(FromTextTags.BLANK).assertDoesNotExist()
+        tag(FromTextTags.CLOSE).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w360dp-h740dp-xxhdpi")
+    fun `the calendar app's form in Italian, on a narrow phone`() {
+        draw(s.written(""))
+        tag(FromTextTags.BLANK).assert(hasText("Usa il modulo del calendario")).assertIsDisplayed()
+        compose.assertAccessible()
+        compose.writeScreenshot("write-empty-it")
+    }
+
+    @Test
+    fun `with no calendar app there is no form to offer`() {
+        draw(s.written("", canOpen = false))
+        tag(FromTextTags.BLANK).assertDoesNotExist()
+    }
+
+    @Test
     fun `a text copied is offered, and a touch pastes it`() {
         clipboard().setPrimaryClip(ClipData.newPlainText("message", s.TWO_VISITS))
         val pasted = mutableListOf<String>()
@@ -297,6 +324,9 @@ class FromTextFieldTest {
         val day = LocalDate.of(2026, 12, 10)
         draw(s.written("Dinner with Marco at 8pm", day = day), FromTextActions(date = { dates += it }))
         tag(FromTextTags.MONTH_DAY).assert(hasText("Thu 10 Dec")).assert(description("Thursday 10 December"))
+        // Before today: the reader had chosen it.
+        assertThat(tag(FromTextTags.MONTH_DAY).fetchSemanticsNode().boundsInRoot.left)
+            .isLessThan(tag(FromTextTags.TODAY).fetchSemanticsNode().boundsInRoot.left)
         tag(FromTextTags.MONTH_DAY).performClick()
         assertThat(dates).containsExactly(day)
         compose.assertAccessible()

@@ -36,6 +36,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onChildAt
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -52,6 +53,7 @@ import com.callbackdev.tempo.core.designsystem.components.COVER_TAG
 import com.callbackdev.tempo.core.designsystem.components.MonthCellTags
 import com.callbackdev.tempo.core.designsystem.theme.LocalReducedMotion
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
+import com.callbackdev.tempo.core.domain.calendar.markColor
 import com.callbackdev.tempo.core.domain.today.EventKey
 import com.callbackdev.tempo.core.model.AttendeeStatus
 import com.callbackdev.tempo.core.model.CalendarPermission
@@ -280,22 +282,24 @@ class TodayScreenTest {
     }
 
     @Test
-    fun `a long touch on the new-event button opens the field, and a touch is still the calendar app's`() {
+    fun `a touch on the new-event button opens the field, and a long touch the calendar app's form`() {
         var written = 0
         var created: Instant? = null
         draw(actions = TodayActions(newEvent = { begin, _ -> created = begin }, writeEvent = { written++ }))
         val button = compose.onNodeWithTag(TodayTags.NEW_EVENT)
-        // A screen reader offers the long touch by its own words: "double-tap and hold to write an event".
+        // A screen reader offers the long touch by its own words: "double-tap and hold to open…".
         button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
-        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label).isEqualTo("Write an event")
-        button.performTouchInput { longClick() }
+        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+            .isEqualTo("Open your calendar’s own form")
+        button.performClick()
         assertThat(written).isEqualTo(1)
         assertThat(created).isNull()
-        button.performClick()
+        button.performTouchInput { longClick() }
+        assertThat(created).isEqualTo(TodaySample.at("2026-10-07T10:30").toInstant())
+        created = null
+        button.performSemanticsAction(SemanticsActions.OnLongClick)
         assertThat(created).isEqualTo(TodaySample.at("2026-10-07T10:30").toInstant())
         assertThat(written).isEqualTo(1)
-        button.performSemanticsAction(SemanticsActions.OnLongClick)
-        assertThat(written).isEqualTo(2)
         compose.assertAccessible()
     }
 
@@ -313,8 +317,6 @@ class TodayScreenTest {
         )
         compose.onNodeWithTag(TodayTags.event(TodaySample.review.eventId)).performClick()
         assertThat(opened).isEqualTo(TodaySample.review)
-        compose.onNodeWithTag(TodayTags.NEW_EVENT).performClick()
-        assertThat(created).isEqualTo(TodaySample.at("2026-10-07T10:30").toInstant())
         val gap = hasContentDescription("Free from 11:00, for 2 h")
         compose.onNodeWithTag(TodayTags.LIST).performScrollToNode(gap)
         compose.onNode(gap).performClick()
@@ -340,9 +342,9 @@ class TodayScreenTest {
     }
 
     @Test
-    fun `the date is read as the date alone, its chevron a sign for the eye`() {
+    fun `the date is read as the date alone, its arrow a sign for the eye`() {
         draw()
-        // The chevron stands in the line: a screen reader hears the date, and what a touch opens.
+        // The arrow stands in the line: a screen reader hears the date, and what a touch opens.
         compose.onNodeWithTag(TodayTags.DATE).assertTextEquals("Wednesday 7 October").assertHasClickAction()
         compose.assertAccessible()
         compose.writeScreenshot("today-date-door")
@@ -459,13 +461,22 @@ class TodayScreenTest {
     }
 
     @Test
-    fun `a day ahead opens the calendar app on that day`() {
-        var day: Instant? = null
-        draw(actions = TodayActions(openDay = { day = it }))
+    fun `a day ahead opens the month on that day, with or without a calendar app`() {
+        val days = mutableListOf<java.time.LocalDate?>()
+        draw(
+            TodaySample.state(doors = CalendarDoors.None),
+            actions = TodayActions(openMonth = { days += it }, openDay = { error("the date's door, not a day's") }),
+        )
         val friday = TodayTags.day(java.time.LocalDate.parse("2026-10-09"))
         scrollTo(friday)
-        compose.onNode(hasText("Friday 9 October") and hasClickAction()).performClick()
-        assertThat(day).isEqualTo(TodaySample.at("2026-10-09T00:00").toInstant())
+        compose.onNode(hasText("Friday 9 October") and hasClickAction())
+            .assert(opens("Open the month on this day"))
+            .performClick()
+        // A run of empty days, on its first.
+        val empty = TodayTags.day(java.time.LocalDate.parse("2026-10-12"))
+        scrollTo(empty)
+        compose.onNodeWithTag(empty).onChildAt(0).performClick()
+        assertThat(days).containsExactly(date("2026-10-09"), date("2026-10-12")).inOrder()
     }
 
     @Test
@@ -587,6 +598,66 @@ class TodayScreenTest {
         compose.onNodeWithTag(TodayTags.DIAL, useUnmergedTree = true).assertDoesNotExist()
         compose.assertAccessible()
         compose.writeScreenshot("today-evening")
+    }
+
+    /** The sentence's lines as they stand on the page. */
+    private fun sentenceLines(): List<String> {
+        val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        compose.onNodeWithTag(TodayTags.SENTENCE).fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.single()
+        val words = layout.layoutInput.text.text
+        return (0 until layout.lineCount).map {
+            words.substring(layout.getLineStart(it), layout.getLineEnd(it, visibleEnd = true))
+        }
+    }
+
+    @Test
+    fun `the sentence breaks where its first clause ends, when the clause fits a line`() {
+        draw()
+        assertThat(sentenceLines()).containsExactly("Design review until 11:00,", "then 3 more today.").inOrder()
+    }
+
+    @Test
+    fun `a clause longer than a line is balanced, and minutes keep their number`() {
+        val long = TodaySample.lunch.copy(title = "Lunch with Giulia and the whole of the studio")
+        draw(TodaySample.state(now = TodaySample.at("2026-10-07T12:20"), instances = listOf(long, TodaySample.dentist)))
+        val lines = sentenceLines()
+        assertThat(lines.joinToString(" "))
+            .isEqualTo("Lunch with Giulia and the whole of the studio in 40\u00A0minutes, then one more today.")
+        assertThat(lines.size).isAtMost(3)
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w411dp-h891dp-xxhdpi")
+    fun `in Italian the sentence breaks after its first clause, in the evening too`() {
+        draw(TodaySample.state(now = TodaySample.at("2026-10-07T21:00")))
+        assertThat(sentenceLines().first()).isEqualTo("Oggi non resta altro;")
+    }
+
+    /** The page's pixel at the middle of the ring, where the hour hand is at [hours]. */
+    private fun ringAt(hours: Float): Int {
+        val dial = dp(TodayTags.DIAL)
+        val radius = dial.width * 0.471f
+        val angle = hours / 12f * 2 * Math.PI
+        return compose.onRoot().captureToImage().asAndroidBitmap().at(
+            dial.center.x + radius * kotlin.math.sin(angle).toFloat(),
+            dial.center.y - radius * kotlin.math.cos(angle).toFloat(),
+        )
+    }
+
+    @Test
+    fun `on the dial the event under way is in the accent`() {
+        val scheme = drawn(dark = false)
+        assertGround("the design review's arc", ringAt(10.5f), scheme.primary)
+    }
+
+    @Test
+    fun `on the dial what is next wears its calendar's colour, not the accent`() {
+        val scheme = drawn(dark = false, TodaySample.state(now = TodaySample.at("2026-10-07T12:00")))
+        val green = markColor(checkNotNull(TodaySample.personal.color), scheme.surfaceContainer.toArgb())
+        assertGround("lunch's arc", ringAt(1.5f), Color(green))
+        compose.writeScreenshot("today-dial-next")
     }
 
     @Test

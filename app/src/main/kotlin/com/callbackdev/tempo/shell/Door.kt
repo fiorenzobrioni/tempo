@@ -29,8 +29,8 @@ internal sealed interface Door {
 
     /**
      * The sheet's own field, where the reader writes the event (PLANNING.md §11 steps 12.2 and
-     * 12.3): Tempo's own explicit intent ([writing]), from its launcher shortcut and from the long
-     * touch on Today's and the month's new-event button.
+     * 12.3): Tempo's own explicit intent ([writing]), from its launcher shortcut and from Today's and
+     * the month's new-event button.
      *
      * @property day the date the month had chosen; null from the launcher and from Today.
      */
