@@ -1,7 +1,7 @@
 # ADR 0007: An event written in Tempo (Phase 12)
 
 - Status: accepted
-- Date: 2026-12-04
+- Date: 2026-12-04; decision 1 changed on 2026-12-24 (below, «The button's touch»)
 
 ## Context
 
@@ -84,6 +84,23 @@ stands under it, and a reader who corrects the proposal while still writing.
   touch, drawn as the button they were.
 - Dictation comes with the keyboard: its microphone writes in the field as in any other, with no
   permission of Tempo's.
+
+## The button's touch (owner, 24 Dec 2026)
+
+This changes decision 1, which left the new-event button's touch to the calendar app and gave the
+field its long touch. Nobody finds a long touch on a floating button: the guide alone named it, and
+the one thing no calendar app does as well was the one thing the page did not show. The two are
+exchanged, on Today and on the month:
+
+- **a touch opens the field**, with the month's chosen day at hand as before. In «When?» that day
+  is now offered first, before today and tomorrow: the reader chose it. Still never taken for them;
+- **a long touch opens the calendar app's new event**, as a long touch on a date of the month does;
+- **under the empty field stands «Use your calendar's form»**, the same page a touch away for a
+  reader who would rather fill it in. It opens where the button's touch used to (the next half
+  hour, or the chosen day), and the sheet goes with it. Drawn while the field is empty and only
+  then, and only where a calendar app takes a new event.
+
+The free row and the launcher's «New event» stay the calendar app's: the first knows its time.
 
 ## Left out
 

@@ -92,6 +92,7 @@ import com.callbackdev.tempo.core.model.EventInstance
 import com.callbackdev.tempo.core.model.FilledEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import com.callbackdev.tempo.core.designsystem.R as DesignR
@@ -100,12 +101,13 @@ import com.callbackdev.tempo.core.designsystem.R as DesignR
  * What the sheet's touches do: the view model's corrections, the ways out, and once the event is in
  * the calendar, its page there ([view]) and the text's next appointment ([show]). In the sheet's
  * own field (PLANNING.md §11 step 12.2): its text at each change ([type]), a text pasted ([paste])
- * and «Write another» ([another]).
+ * «Write another» ([another]), and the calendar app's own form in place of the field ([blank]).
  */
 data class FromTextActions(
     val type: (String) -> Unit = {},
     val paste: (String) -> Unit = {},
     val another: () -> Unit = {},
+    val blank: () -> Unit = {},
     val title: (String) -> Unit = {},
     val place: (String) -> Unit = {},
     val date: (LocalDate) -> Unit = {},
@@ -146,6 +148,7 @@ object FromTextTags {
     const val NOT_THIS = "from_text_not_this"
     const val NO_APP = "from_text_no_app"
     const val OPEN = "from_text_open"
+    const val BLANK = "from_text_blank"
     const val CANCEL = "from_text_cancel"
     const val CLOSE = "from_text_close"
     const val PICKER_OK = "from_text_picker_ok"
@@ -175,11 +178,13 @@ object FromTextTags {
  *   new-event page. Called once the view model has read the dates around it ([FromTextViewModel.leaving]):
  *   what is saved there is found on the way back.
  * @param onView «See in calendar»: the event saved, for its page in the calendar app.
+ * @param onBlank the calendar app's new-event page with nothing written, from its start.
  * @param onClose «Cancel», «Close», «Done», or the sheet swiped away.
  */
 @Composable
 fun FromTextRoute(
     onOpen: (FilledEvent) -> Unit,
+    onBlank: (Instant) -> Unit,
     onView: (EventInstance) -> Unit,
     onClose: () -> Unit,
     viewModel: FromTextViewModel = hiltViewModel(),
@@ -201,11 +206,12 @@ fun FromTextRoute(
             }
         }
     }
-    val actions = remember(viewModel, onOpen, onView, onClose) {
+    val actions = remember(viewModel, onOpen, onBlank, onView, onClose) {
         FromTextActions(
             type = { viewModel.type(it) },
             paste = { viewModel.type(it, pasted = true) },
             another = viewModel::clear,
+            blank = { onBlank(viewModel.blankStart()) },
             title = viewModel::setTitle,
             place = viewModel::setPlace,
             date = viewModel::setDate,
@@ -490,7 +496,7 @@ private fun DraftContent(
                 )
             }
         }
-        Foot(state, actions)
+        Foot(state, actions, field)
     }
 
     val start = state.draft.start?.value
@@ -865,14 +871,7 @@ private fun When(state: FromTextUiState.NoDate, words: FromTextWords, actions: F
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-                onClick = { actions.date(today) },
-                modifier = Modifier.testTag(FromTextTags.TODAY),
-            ) { Text(stringResource(R.string.from_text_today)) }
-            FilledTonalButton(
-                onClick = { actions.date(tomorrow) },
-                modifier = Modifier.testTag(FromTextTags.TOMORROW),
-            ) { Text(stringResource(R.string.from_text_tomorrow)) }
+            // First: the reader chose it before they touched the button.
             if (day != null) {
                 val full = words.full(day, today)
                 FilledTonalButton(
@@ -882,6 +881,14 @@ private fun When(state: FromTextUiState.NoDate, words: FromTextWords, actions: F
                         .testTag(FromTextTags.MONTH_DAY),
                 ) { Text(words.chip(day, today)) }
             }
+            FilledTonalButton(
+                onClick = { actions.date(today) },
+                modifier = Modifier.testTag(FromTextTags.TODAY),
+            ) { Text(stringResource(R.string.from_text_today)) }
+            FilledTonalButton(
+                onClick = { actions.date(tomorrow) },
+                modifier = Modifier.testTag(FromTextTags.TOMORROW),
+            ) { Text(stringResource(R.string.from_text_tomorrow)) }
             FilledTonalButton(onClick = pick, modifier = Modifier.testTag(FromTextTags.CHOOSE_DATE)) {
                 Text(stringResource(R.string.from_text_choose_date))
             }
@@ -892,11 +899,15 @@ private fun When(state: FromTextUiState.NoDate, words: FromTextWords, actions: F
 /**
  * The sheet's foot, which does not scroll: «Cancel» and «Open in calendar», in the scheme's second
  * colour as the new-event button is everywhere. Where no app takes a new event the button is not
- * drawn and the sheet says why; with no date there is nothing to open yet.
+ * drawn and the sheet says why; with no date there is nothing to open yet. While the sheet's own
+ * [field] is empty, the calendar app's form stands there instead, for a reader who would rather
+ * fill it in: the new-event button opens this sheet, and that form is a touch further (PLANNING.md
+ * §15, 24 Dec 2026). With the first letter it goes: a touch on it would lose what was written.
  */
 @Composable
-private fun Foot(state: FromTextUiState, actions: FromTextActions) {
+private fun Foot(state: FromTextUiState, actions: FromTextActions, field: TextFieldState?) {
     val filled = (state as? FromTextUiState.Proposal)?.filled
+    val empty by remember(field) { derivedStateOf { field?.text?.isEmpty() == true } }
     Column(Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 4.dp, bottom = 8.dp)) {
         if (!state.canOpen) {
             Text(
@@ -926,6 +937,11 @@ private fun Foot(state: FromTextUiState, actions: FromTextActions) {
             } else {
                 TextButton(onClick = actions.close, modifier = Modifier.testTag(FromTextTags.CLOSE)) {
                     Text(stringResource(R.string.from_text_close))
+                }
+                if (state.canOpen && empty) {
+                    TextButton(onClick = actions.blank, modifier = Modifier.testTag(FromTextTags.BLANK)) {
+                        Text(stringResource(R.string.from_text_blank))
+                    }
                 }
             }
         }

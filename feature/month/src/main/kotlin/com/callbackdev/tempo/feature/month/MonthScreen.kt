@@ -88,6 +88,7 @@ import com.callbackdev.tempo.core.designsystem.components.LocalTimeColumn24
 import com.callbackdev.tempo.core.designsystem.components.MonthCellTags
 import com.callbackdev.tempo.core.designsystem.components.MonthDays
 import com.callbackdev.tempo.core.designsystem.components.MonthWeekdays
+import com.callbackdev.tempo.core.designsystem.components.NameDoor
 import com.callbackdev.tempo.core.designsystem.components.NewEventFab
 import com.callbackdev.tempo.core.designsystem.components.REVEAL_MILLIS
 import com.callbackdev.tempo.core.designsystem.components.StatusCard
@@ -221,7 +222,7 @@ class MonthActions(
     val openEvent: (EventInstance) -> Unit = {},
     /** A new event from its start to its end, in the calendar app. */
     val newEvent: (begin: Instant, end: Instant) -> Unit = { _, _ -> },
-    /** Tempo's own field, the chosen day at hand: the new-event button's long touch. */
+    /** Tempo's own field, the chosen day at hand: the new-event button's touch. */
     val writeEvent: (LocalDate) -> Unit = {},
     val openDay: (Instant) -> Unit = {},
     /** The event the reader made is being brought forward: the state need not say it again. */
@@ -599,7 +600,6 @@ private fun LazyListScope.dayPanel(view: MonthView, gutter: PageGutter, underGri
             val day = content.days[date]
             val now = state.now.toInstant()
             val openEvent = actions.openEvent.takeIf { state.doors.canOpenEvent }
-            val openDay = actions.openDay.takeIf { state.doors.canOpenDay }
             panelItems(date, day).forEach { item ->
                 row(item.key, gutter) {
                     when (item) {
@@ -614,9 +614,9 @@ private fun LazyListScope.dayPanel(view: MonthView, gutter: PageGutter, underGri
                                 title = view.text.date(date, state.settings.dateStyle),
                                 // A date not read yet (the page is on its way to a far month): its name alone.
                                 summary = day?.let { view.text.summary(DaySummary.of(it)) }.orEmpty(),
-                                onOpen = openDay?.let { open ->
-                                    { open(date.atStartOfDay(state.now.zone).toInstant()) }
-                                },
+                                // The day is whole here: what is left is the calendar app's to show.
+                                door = NameDoor.OUTSIDE.takeIf { state.doors.canOpenDay },
+                                onOpen = { actions.openDay(date.atStartOfDay(state.now.zone).toInstant()) },
                                 modifier = Modifier.testTag(MonthTags.DAY),
                             )
                         }
@@ -707,8 +707,9 @@ private fun LazyListScope.row(key: String, gutter: PageGutter, content: @Composa
 }
 
 /**
- * The new-event button, at the page's bottom corner (over the day's pane on a large screen): a new
- * event on the chosen day, and by a long touch Tempo's field with that day at hand (step 12.3).
+ * The new-event button, at the page's bottom corner (over the day's pane on a large screen): Tempo's
+ * field with the chosen day at hand, and by a long touch, as by one on a date of the grid, the
+ * calendar app's new event on that day.
  * Not drawn where no calendar app takes one. In the scheme's second colour, as Today's: the colour
  * the chosen day wears in the grid.
  */
@@ -718,8 +719,8 @@ private fun NewEventButton(view: MonthView, gutter: PageGutter, modifier: Modifi
     val locale = LocalLocale.current.platformLocale
     val date = DateTimeText.date(view.selected, locale, DateStyle.LONG, startsLine = false)
     NewEventFab(
-        onClick = { new(view.selected) },
-        onLongClick = { view.actions.writeEvent(view.selected) },
+        onClick = { view.actions.writeEvent(view.selected) },
+        onLongClick = { new(view.selected) },
         contentDescription = stringResource(R.string.month_new_event_on, date),
         modifier = modifier
             .navigationBarsPadding()

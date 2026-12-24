@@ -238,5 +238,5 @@ private const val SAMPLE_NOW = 620f
 private val SAMPLE_ARCS = listOf(
     DialArc(from = 60f, sweep = 60f, focus = false, color = 0xFF0B8043.toInt()),
     DialArc(from = 180f, sweep = 45f, focus = false, color = 0xFFF4511E.toInt()),
-    DialArc(from = 600f, sweep = 60f, focus = true),
+    DialArc(from = 600f, sweep = 60f, focus = true, underWay = true),
 )

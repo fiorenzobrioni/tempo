@@ -157,7 +157,7 @@ class GuideScreenTest {
         listOf(
             "Cena con Marco venerdì alle 20",
             "Dove scriverlo",
-            "tieni premuto il +",
+            "Tocca il +",
             "Mentre scrivi",
             "Incolla, o detta",
             "Tempo non chiede il microfono",

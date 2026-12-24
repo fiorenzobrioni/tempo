@@ -53,6 +53,17 @@ object TempoIcons {
         }
     }
 
+    /** An arrow up and out: a door that leaves Tempo, where [ChevronRight] is one that goes further in. */
+    val Outward: ImageVector by lazy {
+        icon("outward", autoMirror = true) {
+            moveTo(7f, 17f)
+            lineTo(17f, 7f)
+            moveTo(8.5f, 7f)
+            lineTo(17f, 7f)
+            lineTo(17f, 15.5f)
+        }
+    }
+
     val ChevronLeft: ImageVector by lazy {
         icon("chevron_left", autoMirror = true) {
             moveTo(14.5f, 6f)

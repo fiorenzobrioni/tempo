@@ -22,7 +22,7 @@
     <string name="guide_today_dial_description">An example clock face at twenty past ten, with a meeting under way until eleven and two more events later in the day</string>
     <string name="guide_today_dial_caption">An example: twenty past ten, a meeting under way until eleven in the accent, two more events later in the day, each in its calendar’s colour.</string>
     <string name="guide_today_dial_title">The dial</string>
-    <string name="guide_today_dial_body">Beside the time, while today has something left, a clock face with it on its ring: what comes next in the accent, the rest quieter, each in its calendar’s colour. The hour hand walks through a meeting as it goes. The ring holds the next twelve hours, less half an hour: an event that goes on beyond them fades out at that end, and early in the day an afternoon’s events wait off the ring until they are within reach. Another day’s events are in the list, not on the face, and with nothing left today the face is not drawn. It is the face of the «At a glance» widget.</string>
+    <string name="guide_today_dial_body">Beside the time, while today has something left, a clock face with it on its ring, each event in its calendar’s colour, what comes after the next one quieter; the one under way is in the accent. The hour hand walks through a meeting as it goes. The ring holds the next twelve hours, less half an hour: an event that goes on beyond them fades out at that end, and early in the day an afternoon’s events wait off the ring until they are within reach. Another day’s events are in the list, not on the face, and with nothing left today the face is not drawn. It is the face of the «At a glance» widget.</string>
     <string name="guide_today_doors_title">The date and the time</string>
     <string name="guide_today_doors_body">Each opens the app it belongs to: a touch on the date, your calendar app on today; a touch on the time, its figures or its clock face, the phone’s Clock app, where the alarms and the timers are. A switch in the settings turns the time’s touch off. Scroll down the day and a bar keeps the two at the top of the page, with the month’s and the settings’ buttons, each opening what it opens above.</string>
     <string name="guide_today_timeline_title">The day in order</string>
@@ -46,7 +46,7 @@
     <string name="guide_month_marks_title">Marks, not titles</string>
     <string name="guide_month_marks_body">Under each date, what it holds. A dot is an event with a time, in its calendar’s colour: up to three, and a small plus when there are more. A bar is an event that takes whole days, a birthday, a holiday, a trip: it runs across the days it covers, so a week away reads as a week. Days gone by are drawn quieter, and so are the few days of the months beside that complete a week.</string>
     <string name="guide_month_day_title">The day under the month</string>
-    <string name="guide_month_day_body">A touch on a date lists that day under the month, as Today would: its all-day events, then its events in order, each a touch from your calendar app. The button at the bottom starts a new event on that day; so does a long touch on a date.</string>
+    <string name="guide_month_day_body">A touch on a date lists that day under the month, as Today would: its all-day events, then its events in order, each a touch from your calendar app. The button at the bottom writes a new event with that day at hand; a long touch on a date opens your calendar app’s form on it.</string>
     <string name="guide_month_far_title">Near and far</string>
     <string name="guide_month_far_body">The months turn under your finger. A touch on the month’s name goes to any month of any year; the small calendar with today’s number on it brings you back, and is there only while you are somewhere else.</string>
     <string name="guide_month_only_title">A month, and nothing else</string>
@@ -58,9 +58,9 @@
     <string name="guide_handover_event_title">An event</string>
     <string name="guide_handover_event_body">Your calendar app opens it, that very occurrence of it, and changing or deleting it is one step away there.</string>
     <string name="guide_handover_new_title">A new event</string>
-    <string name="guide_handover_new_body">From the button at the bottom of Today, from a free row, from the month on the day you chose, or from “New event” on a long press on Tempo’s icon: your calendar app’s new event, its start already set, at the next half hour or where the free time begins. Back in Tempo, it is brought into view, its row glowing for a moment.</string>
+    <string name="guide_handover_new_body">The + at the bottom of Today and of the month opens Tempo’s own field, where you write the event in your words. For your calendar app’s form, its start already set: “Use your calendar’s form” under that field, a long touch on the +, a touch on a free row, a long touch on a date of the month, or “New event” on a long press on Tempo’s icon. Back in Tempo, it is brought into view, its row glowing for a moment.</string>
     <string name="guide_handover_day_title">A day</string>
-    <string name="guide_handover_day_body">The date at the top of Today and a day’s name, on Today and under the month, open your calendar app on that day: for the week, and for whatever else is your calendar app’s to draw.</string>
+    <string name="guide_handover_day_body">A day’s name on Today opens the month on that day, still in Tempo. An arrow pointing up and out leaves for your calendar app: beside the date at the top of Today, and beside the day’s name under the month, for the week and for whatever else is your calendar app’s to draw.</string>
     <string name="guide_handover_reminders_title">Alarms and reminders</string>
     <string name="guide_handover_reminders_body">Alarms are the Clock app’s and reminders your calendar app’s. Tempo sends no notification of its own, so nothing reminds you twice.</string>
 
@@ -75,7 +75,7 @@
     <string name="guide_message_save_body">“Open in calendar” hands the event to your calendar app, filled in: nothing is saved until you save it there, in the calendar you choose. Back on the sheet, Tempo looks in your calendar and, when it finds the event, says it is there, as you saved it.</string>
     <string name="guide_written_p1">Or write the event yourself, as you would say it: “Dinner with Marco Friday at 8pm”. Tempo reads your words the way it reads a message, as you type them.</string>
     <string name="guide_written_doors_title">Where to write it</string>
-    <string name="guide_written_doors_body">A long press on Tempo’s icon, then “Write event”; or a long touch on the + at the bottom of Today and of the month. A sheet comes up with a field, the keyboard already there. From the month, the day you chose is at hand.</string>
+    <string name="guide_written_doors_body">A touch on the + at the bottom of Today and of the month; or a long press on Tempo’s icon, then “Write event”. A sheet comes up with a field, the keyboard already there. From the month, the day you chose is at hand.</string>
     <string name="guide_written_typing_title">As you write</string>
     <string name="guide_written_typing_body">What Tempo understood is underlined in your words, and the event takes shape under them: the date and the time, what that day already holds, then the title and the place. With no day written, it asks when, with today and tomorrow a touch away. Correct a time or a date on its button and your correction holds while you go on writing, until you write that part again; a title and a place you set stay yours.</string>
     <string name="guide_written_paste_title">Paste, or speak</string>

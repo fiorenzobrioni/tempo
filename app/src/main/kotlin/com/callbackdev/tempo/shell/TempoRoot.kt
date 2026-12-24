@@ -40,8 +40,8 @@ import java.time.LocalDate
 data object TodayKey : NavKey
 
 /**
- * The month, from the button beside Today's gear (Phase 9) and, on a large screen, from the month
- * under Today's clock (step 10.5).
+ * The month, from the button beside Today's gear (Phase 9), from a day ahead's name and, on a large
+ * screen, from the month under Today's clock (step 10.5).
  *
  * @property day the date the page opens on, as its day's count, which is what a key can save;
  *   null for today, whatever day the page is drawn on.
@@ -79,7 +79,7 @@ private fun MainPages() {
     val backStack = rememberNavBackStack(TodayKey)
     val reduced = reducedMotion()
     val context = LocalContext.current
-    // The field's sheet, from the new-event button's long touch: in this task, over the page
+    // The field's sheet, from the new-event button: in this task, over the page
     // (PLANNING.md §11 step 12.3); the month gives it its chosen day.
     val writeEvent: (LocalDate?) -> Unit = { day -> context.startActivity(Door.writing(context, day)) }
     val goBack: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) }

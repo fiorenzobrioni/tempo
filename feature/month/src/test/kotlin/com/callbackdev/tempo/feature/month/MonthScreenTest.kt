@@ -129,34 +129,35 @@ class MonthScreenTest {
     }
 
     @Test
-    fun `the button starts a new event on the chosen day`() {
+    fun `a long touch on the button starts a new event on the chosen day, in the calendar app`() {
         var created: Pair<Instant, Instant>? = null
         draw(actions = MonthActions(newEvent = { begin, end -> created = begin to end }))
-        compose.onNodeWithContentDescription("New event on Thursday 12 November").performClick()
+        compose.onNodeWithContentDescription("New event on Thursday 12 November").performTouchInput { longClick() }
         // Today: the next half hour, as Today's own button.
         assertThat(created).isEqualTo(
             MonthSample.at("2026-11-12T10:30").toInstant() to MonthSample.at("2026-11-12T11:30").toInstant(),
         )
         day("2026-11-26").performClick()
-        compose.onNodeWithContentDescription("New event on Thursday 26 November").performClick()
+        compose.onNodeWithContentDescription("New event on Thursday 26 November").performTouchInput { longClick() }
         // Another day: the same time of day.
         assertThat(created?.first).isEqualTo(MonthSample.at("2026-11-26T10:30").toInstant())
     }
 
     @Test
-    fun `a long touch on the button opens the field on the chosen day, and a touch is still the calendar app's`() {
+    fun `a touch on the button opens the field on the chosen day, and a long touch the calendar app's form`() {
         val written = mutableListOf<LocalDate>()
         var created: Instant? = null
         draw(actions = MonthActions(newEvent = { begin, _ -> created = begin }, writeEvent = { written += it }))
         val button = compose.onNodeWithTag(MonthTags.NEW_EVENT)
-        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label).isEqualTo("Write an event")
-        button.performTouchInput { longClick() }
+        assertThat(button.fetchSemanticsNode().config[SemanticsActions.OnLongClick].label)
+            .isEqualTo("Open your calendar’s own form")
+        button.performClick()
         assertThat(written).containsExactly(MonthSample.date("2026-11-12"))
         assertThat(created).isNull()
         day("2026-11-26").performClick()
-        button.performTouchInput { longClick() }
-        assertThat(written).containsExactly(MonthSample.date("2026-11-12"), MonthSample.date("2026-11-26")).inOrder()
         button.performClick()
+        assertThat(written).containsExactly(MonthSample.date("2026-11-12"), MonthSample.date("2026-11-26")).inOrder()
+        button.performTouchInput { longClick() }
         assertThat(created).isEqualTo(MonthSample.at("2026-11-26T10:30").toInstant())
         assertThat(written).hasSize(2)
         compose.assertAccessible()

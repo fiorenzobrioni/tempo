@@ -7,10 +7,9 @@ import android.content.pm.ResolveInfo
 import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -125,7 +124,7 @@ class MonthWriteEventTest {
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(MonthTags.NEW_EVENT).fetchSemanticsNodes().isNotEmpty() }
 
-        compose.onNodeWithTag(MonthTags.NEW_EVENT).performTouchInput { longClick() }
+        compose.onNodeWithTag(MonthTags.NEW_EVENT).performClick()
         // The chosen day: today, where the page opens.
         assertThat(opened).containsExactly(LocalDate.now(ZoneId.systemDefault()))
         // The sheet over the page, the event saved from it meanwhile.

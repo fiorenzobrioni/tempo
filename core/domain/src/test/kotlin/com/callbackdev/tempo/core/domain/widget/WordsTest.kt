@@ -92,7 +92,7 @@ class WordsTest {
     fun `the dial carries the event under way from its start, and what is still to come`() {
         val result = arcs(standup, dentist, gym, now = "2026-10-07T10:05")
         // 9:30 is 570 minutes past twelve on the face; the standup lasts an hour.
-        assertThat(result.last()).isEqualTo(DialArc(from = 570f, sweep = 60f, focus = true))
+        assertThat(result.last()).isEqualTo(DialArc(from = 570f, sweep = 60f, focus = true, underWay = true))
         assertThat(result.filterNot { it.focus }).containsExactly(
             DialArc(from = 180f, sweep = 60f, focus = false),
             DialArc(from = 360f, sweep = 60f, focus = false),
@@ -132,6 +132,16 @@ class WordsTest {
     fun `the focus is drawn last, over the others`() {
         val result = arcs(standup, review, now = "2026-10-07T10:05")
         assertThat(result.map { it.focus }).containsExactly(false, true).inOrder()
+    }
+
+    @Test
+    fun `the focus is under way only while it is happening, not while it is next`() {
+        // At 10:05 the standup (9:30 to 10:30) is under way: it alone, and it is the focus.
+        assertThat(arcs(standup, dentist, now = "2026-10-07T10:05").map { it.focus to it.underWay })
+            .containsExactly(false to false, true to true).inOrder()
+        // At 11:00 the dentist is next: the focus, and nothing is under way.
+        assertThat(arcs(standup, dentist, now = "2026-10-07T11:00").map { it.focus to it.underWay })
+            .containsExactly(true to false)
     }
 
     @Test
@@ -233,7 +243,9 @@ class WordsTest {
         assertThat(morning.cutAtEnd).isTrue()
         // At 17:00 it has run seven hours: the arc opens six back, at 11:00, and reaches its end.
         val evening = arcs(gift, now = "2026-10-07T17:00").single()
-        assertThat(evening).isEqualTo(DialArc(from = 660f, sweep = 660f, focus = true, cutAtStart = true))
+        assertThat(
+            evening,
+        ).isEqualTo(DialArc(from = 660f, sweep = 660f, focus = true, cutAtStart = true, underWay = true))
         // An event drawn whole is cut at neither end.
         assertThat(arcs(dentist, now = "2026-10-07T10:00").single().let { it.cutAtStart || it.cutAtEnd }).isFalse()
     }

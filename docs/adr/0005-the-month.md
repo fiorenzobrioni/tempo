@@ -114,6 +114,11 @@ all-day events), and without writing anything.
 - The cost of the page is a read of about three months of instances when it opens and when a page
   comes to rest. Nothing runs with the page closed, so §9 stands as it was.
 
+- Since 24 Dec 2026 (owner; PLANNING.md §15) a day ahead's name on Today opens this page on that
+  day, and the button here opens Tempo's field with the chosen day at hand, its long touch the
+  calendar app's new event (ADR 0007, «The button's touch»). The chosen day's name still opens the
+  calendar app, and wears the arrow that says it leaves Tempo.
+
 ## Not done, on purpose
 
 - Week numbers, a year view, a heat map of busy hours, a month widget: each was weighed against

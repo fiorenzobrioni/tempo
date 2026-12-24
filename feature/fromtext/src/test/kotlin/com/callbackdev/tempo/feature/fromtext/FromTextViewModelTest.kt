@@ -660,6 +660,19 @@ class FromTextViewModelTest {
     }
 
     @Test
+    fun `the calendar app's own form starts on the month's day, else at the next half hour`() {
+        val model = writing()
+        val start = model.blankStart().atZone(s.now.zone)
+        assertThat(java.time.Duration.between(s.now, start)).isGreaterThan(Duration.ZERO)
+        assertThat(java.time.Duration.between(s.now, start)).isAtMost(Duration.ofMinutes(30))
+        assertThat(start.minute % 30).isEqualTo(0)
+        val day = LocalDate.of(2026, 12, 10)
+        assertThat(
+            writing(day = day).blankStart().atZone(s.now.zone),
+        ).isEqualTo(day.atTime(start.toLocalTime()).atZone(s.now.zone))
+    }
+
+    @Test
     fun `a text handed over is no field`() {
         assertThat(started().proposal().written).isNull()
     }

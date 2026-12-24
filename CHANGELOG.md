@@ -12,6 +12,16 @@ All notable changes to Tempo are documented here. The format follows
 
 ### Changed
 
+- **The + opens the field where you write the event in your words**, on Today and on the month: it
+  was a long touch before. Your calendar app's form is one touch further, «Use your calendar's
+  form», or a long touch on the +.
+- **A day's name on Today opens the month on that day**, with the whole of it and a new event on it,
+  without leaving Tempo. An arrow, ↗, now marks what opens your calendar app: the date at the top of
+  Today, and the day's name under the month.
+- **On the dial an event has the colour it has in the list.** Only the one under way is in the accent;
+  what comes next was too, and looked like another calendar's.
+- **Today's sentence breaks where it pauses**: "Design review until 11:00," on one line and "then 3
+  more today." on the next.
 - **The widgets' date begins with a capital**, as on Today: «Lunedì 21 dicembre», where the
   widgets wrote «lunedì». Tempo writes it now instead of Android, so past midnight it turns with
   the widget's next redraw: within ten minutes on a phone in use, as the phone wakes otherwise.

@@ -24,8 +24,8 @@
     <!-- %1$s the event, %2$s its end: "until 11:00", "until tomorrow at 6:00" (time_until*). -->
     <string name="sentence_under_way">%1$s %2$s</string>
     <plurals name="sentence_soon">
-        <item quantity="one">%1$s in %2$d minute</item>
-        <item quantity="other">%1$s in %2$d minutes</item>
+        <item quantity="one">%1$s in %2$d\u00A0minute</item>
+        <item quantity="other">%1$s in %2$d\u00A0minutes</item>
     </plurals>
     <string name="sentence_free_until">Free until %1$s, then %2$s</string>
     <plurals name="sentence_then_more">
@@ -82,9 +82,10 @@
 
     <!-- A day's rows, on every page that lists a day (Today, the month). -->
     <string name="agenda_open_day">Open the day in your calendar</string>
+    <string name="agenda_open_month_day">Open the month on this day</string>
     <string name="agenda_new_event">New event</string>
     <!-- The new-event button's long touch, as a screen reader offers it ("double-tap and hold to …"). -->
-    <string name="agenda_write_event">Write an event</string>
+    <string name="agenda_blank_event">Open your calendar’s own form</string>
     <string name="agenda_all_day">All day</string>
     <string name="agenda_day_of">Day %1$d of %2$d</string>
     <string name="agenda_left">%1$s left</string>

@@ -94,5 +94,6 @@
     <string name="from_text_paste">Incolla</string>
     <string name="from_text_when">Quando? Scrivilo, o scegli:</string>
     <string name="from_text_when_time">Alle %1$s: che giorno? Scrivilo, o scegli:</string>
+    <string name="from_text_blank">Usa il modulo del calendario</string>
     <string name="from_text_write_another">Scrivine un altro</string>
 </resources>

@@ -295,6 +295,15 @@ private const val DAYS_A_WEEKDAY_NAMES = 7
 data class SentenceText(val lead: String, val rest: String = "") {
     val text: String get() = lead + rest
 
+    /**
+     * The sentence with its line broken where its second clause starts ("Design review until
+     * 11:00," over "then 3 more today."). The break comes after the space and does not replace it:
+     * against the comma it made both lines 2 to 5 pixels taller (measured on Android 15's and
+     * 17's images). Null where nothing follows the first clause but the full stop.
+     */
+    val broken: SentenceText?
+        get() = rest.indexOf(' ').takeIf { it >= 0 }?.let { at -> copy(rest = rest.replaceRange(at, at + 1, " \n")) }
+
     companion object {
         /**
          * [whole] parted after its first semicolon, where today's clause ends and tomorrow's

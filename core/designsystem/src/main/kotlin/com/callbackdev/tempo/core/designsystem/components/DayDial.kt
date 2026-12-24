@@ -49,13 +49,15 @@ import kotlin.math.sin
  * (PLANNING.md §15, 26 Nov 2026) it is the one place the page shows through, and the clock reads
  * as a thing on that ground and not a drawing in it. On the page itself the disc is the page.
  *
- * The focus is in the accent, drawn last; the other arcs are quiet, each in its calendar's colour
- * as a mark (stepped to 3:1 against [ground], [markColor], and faded only as far as that ratio
- * allows, [markAlpha]: [dialMark]), so the ring says which calendar an event is, as the list's
- * bars do under it; an arc with no colour known is the page's ink, as quiet (review of 30 Oct
- * 2026). The cards keep their own inks. An arc the window cut fades out at that end
- * ([DialFade]): the event goes on. With no arc the face is drawn all the same, its ring empty,
- * while the page has a reason for it.
+ * Every arc is its event's calendar colour as a mark (stepped to 3:1 against [ground],
+ * [markColor]), so the ring says which calendar an event is, as the list's bars do under it; an
+ * arc with no colour known is the page's ink. What is next is that colour in full; what comes
+ * after it is quiet, faded only as far as the ratio allows ([markAlpha]: [dialMark]). The event
+ * under way alone is in the accent, which on the page means now and nothing else: given to what
+ * was next too, one event had two colours, blue on the ring and its calendar's in the list
+ * (PLANNING.md §15, 24 Dec 2026). The focus, under way or next, is drawn last. The cards keep their
+ * own inks. An arc the window cut fades out at that end ([DialFade]): the event goes on. With no
+ * arc the face is drawn all the same, its ring empty, while the page has a reason for it.
  *
  * When the face appears the hands wind forward from twelve to now and the arcs draw themselves,
  * together, in one short movement; after that the hands move with the page's minute ticker, on
@@ -83,12 +85,16 @@ fun DayDial(
     val face = scheme.surface
     val around = ground.toArgb()
     val marks =
-        remember(arcs, around, face) { arcs.map { arc -> arc.color?.let { dialMark(it, around, face.toArgb()) } } }
+        remember(arcs, around, face, scheme.onSurface) {
+            arcs.map { arc ->
+                val color = arc.color ?: scheme.onSurface.toArgb()
+                if (arc.focus) Color(markColor(color, around)) else dialMark(color, around, face.toArgb())
+            }
+        }
     val inks = DialInks(
         face = face,
         track = scheme.onSurface.copy(alpha = TRACK_ALPHA),
-        focus = scheme.primary,
-        other = remember(scheme.onSurface, around, face) { dialMark(scheme.onSurface.toArgb(), around, face.toArgb()) },
+        now = scheme.primary,
         dots = scheme.onSurface.copy(alpha = DOTS_ALPHA),
         hands = scheme.onSurface,
     )
@@ -133,16 +139,9 @@ private fun rememberHand(turns: Float, reduced: Boolean): Animatable<Float, *> {
     return hand
 }
 
-private class DialInks(
-    val face: Color,
-    val track: Color,
-    val focus: Color,
-    val other: Color,
-    val dots: Color,
-    val hands: Color,
-)
+private class DialInks(val face: Color, val track: Color, val now: Color, val dots: Color, val hands: Color)
 
-private fun DrawScope.drawFace(arcs: List<DialArc>, marks: List<Color?>, progress: Float, inks: DialInks) {
+private fun DrawScope.drawFace(arcs: List<DialArc>, marks: List<Color>, progress: Float, inks: DialInks) {
     val side = size.minDimension
     val stroke = side * STROKE
     val inset = stroke / 2f
@@ -158,7 +157,7 @@ private fun DrawScope.drawFace(arcs: List<DialArc>, marks: List<Color?>, progres
     arcs.forEachIndexed { index, arc ->
         val start = arc.from / DialArcs.FACE_MINUTES * FULL_TURN - QUARTER_TURN + capDegrees
         val sweep = (arc.sweep * progress / DialArcs.FACE_MINUTES * FULL_TURN - capDegrees * 2).coerceAtLeast(MIN_SWEEP)
-        val color = if (arc.focus) inks.focus else marks[index] ?: inks.other
+        val color = if (arc.underWay) inks.now else marks[index]
         if (arc.cutAtStart || arc.cutAtEnd) {
             drawFading(arc, color, start, sweep, capDegrees, center, topLeft, oval, round)
         } else {

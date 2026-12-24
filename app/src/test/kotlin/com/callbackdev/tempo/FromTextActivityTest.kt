@@ -39,6 +39,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.Month
+import java.time.ZoneId
 
 /**
  * The doors a text comes in by, and the sheet's own field's, through the real Application and its graph: what the manifest
@@ -288,6 +289,22 @@ class FromTextActivityTest {
             assertThat(started.hasExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME)).isTrue()
             // The sheet stays under the calendar app, for the way back.
             assertThat(it.finishing()).isFalse()
+        }
+    }
+
+    @Test
+    fun `the calendar app's own form opens from the empty field, and the sheet goes`() {
+        allowCalendarApp()
+        ActivityScenario.launch<FromTextActivity>(Door.writing(app, LocalDate.of(2027, 1, 15))).use { scenario ->
+            waitFor(FromTextTags.BLANK)
+            compose.onNodeWithTag(FromTextTags.BLANK).performClick()
+            compose.waitForIdle()
+            val started = shadowOf(app).nextStartedActivity
+            assertThat(started.action).isEqualTo(Intent.ACTION_INSERT)
+            assertThat(started.hasExtra(Events.TITLE)).isFalse()
+            val begin = Instant.ofEpochMilli(started.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0))
+            assertThat(LocalDate.ofInstant(begin, ZoneId.systemDefault())).isEqualTo(LocalDate.of(2027, 1, 15))
+            assertThat(scenario.finishing()).isTrue()
         }
     }
 

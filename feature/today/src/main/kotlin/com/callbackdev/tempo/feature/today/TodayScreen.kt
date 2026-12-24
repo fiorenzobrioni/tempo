@@ -98,6 +98,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getTextLayoutResult
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -108,6 +109,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -117,6 +119,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -146,6 +149,7 @@ import com.callbackdev.tempo.core.designsystem.components.MonthDays
 import com.callbackdev.tempo.core.designsystem.components.MonthGridEdge
 import com.callbackdev.tempo.core.designsystem.components.MonthWeekdays
 import com.callbackdev.tempo.core.designsystem.components.MonthWeeks
+import com.callbackdev.tempo.core.designsystem.components.NameDoor
 import com.callbackdev.tempo.core.designsystem.components.NewEventFab
 import com.callbackdev.tempo.core.designsystem.components.REVEAL_MILLIS
 import com.callbackdev.tempo.core.designsystem.components.RevealItem
@@ -156,6 +160,7 @@ import com.callbackdev.tempo.core.designsystem.components.agendaTimeColumn
 import com.callbackdev.tempo.core.designsystem.components.glows
 import com.callbackdev.tempo.core.designsystem.format.AgendaText
 import com.callbackdev.tempo.core.designsystem.format.DateTimeText
+import com.callbackdev.tempo.core.designsystem.format.SentenceText
 import com.callbackdev.tempo.core.designsystem.format.TimeParts
 import com.callbackdev.tempo.core.designsystem.format.rememberAgendaText
 import com.callbackdev.tempo.core.designsystem.icons.TempoIcons
@@ -284,8 +289,9 @@ fun TodayRoute(
 class TodayActions(
     val openSettings: () -> Unit = {},
     /**
-     * The month, Tempo's own page, on a date: from a date of the month under the clock, on a large
-     * screen. On today (null) from the button beside the settings', and from that month's name.
+     * The month, Tempo's own page, on a date: from the name of a day ahead and, on a large screen,
+     * from a date of the month under the clock. On today (null) from the button beside the
+     * settings', and from that month's name.
      */
     val openMonth: (LocalDate?) -> Unit = {},
     val askPermission: () -> Unit = {},
@@ -293,7 +299,7 @@ class TodayActions(
     val openEvent: (EventInstance) -> Unit = {},
     /** A new event from its start to its end, in the calendar app. */
     val newEvent: (begin: Instant, end: Instant) -> Unit = { _, _ -> },
-    /** Tempo's own field, where the reader writes the event in words: the new-event button's long touch. */
+    /** Tempo's own field, where the reader writes the event in words: the new-event button's touch. */
     val writeEvent: () -> Unit = {},
     val openDay: (Instant) -> Unit = {},
     /** The phone's clock app, by its front door: from the time, and from the alarm's line. */
@@ -723,7 +729,7 @@ private fun MonthCard(state: TodayUiState, actions: TodayActions) {
         today = today,
         selected = null,
         onChoose = { date -> actions.openMonth(date) },
-        chooseLabel = stringResource(R.string.today_month_open_day),
+        chooseLabel = stringResource(DesignR.string.agenda_open_month_day),
         onNew = null,
     )
     Surface(
@@ -732,10 +738,10 @@ private fun MonthCard(state: TodayUiState, actions: TodayActions) {
         modifier = Modifier.fillMaxWidth().testTag(TodayTags.MONTH_CARD),
     ) {
         Column(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-            // The chevron a day's name wears: one sign for a name that is a door.
+            // The chevron a day ahead's name wears: one sign for a page of Tempo's own.
             DayName(
                 name = DateTimeText.month(month, locale),
-                opens = true,
+                door = NameDoor.INSIDE,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -827,8 +833,8 @@ private fun LazyListScope.agendaContent(
  * The new-event button, at the page's bottom corner (over the agenda's pane on a large screen):
  * its icon alone. Its label stood beside it at the top of the page, over the list's last rows on
  * the first screen, for a button the reader learns the first day (PLANNING.md §15, 10 Nov 2026);
- * a screen reader still hears what it does. A touch is the calendar app's new event at the next
- * half hour; a long touch, Tempo's field, the event written in words (step 12.3).
+ * a screen reader still hears what it does. A touch is Tempo's field, the event written in words;
+ * a long touch, the calendar app's new event at the next half hour (PLANNING.md §15, 24 Dec 2026).
  *
  * In the scheme's second colour, the page's one warm note: in the accent's it wore now's colour
  * without being now (PLANNING.md §15, 26 Nov 2026).
@@ -842,11 +848,11 @@ private fun NewEventButton(
 ) {
     if (!state.doors.canCreate) return
     NewEventFab(
-        onClick = {
+        onClick = actions.writeEvent,
+        onLongClick = {
             val begin = nextHalfHour(state.now.toInstant(), state.now.zone)
             actions.newEvent(begin, begin.plus(CalendarIntents.NEW_EVENT_LENGTH))
         },
-        onLongClick = actions.writeEvent,
         contentDescription = stringResource(DesignR.string.agenda_new_event),
         modifier = modifier
             .navigationBarsPadding()
@@ -1010,7 +1016,7 @@ private fun LazyListState.shows(index: Int, top: Int): Boolean {
 private val REVEAL_MARGIN = 24.dp
 
 /**
- * The top of the page: the date (a touch opens the calendar app on it, and its chevron says so) with the month's and the
+ * The top of the page: the date (a touch opens the calendar app on it, and its arrow says so) with the month's and the
  * settings' buttons; the time, large, and beside it the day's clock face while it has something
  * to show, the two one door to the phone's clock app ([TimeRow]); the day's sentence, its first
  * clause in ink and the rest quieter; then the next alarm and the second clock, under the two
@@ -1053,27 +1059,9 @@ private fun Hero(
         }
         TimeRow(state, text, actions, dial)
         if (content is TodayContent.Ready) {
-            val sentence = text.sentenceText(content.sentence, now.toLocalDate())
-            val ink = MaterialTheme.colorScheme.onSurface
-            Text(
-                text = remember(sentence, ink, quiet) {
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Medium)) { append(sentence.lead) }
-                        append(sentence.rest)
-                    }
-                },
-                // Balanced lines: the sentence never leaves its last word alone on a line. At the
-                // title's size, its first clause told apart by weight and ink: a size larger, a
-                // long sentence ("Oggi non resta altro; domani si comincia alle 10:00 con…") took
-                // four lines and a sixth of the first screen (PLANNING.md §15, 10 Nov 2026).
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Normal,
-                    lineBreak = LineBreak.Heading,
-                ),
-                color = quiet,
-                modifier = Modifier
-                    .padding(start = HERO_EDGE, end = HERO_EDGE, top = 12.dp)
-                    .testTag(TodayTags.SENTENCE),
+            Sentence(
+                text.sentenceText(content.sentence, now.toLocalDate()),
+                Modifier.padding(start = HERO_EDGE, end = HERO_EDGE, top = 12.dp),
             )
         }
         // With no sentence between them (no calendar to read), the alarm's touch, which reaches
@@ -1120,17 +1108,71 @@ private fun Hero(
 }
 
 /**
- * Today's date, in the hero and in the compact bar. It wears the chevron a day's name wears down
- * the page: the same door, to the calendar app on that day. Since the button beside it opens the
- * month, the date is the calendar app's one door up here, and has to say so (owner, PLANNING.md
- * §15, 23 Nov 2026). Plain words, with no chevron, where no app takes the day.
+ * The day's sentence. At the title's size, its first clause told apart by weight and ink: a size
+ * larger, a long sentence ("Oggi non resta altro; domani si comincia alle 10:00 con…") took four
+ * lines and a sixth of the first screen (PLANNING.md §15, 10 Nov 2026).
+ *
+ * Its lines are balanced, so it never leaves its last word alone on one; and where its first
+ * clause fits on a line, the line ends with the clause. Balance alone broke inside it ("Design
+ * review until / 11:00, then 3 more today."), with room for the whole clause (24 Dec 2026). Never
+ * at the cost of a line. A screen reader hears the sentence whole, as it is written.
+ */
+@Composable
+private fun Sentence(sentence: SentenceText, modifier: Modifier = Modifier) {
+    val ink = MaterialTheme.colorScheme.onSurface
+    val style = MaterialTheme.typography.titleLarge.copy(
+        fontWeight = FontWeight.Normal,
+        lineBreak = LineBreak.Heading,
+    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val shown = remember(sentence, ink, style, measurer, constraints.maxWidth) {
+            val whole = sentence.inked(ink)
+            val broken = sentence.broken?.inked(ink)
+            if (broken == null) {
+                whole
+            } else {
+                val room = Constraints(maxWidth = constraints.maxWidth)
+                val plain = measurer.measure(whole, style, constraints = room)
+                val parted = measurer.measure(broken, style, constraints = room)
+                val clauseFits = parted.getLineForOffset(sentence.lead.lastIndex) == 0
+                broken.takeIf { clauseFits && plain.lineCount > 1 && parted.lineCount <= plain.lineCount } ?: whole
+            }
+        }
+        var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+        Text(
+            text = shown,
+            style = style,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            onTextLayout = { layout = it },
+            modifier = Modifier
+                .testTag(TodayTags.SENTENCE)
+                .clearAndSetSemantics {
+                    text = AnnotatedString(sentence.text)
+                    // Where its letters are, as any text says.
+                    getTextLayoutResult { results -> layout?.let(results::add) ?: false }
+                },
+        )
+    }
+}
+
+private fun SentenceText.inked(ink: Color): AnnotatedString = buildAnnotatedString {
+    withStyle(SpanStyle(color = ink, fontWeight = FontWeight.Medium)) { append(lead) }
+    append(rest)
+}
+
+/**
+ * Today's date, in the hero and in the compact bar: the calendar app's one door on the page, and it
+ * has to say so (owner, PLANNING.md §15, 23 Nov 2026). It wears the arrow that leaves Tempo, not the
+ * chevron of the days ahead, which open the month (24 Dec 2026). Plain words, with no sign, where
+ * no app takes the day.
  */
 @Composable
 private fun DateDoor(name: String, state: TodayUiState, actions: TodayActions, modifier: Modifier = Modifier) {
     val openDay = actions.openDay.takeIf { state.doors.canOpenDay }
     DayName(
         name = name,
-        opens = openDay != null,
+        door = NameDoor.OUTSIDE.takeIf { openDay != null },
         // Balanced where it takes two lines, at a large text size: never a word alone.
         style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
         modifier = modifier
@@ -1255,8 +1297,8 @@ private fun SecondClock(state: TodayUiState, text: AgendaText) {
 }
 
 /**
- * The dial's arcs, as the «At a glance» card places them: the focus in the accent, the rest quiet, in
- * their calendars' colours, as the list's bars under it. Null, and no face, with no timed event
+ * The dial's arcs, as the «At a glance» card places them, in their calendars' colours as the list's
+ * bars under it, the event under way in the accent. Null, and no face, with no timed event
  * left today or no agenda to read; empty, and a face with an empty ring, while today's events are
  * all still beyond its twelve hours (early in the day, an afternoon's).
  */
@@ -1513,11 +1555,6 @@ private fun LazyListScope.agenda(
     val doors = state.doors
     val openEvent = actions.openEvent.takeIf { doors.canOpenEvent }
     val newEvent = actions.newEvent.takeIf { doors.canCreate }
-    val openDay: ((LocalDate) -> Unit)? = if (doors.canOpenDay) {
-        { date -> actions.openDay(date.atStartOfDay(zone).toInstant()) }
-    } else {
-        null
-    }
     val style = state.settings.dateStyle
     agendaItems(content.agenda, showEarlier, todayAllDay).forEach { item ->
         when (item) {
@@ -1536,7 +1573,7 @@ private fun LazyListScope.agenda(
             }
 
             is AgendaItem.Day -> row(item.key, gutter) {
-                DaySection(item.section, content.calendars, text, now, style, openEvent, openDay)
+                DaySection(item.section, content.calendars, text, now, style, openEvent, actions.openMonth)
             }
         }
     }
@@ -1573,7 +1610,11 @@ private fun TimelineLine(
     }
 }
 
-/** A day after today under its name: tomorrow in full, a later day a line an event, a run of empty days its heading. */
+/**
+ * A day after today under its name: tomorrow in full, a later day a line an event, a run of empty
+ * days its heading. A touch on the name opens the month on that day, where the day is whole: its
+ * events' ends and places, and a new event on it (PLANNING.md §15, 24 Dec 2026).
+ */
 @Composable
 private fun DaySection(
     section: AgendaSection,
@@ -1582,7 +1623,7 @@ private fun DaySection(
     now: Instant,
     style: DateStyle,
     openEvent: ((EventInstance) -> Unit)?,
-    openDay: ((LocalDate) -> Unit)?,
+    openMonth: (LocalDate) -> Unit,
 ) {
     when (section) {
         // Today is drawn row by row, never as a section.
@@ -1593,7 +1634,8 @@ private fun DaySection(
             DayHeading(
                 title = stringResource(R.string.today_tomorrow),
                 summary = text.summary(DaySummary.of(day)),
-                onOpen = openDay?.let { { it(day.date) } },
+                door = NameDoor.INSIDE,
+                onOpen = { openMonth(day.date) },
                 modifier = Modifier.padding(top = DAY_GAP).testTag(TodayTags.day(day.date)),
             ) {
                 if (day.allDay.isNotEmpty()) AgendaAllDayRow(day.allDay, calendars, text, openEvent)
@@ -1619,7 +1661,8 @@ private fun DaySection(
             DayHeading(
                 title = text.date(day.date, style),
                 summary = text.summary(DaySummary.of(day)),
-                onOpen = openDay?.let { { it(day.date) } },
+                door = NameDoor.INSIDE,
+                onOpen = { openMonth(day.date) },
                 modifier = Modifier.padding(top = DAY_GAP).testTag(TodayTags.day(day.date)),
             ) {
                 // As today's and tomorrow's: "All day" beside each one broke in two in the times'
@@ -1638,7 +1681,8 @@ private fun DaySection(
             DayHeading(
                 title = title,
                 summary = text.nothingPlanned(section.days),
-                onOpen = openDay?.let { { it(section.from) } },
+                door = NameDoor.INSIDE,
+                onOpen = { openMonth(section.from) },
                 modifier = Modifier.padding(top = DAY_GAP).testTag(TodayTags.day(section.from)),
             ) { }
         }

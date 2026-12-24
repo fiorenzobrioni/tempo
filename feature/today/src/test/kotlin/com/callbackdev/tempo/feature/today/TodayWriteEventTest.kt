@@ -7,10 +7,9 @@ import android.content.pm.ResolveInfo
 import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -103,7 +102,7 @@ class TodayWriteEventTest {
     }
 
     @Test
-    fun `the event written from the long touch glows once the sheet goes`() {
+    fun `the event written from the button glows once the sheet goes`() {
         val file = folder.newFile("settings.preferences_pb").also { it.delete() }
         val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = scope, produceFile = { file }))
         val factory = viewModelFactory {
@@ -127,7 +126,7 @@ class TodayWriteEventTest {
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(TodayTags.NEW_EVENT).fetchSemanticsNodes().isNotEmpty() }
 
-        compose.onNodeWithTag(TodayTags.NEW_EVENT).performTouchInput { longClick() }
+        compose.onNodeWithTag(TodayTags.NEW_EVENT).performClick()
         assertThat(opened).isEqualTo(1)
         // The sheet over the page, the event saved from it meanwhile.
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
