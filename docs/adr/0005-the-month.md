@@ -119,6 +119,10 @@ all-day events), and without writing anything.
   calendar app's new event (ADR 0007, «The button's touch»). The chosen day's name still opens the
   calendar app, and wears the arrow that says it leaves Tempo.
 
+- The same day the page took Today's two grounds (PLANNING.md §15, «The other pages, kept of a piece
+  with Today»): the top row and the grid on `surfaceContainer`, the whole leading pane on a large
+  screen, the chosen day on the page, with no hairline between them.
+
 ## Not done, on purpose
 
 - Week numbers, a year view, a heat map of busy hours, a month widget: each was weighed against

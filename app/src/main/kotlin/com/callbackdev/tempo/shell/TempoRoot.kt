@@ -53,9 +53,13 @@ data class MonthKey(val day: Long? = null) : NavKey
 @Serializable
 data object SettingsKey : NavKey
 
-/** The guide, from the card at the top of Settings (Phase 5) and from Today's first tip (step 8.6). */
+/**
+ * The guide, from the card at the top of Settings (Phase 5) and from Today's first tip (step 8.6).
+ *
+ * @property onToday from the tip, which is about Today: that chapter is open, the others closed.
+ */
 @Serializable
-data object GuideKey : NavKey
+data class GuideKey(val onToday: Boolean = false) : NavKey
 
 /**
  * The shell (PLANNING.md §11 Phases 2, 3 and 9): the first run until it is done, then the pages.
@@ -95,7 +99,7 @@ private fun MainPages() {
                 entry<TodayKey> {
                     TodayRoute(
                         onOpenSettings = { backStack.add(SettingsKey) },
-                        onOpenGuide = { backStack.add(GuideKey) },
+                        onOpenGuide = { backStack.add(GuideKey(onToday = true)) },
                         onOpenMonth = { date -> backStack.add(MonthKey(date?.toEpochDay())) },
                         onWriteEvent = { writeEvent(null) },
                     )
@@ -108,8 +112,8 @@ private fun MainPages() {
                         onWriteEvent = writeEvent,
                     )
                 }
-                entry<SettingsKey> { SettingsRoute(onBack = goBack, onOpenGuide = { backStack.add(GuideKey) }) }
-                entry<GuideKey> { GuideRoute(onBack = goBack) }
+                entry<SettingsKey> { SettingsRoute(onBack = goBack, onOpenGuide = { backStack.add(GuideKey()) }) }
+                entry<GuideKey> { key -> GuideRoute(onBack = goBack, onToday = key.onToday) }
             },
         )
     }

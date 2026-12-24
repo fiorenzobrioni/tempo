@@ -1,5 +1,7 @@
 package com.callbackdev.tempo.feature.guide
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
 import com.callbackdev.tempo.core.testing.assertAccessible
@@ -31,8 +34,13 @@ import org.robolectric.annotation.GraphicsMode
 class GuideScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(dark: Boolean = false, onBack: () -> Unit = {}) {
-        compose.setContent { TempoTheme(darkTheme = dark) { GuideScreen(onBack = onBack) } }
+    /** The guide with every chapter open, for what the chapters say; [opened] for how it opens. */
+    private fun show(
+        dark: Boolean = false,
+        opened: Set<GuideChapter> = GuideChapter.entries.toSet(),
+        onBack: () -> Unit = {},
+    ) {
+        compose.setContent { TempoTheme(darkTheme = dark) { GuideScreen(onBack = onBack, opened = opened) } }
     }
 
     private fun scrollTo(text: String) {
@@ -42,14 +50,52 @@ class GuideScreenTest {
     @Test
     fun `the guide opens on what Tempo does, and goes back`() {
         var back = false
-        show(onBack = { back = true })
+        show(opened = emptySet(), onBack = { back = true })
 
         compose.onNodeWithText("The guide").assertIsDisplayed()
         compose.onNodeWithText("Tempo shows the time", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Where your events come from").assertIsDisplayed()
+        // Every chapter's title on the first screen, each closed.
+        for (chapter in CHAPTERS) {
+            compose.onNodeWithText(chapter).assertIsDisplayed()
+                .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Expand))
+        }
+        compose.onNodeWithText("Work calendars").assertDoesNotExist()
         compose.assertAccessible()
+        compose.writeScreenshot("guide")
         compose.onNodeWithContentDescription("Back").performClick()
         assertThat(back).isTrue()
+    }
+
+    @Test
+    fun `a touch opens a chapter and another closes it, the others as they were`() {
+        show(opened = emptySet())
+        compose.onNodeWithText("Battery").performClick()
+        compose.onNodeWithText("nothing on a timer", substring = true).assertExists()
+        compose.onNodeWithText("Your data").performClick()
+        scrollTo("it sends nothing, to anyone")
+        compose.onNodeWithText("nothing on a timer", substring = true).assertExists()
+        compose.onNodeWithText("Battery").assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+            .performSemanticsAction(SemanticsActions.Collapse)
+        compose.onNodeWithText("nothing on a timer", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("it sends nothing, to anyone", substring = true).assertExists()
+        compose.assertAccessible()
+    }
+
+    @Test
+    fun `from Today's tip the guide opens on Today's chapter, in sight`() {
+        compose.setContent { TempoTheme { GuideRoute(onBack = {}, onToday = true) } }
+        compose.onNodeWithText("Today").assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.Collapse))
+        compose.onNodeWithTag(GuideTags.DIAL).assertIsDisplayed()
+        compose.onNodeWithText("Work calendars").assertDoesNotExist()
+        compose.writeScreenshot("guide-from-tip")
+    }
+
+    @Test
+    @Config(qualifiers = "it-rIT-w360dp-h740dp-xxhdpi", fontScale = 2f)
+    fun `the chapters closed read at twice the text size, in Italian`() {
+        show(opened = emptySet())
+        compose.walkPage(hasTestTag(GuideTags.CONTENT), "guide-closed-large-text", maxScreens = 6)
     }
 
     @Test
@@ -77,7 +123,7 @@ class GuideScreenTest {
     @Test
     fun `each chapter's title is a heading`() {
         show()
-        for (chapter in listOf("Where your events come from", "On the home screen", "Your data")) {
+        for (chapter in CHAPTERS) {
             compose.onNodeWithText(chapter).assert(isHeading())
         }
     }
@@ -104,6 +150,7 @@ class GuideScreenTest {
     fun `the guide speaks Italian`() {
         show()
         compose.onNodeWithText("La guida").assertIsDisplayed()
+        scrollTo("Da dove vengono i tuoi impegni")
         compose.onNodeWithText("Da dove vengono i tuoi impegni").assertIsDisplayed()
         scrollTo("A scrivere è la tua app calendario")
         compose.onNodeWithText("A scrivere è la tua app calendario").assertIsDisplayed()
@@ -194,5 +241,18 @@ class GuideScreenTest {
         show()
         compose.walkPage(hasTestTag(GuideTags.CONTENT), "guide-foldable", maxScreens = 2)
         compose.onNode(hasContentDescription("Back")).assertIsDisplayed()
+    }
+
+    private companion object {
+        val CHAPTERS = listOf(
+            "Where your events come from",
+            "Today",
+            "The month",
+            "Your calendar app does the writing",
+            "From a message, or in your words",
+            "On the home screen",
+            "Battery",
+            "Your data",
+        )
     }
 }

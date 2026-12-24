@@ -80,8 +80,8 @@ fun GroupDivider() {
 }
 
 /**
- * A preference: what it is, what it says now, tap to change. With [trailing] a chevron says the
- * tap leaves the screen (a system page, a web page).
+ * A preference: what it is, what it says now, tap to change. Where it [leaves] Tempo (a
+ * system page, a web page) it wears the arrow that says so on every page.
  */
 @Composable
 fun ValueRow(
@@ -90,7 +90,7 @@ fun ValueRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    trailing: Boolean = false,
+    leaves: Boolean = false,
     enabled: Boolean = true,
 ) {
     Row(
@@ -106,9 +106,9 @@ fun ValueRow(
             Text(label, style = MaterialTheme.typography.bodyLarge)
             Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (trailing) {
+        if (leaves) {
             Icon(
-                imageVector = TempoIcons.ChevronRight,
+                imageVector = TempoIcons.Outward,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

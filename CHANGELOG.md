@@ -20,6 +20,11 @@ All notable changes to Tempo are documented here. The format follows
   Today, and the day's name under the month.
 - **On the dial an event has the colour it has in the list.** Only the one under way is in the accent;
   what comes next was too, and looked like another calendar's.
+- **The month stands on two grounds, as Today does**: the grid on one, the chosen day on the other;
+  on a tablet the two sides are told apart at last.
+- **The guide opens on its chapters**, each a touch from what it says, instead of ten screens in a row.
+- **In the settings** what opens another app wears the ↗ too, and the privacy note is as quiet as the
+  rest of the page.
 - **Today's sentence breaks where it pauses**: "Design review until 11:00," on one line and "then 3
   more today." on the next.
 - **The widgets' date begins with a capital**, as on Today: «Lunedì 21 dicembre», where the

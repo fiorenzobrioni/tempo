@@ -94,6 +94,7 @@ fun MonthWeekdays(firstDay: DayOfWeek, modifier: Modifier = Modifier) {
  * @property chooseLabel what a touch on a date does on this page, as a screen reader says it.
  * @property onNew a new event on a date, from a long touch on it; null where the page has none,
  *   or no app takes it.
+ * @property ground what the grid stands on: the marks are stepped to be read against it.
  */
 class MonthDays(
     val marks: Map<LocalDate, DayMarks>?,
@@ -102,6 +103,7 @@ class MonthDays(
     val onChoose: (LocalDate) -> Unit,
     val chooseLabel: String,
     val onNew: ((LocalDate) -> Unit)?,
+    val ground: Color,
 )
 
 /**
@@ -137,6 +139,7 @@ fun MonthWeeks(
                         ),
                         marks = days.marks?.get(date),
                         labels = labels,
+                        ground = days.ground,
                         onClick = { days.onChoose(date) },
                         onClickLabel = days.chooseLabel,
                         onLongClick = days.onNew?.let { new -> { new(date) } },
@@ -176,6 +179,7 @@ private fun DayCell(
     look: DayLook,
     marks: DayMarks?,
     labels: MonthDayLabels,
+    ground: Color,
     onClick: () -> Unit,
     onClickLabel: String,
     onLongClick: (() -> Unit)?,
@@ -189,9 +193,9 @@ private fun DayCell(
         label = "chosen",
     )
     val disc = dayDisc()
-    val surface = scheme.surface.toArgb()
+    val under = ground.toArgb()
     val quiet = scheme.onSurfaceVariant
-    val inks = remember(marks, surface, quiet, look.faded) { MarkInks.of(marks, surface, quiet, look.faded) }
+    val inks = remember(marks, under, quiet, look.faded) { MarkInks.of(marks, under, quiet, look.faded) }
     val haptics = LocalHapticFeedback.current
     val number = when {
         look.today -> scheme.onPrimary
@@ -258,20 +262,20 @@ private fun DayCell(
 }
 
 /**
- * A date's marks as inks: each a calendar's colour stepped to 3:1 on the page ([markColor]), and,
+ * A date's marks as inks: each a calendar's colour stepped to 3:1 on the grid's ground ([markColor]), and,
  * where the date is gone or of the month beside, as quiet as that ratio allows ([markAlpha]). A
  * past event looks past here too.
  */
 private class MarkInks(val dots: List<Color>, val more: Boolean, val lanes: List<Pair<DayBar, Color>?>) {
     companion object {
-        fun of(marks: DayMarks?, surface: Int, quiet: Color, faded: Boolean): MarkInks? {
+        fun of(marks: DayMarks?, ground: Int, quiet: Color, faded: Boolean): MarkInks? {
             if (marks == null || marks.isEmpty) return null
             // A quiet ink is mixed with the page's, not drawn through: a bar's round end over its
             // own line would show twice as strong.
             fun ink(argb: Int?): Color {
-                if (argb == null) return if (faded) Color(blend(quiet.toArgb(), surface, QUIET_ALPHA)) else quiet
-                val mark = markColor(argb, surface)
-                return Color(if (faded) blend(mark, surface, markAlpha(mark, surface, QUIET_ALPHA)) else mark)
+                if (argb == null) return if (faded) Color(blend(quiet.toArgb(), ground, QUIET_ALPHA)) else quiet
+                val mark = markColor(argb, ground)
+                return Color(if (faded) blend(mark, ground, markAlpha(mark, ground, QUIET_ALPHA)) else mark)
             }
             return MarkInks(
                 dots = marks.dots.map(::ink),

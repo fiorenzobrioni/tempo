@@ -340,7 +340,7 @@ private fun SettingsList(
                 ValueRow(
                     label = stringResource(R.string.settings_language),
                     value = currentLanguageLabel(),
-                    trailing = true,
+                    leaves = true,
                     onClick = {
                         // The system's per-app language page: one place for it, the same in every app.
                         openSystemPage(context, Settings.ACTION_APP_LOCALE_SETTINGS)
@@ -364,14 +364,14 @@ private fun SettingsList(
                 ValueRow(
                     label = stringResource(R.string.settings_license),
                     value = stringResource(R.string.settings_license_note),
-                    trailing = true,
+                    leaves = true,
                     onClick = { openUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") },
                 )
                 GroupDivider()
                 ValueRow(
                     label = stringResource(R.string.settings_source_code),
                     value = stringResource(R.string.settings_source_code_note),
-                    trailing = true,
+                    leaves = true,
                     onClick = { openUrl(context, "https://github.com/fiorenzobrioni/tempo") },
                 )
             }
@@ -383,7 +383,7 @@ private fun SettingsList(
                 ValueRow(
                     label = stringResource(R.string.settings_credit_font),
                     value = fontCreditNote(settings.font),
-                    trailing = true,
+                    leaves = true,
                     onClick = { openUrl(context, fontCreditUrl(settings.font)) },
                 )
             }
@@ -636,19 +636,23 @@ private fun GuideCard(onOpenGuide: () -> Unit) {
     }
 }
 
+/**
+ * What Tempo does with the reader's data: a group as the others. On the scheme's second colour it was
+ * the loudest thing on the page, and it asks for nothing (PLANNING.md §15, 24 Dec 2026).
+ */
 @Composable
 private fun PrivacyCard() {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = GroupShape,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin),
-    ) {
+    SettingsGroup {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(16.dp)) {
-            Icon(TempoIcons.Shield, contentDescription = null, modifier = Modifier.size(24.dp))
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(TempoIcons.Shield, contentDescription = null, tint = quiet, modifier = Modifier.size(24.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.settings_privacy_headline), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.settings_privacy_body), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.settings_privacy_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = quiet,
+                )
             }
         }
     }

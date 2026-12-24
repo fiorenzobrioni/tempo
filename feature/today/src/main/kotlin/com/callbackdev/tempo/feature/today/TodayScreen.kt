@@ -56,7 +56,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.HorizontalDivider
@@ -69,7 +68,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -87,7 +85,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -170,6 +167,8 @@ import com.callbackdev.tempo.core.designsystem.theme.ScreenMargin
 import com.callbackdev.tempo.core.designsystem.theme.TempoMotion
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
 import com.callbackdev.tempo.core.designsystem.theme.TwoPanes
+import com.callbackdev.tempo.core.designsystem.theme.leadGround
+import com.callbackdev.tempo.core.designsystem.theme.leadGroundShape
 import com.callbackdev.tempo.core.designsystem.theme.padding
 import com.callbackdev.tempo.core.designsystem.theme.pageGutter
 import com.callbackdev.tempo.core.designsystem.theme.reducedMotion
@@ -443,7 +442,7 @@ private fun TodayPage(
                         // column.
                         modifier = Modifier
                             .padding(bottom = HERO_GAP)
-                            .background(heroGround, heroShape)
+                            .background(leadGround, leadGroundShape)
                             .statusBarsPadding(),
                     )
                 }
@@ -467,7 +466,7 @@ private fun TodayPage(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsTopHeight(WindowInsets.statusBars)
-                .background(heroGround)
+                .background(leadGround)
                 .align(Alignment.TopCenter),
         )
         CompactBar(heroGone, state, text, gutter, actions, onBarHeight, Modifier.align(Alignment.TopCenter))
@@ -537,8 +536,8 @@ private fun CompactBar(
         // A surface: a touch on the bar never reaches the row under it. Read before the list by
         // a screen reader, whatever of the list stands as high.
         Surface(
-            color = heroGround,
-            shape = heroShape,
+            color = leadGround,
+            shape = leadGroundShape,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
@@ -606,19 +605,6 @@ private val BAR_HEIGHT = 48.dp
  */
 private const val BAR_FADE_MILLIS = 300
 
-/**
- * The clock's ground (step 10.2, PLANNING.md §15, 26 Nov 2026): a tone of the page, the one a top
- * bar takes when a page scrolls under it. Flat: the hero's glow is not back.
- */
-private val heroGround: Color
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.surfaceContainer
-
-/** The hero's ground in the page's one column: square at the screen's top, round where the agenda begins. */
-private val heroShape: Shape
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.shapes.extraLarge.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize)
-
 /** Under the hero's last line, inside its ground. */
 private val HERO_BOTTOM = 16.dp
 
@@ -645,7 +631,7 @@ private fun TodayPanes(
     val dial = heroDial(panes.leading, text.uses24Hour)
     val leading = panes.leadingGutter
     val trailing = panes.trailingGutter
-    val ground = heroGround
+    val ground = leadGround
     // Room under the alarm line for its touch, which reaches past its words, clear of the all-day
     // events' under it; with no such line they come closer.
     val underHero = if (state.alarm != null && state.doors.clockPackage != null) 16.dp else 8.dp
@@ -731,6 +717,7 @@ private fun MonthCard(state: TodayUiState, actions: TodayActions) {
         onChoose = { date -> actions.openMonth(date) },
         chooseLabel = stringResource(DesignR.string.agenda_open_month_day),
         onNew = null,
+        ground = MaterialTheme.colorScheme.surface,
     )
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -1024,7 +1011,7 @@ private val REVEAL_MARGIN = 24.dp
  * grows with the reader's text size up to a cap, and shrinks to fit beside the dial: "9:10 PM"
  * stays on one line (PLANNING.md §15).
  *
- * It stands on the clock's ground ([heroGround]), which the caller draws: under it alone in the
+ * It stands on the clock's ground ([leadGround]), which the caller draws: under it alone in the
  * page's one column ([modifier]), under its whole pane on a large screen.
  *
  * @param bottom the air under its last line.
@@ -1254,7 +1241,7 @@ private fun TimeRow(state: TodayUiState, text: AgendaText, actions: TodayActions
                     stringResource(R.string.today_dial, time)
                 },
                 modifier = Modifier.size(dial).testTag(TodayTags.DIAL),
-                ground = heroGround,
+                ground = leadGround,
             )
         }
     }

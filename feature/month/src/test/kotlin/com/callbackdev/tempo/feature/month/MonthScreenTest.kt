@@ -1,5 +1,11 @@
 package com.callbackdev.tempo.feature.month
 
+import android.graphics.Bitmap
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -11,6 +17,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -21,6 +28,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -28,6 +36,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.callbackdev.tempo.core.calendar.CalendarDoors
 import com.callbackdev.tempo.core.designsystem.theme.TempoTheme
+import com.callbackdev.tempo.core.domain.calendar.markColor
 import com.callbackdev.tempo.core.domain.today.EventKey
 import com.callbackdev.tempo.core.domain.today.NewEvent
 import com.callbackdev.tempo.core.model.CalendarPermission
@@ -37,6 +46,7 @@ import com.callbackdev.tempo.core.testing.assertAccessible
 import com.callbackdev.tempo.core.testing.walkPage
 import com.callbackdev.tempo.core.testing.writeScreenshot
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +56,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlin.math.abs
 
 /** The month drawn from states (PLANNING.md §11 Phase 9: UI tests on states, not databases). */
 @RunWith(AndroidJUnit4::class)
@@ -457,6 +468,60 @@ class MonthScreenTest {
         compose.onNode(hasTestTag(MonthTags.event(MonthSample.train.eventId)) and inDayPane).assertIsDisplayed()
         compose.assertAccessible()
         compose.writeScreenshot("month-tablet")
+    }
+
+    // The page's two grounds (PLANNING.md §15, 24 Dec 2026): the month's, and the chosen day's.
+
+    private fun drawnIn(dark: Boolean): ColorScheme {
+        lateinit var scheme: ColorScheme
+        compose.setContent {
+            TempoTheme(darkTheme = dark) {
+                scheme = MaterialTheme.colorScheme
+                MonthScreen(MonthSample.state(), CalendarPermission.GRANTED, MonthActions())
+            }
+        }
+        compose.waitForIdle()
+        return scheme
+    }
+
+    private fun assertGround(what: String, page: Bitmap, x: Float, y: Float, ground: Color) {
+        val pixel = page.getPixel(x.toInt().coerceIn(0, page.width - 1), y.toInt().coerceIn(0, page.height - 1))
+        val want = ground.toArgb()
+        val near = listOf(16, 8, 0).all { abs(((pixel shr it) and 0xFF) - ((want shr it) and 0xFF)) <= 2 }
+        assertWithMessage("$what is #%08X, not #%08X".format(pixel, want)).that(near).isTrue()
+    }
+
+    private fun twoGrounds(dark: Boolean) {
+        val scheme = drawnIn(dark)
+        val page = compose.onRoot().captureToImage().asAndroidBitmap()
+        val last = day("2026-11-30").fetchSemanticsNode().boundsInRoot
+        val name = compose.onNodeWithTag(MonthTags.DAY).fetchSemanticsNode().boundsInRoot
+        assertGround("the screen's top edge", page, 2f, 2f, scheme.surfaceContainer)
+        assertGround("beside the last week", page, 2f, last.top, scheme.surfaceContainer)
+        assertGround("beside the day's name", page, 2f, name.center.y, scheme.surface)
+        // A mark is stepped against the ground it stands on: Friday the 13th's one dot, under its number.
+        val friday = day("2026-11-13").fetchSemanticsNode().boundsInRoot
+        val dot = markColor(checkNotNull(MonthSample.work.color), scheme.surfaceContainer.toArgb())
+        val under = (friday.top.toInt() until friday.bottom.toInt()).map { page.getPixel(friday.center.x.toInt(), it) }
+        assertThat(under).contains(dot)
+    }
+
+    @Test
+    fun `the month stands on Today's ground, the chosen day on the page`() = twoGrounds(dark = false)
+
+    @Test
+    fun `the two grounds in the dark`() = twoGrounds(dark = true)
+
+    @Test
+    @Config(qualifiers = "en-rGB-w1280dp-h800dp-xhdpi")
+    fun `on a large screen the whole month's pane is its ground`() {
+        val scheme = drawnIn(dark = false)
+        val page = compose.onRoot().captureToImage().asAndroidBitmap()
+        val list = compose.onNodeWithTag(MonthTags.LIST).fetchSemanticsNode().boundsInRoot
+        val foot = page.height - 2f
+        assertGround("the pane's foot", page, 2f, foot, scheme.surfaceContainer)
+        assertGround("the pane's far side", page, list.left - 4f, foot, scheme.surfaceContainer)
+        assertGround("the day's pane", page, list.left + 4f, foot, scheme.surface)
     }
 
     private fun hasAnyDescendantDescription(text: String) = SemanticsMatcher("has a descendant read as «$text»") {

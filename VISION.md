@@ -153,7 +153,8 @@ app the reader already uses.
 
 Added on 23 Nov 2026 (owner; PLANNING §11 Phase 9, ADR 0005): the one question Today cannot
 answer, "which days are taken", and from it the way to plan one. A month and nothing else: no
-week view, no day view. Today is the day.
+week view, no day view. Today is the day. It stands on Today's two grounds (24 Dec 2026): the
+month on the first, the chosen day on the page.
 
 - **A whole month at a glance**, in whole weeks from the reader's first day of the week, the few
   dates of the months beside that complete a week drawn quieter. Today's number stands on the
@@ -262,7 +263,8 @@ its list. Redesigned around a dial after the first cards on the phone (owner, 8 
   (Google Sans, Inter, the phone's), wallpaper colours on or off.
 - **Language**: Italian or English, through Android's per-app language setting.
 - **The guide**, as in Chiaro and Passo: what the screen answers, how the widget fits, what Tempo
-  does not do and who does it instead.
+  does not do and who does it instead. It opens on its chapters' titles, each a touch from what
+  it says (24 Dec 2026); from the first day's tip, with Today's chapter open.
 - **About**: the privacy statement (what Tempo reads, what it never does), credits, the licence.
 
 ### Onboarding
