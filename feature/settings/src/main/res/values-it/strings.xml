@@ -16,7 +16,7 @@
     <string name="settings_second_zone_on">%1$s, %2$s</string>
     <string name="settings_second_zone_none">Nessun secondo orologio</string>
     <string name="settings_time_door">Tocco sull’ora</string>
-    <string name="settings_time_door_note">Su Oggi, un tocco sull’ora o sul suo quadrante apre l’app orologio del telefono.</string>
+    <string name="settings_time_door_note">Su Oggi, un tocco sull’ora apre l’app orologio.</string>
     <string name="settings_zone_search">Cerca una città o un paese</string>
     <string name="settings_zone_not_found">Nessuna città corrisponde a «%1$s».</string>
 
@@ -32,7 +32,7 @@
     <string name="settings_declined">Inviti rifiutati</string>
     <string name="settings_declined_note">Gli inviti a cui hai detto di no. Non occupano mai il tuo tempo libero.</string>
     <string name="settings_next_alarm">Prossima sveglia</string>
-    <string name="settings_next_alarm_note">Su Oggi, sotto la frase del giorno, quando sul telefono c’è una sveglia impostata.</string>
+    <string name="settings_next_alarm_note">Su Oggi, sotto la frase del giorno, se ce n’è una.</string>
 
     <string name="settings_group_calendars">Calendari</string>
     <plurals name="settings_calendars_summary">
@@ -60,7 +60,7 @@
     <string name="settings_font_system">Di sistema</string>
     <string name="settings_font_note">Google Sans e Inter vengono con l’app, quindi si vedono uguali su ogni telefono. Di sistema prende il carattere impostato sul telefono.</string>
     <string name="settings_dynamic_color">Colori dallo sfondo</string>
-    <string name="settings_dynamic_color_note">I colori arrivano dallo sfondo del telefono invece che dalla palette qui sopra.</string>
+    <string name="settings_dynamic_color_note">Dallo sfondo del telefono invece che dalla palette.</string>
     <string name="settings_preview_event">Riunione</string>
 
     <string name="settings_group_language">Lingua</string>
@@ -71,19 +71,15 @@
     <string name="settings_guide_note">Da dove vengono i tuoi impegni, Oggi, i widget, chi fa cosa</string>
 
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_headline">Niente account, niente pubblicità, niente tracciamento.</string>
-    <string name="settings_privacy_body">Tempo non ha alcun permesso di accesso a internet, quindi non può mandare i tuoi impegni da nessuna parte. Legge il tuo calendario e non lo scrive mai: creare e modificare un evento avviene nella tua app calendario. Il backup di Android, se l’hai attivato, tiene una copia delle impostazioni di Tempo nel tuo account Google, cifrata con il blocco schermo; i tuoi impegni sono del tuo calendario, e viaggiano con lui.</string>
+    <string name="settings_privacy_headline">Niente account, pubblicità o tracciamento</string>
+    <string name="settings_privacy_summary">Tempo non può usare internet, e legge il calendario senza mai scriverlo.</string>
+    <string name="settings_privacy_body">Il backup di Android, se attivo, tiene una copia cifrata delle tue impostazioni. Gli impegni restano del tuo calendario.</string>
 
     <string name="settings_group_about">Informazioni</string>
-    <string name="settings_version">Versione</string>
-    <string name="settings_developer">Sviluppo</string>
-    <string name="settings_copyright">Copyright</string>
-    <string name="settings_license">Licenza</string>
-    <string name="settings_license_note">GPL-3.0: libera di usare, studiare, modificare e condividere, senza garanzia</string>
-    <string name="settings_source_code">Codice sorgente</string>
+    <string name="settings_version">Versione %1$s</string>
+    <string name="settings_source_code">Codice sorgente e licenza</string>
     <string name="settings_source_code_note">Software libero, GPL-3.0, su GitHub</string>
 
-    <string name="settings_group_credits">Riconoscimenti</string>
     <string name="settings_credit_font">Caratteri</string>
     <string name="settings_credit_font_note">Inter di Rasmus Andersson e Google Sans di Google, entrambi SIL Open Font License 1.1</string>
     <string name="settings_credit_font_inuse">in uso: %1$s</string>
@@ -97,5 +93,5 @@
     <string name="settings_widget_add">Aggiungere un widget</string>
     <string name="settings_widget_manual">Tieni premuto un punto vuoto della schermata Home, scegli Widget, poi Tempo.</string>
     <string name="settings_widget_change">Cambiare un widget</string>
-    <string name="settings_widget_change_note">Tienilo premuto nella schermata Home: ognuno ha le sue impostazioni per ora, data, tocchi e colore.</string>
+    <string name="settings_widget_change_note">Tienilo premuto nella schermata Home: ognuno ha le sue impostazioni.</string>
 </resources>

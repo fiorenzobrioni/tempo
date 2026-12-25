@@ -60,6 +60,7 @@ import com.callbackdev.tempo.core.calendar.CalendarAccess
 import com.callbackdev.tempo.core.data.widget.TempoWidget
 import com.callbackdev.tempo.core.designsystem.components.CalendarDot
 import com.callbackdev.tempo.core.designsystem.components.CalendarPermissionCard
+import com.callbackdev.tempo.core.designsystem.components.DisclosureRow
 import com.callbackdev.tempo.core.designsystem.components.GroupDivider
 import com.callbackdev.tempo.core.designsystem.components.GroupHeader
 import com.callbackdev.tempo.core.designsystem.components.InfoRow
@@ -350,22 +351,23 @@ private fun SettingsList(
         }
 
         item { GroupHeader(stringResource(R.string.settings_privacy)) }
-        item { PrivacyCard() }
+        item {
+            SettingsGroup {
+                DisclosureRow(
+                    label = stringResource(R.string.settings_privacy_headline),
+                    note = stringResource(R.string.settings_privacy_summary),
+                    body = stringResource(R.string.settings_privacy_body),
+                    modifier = Modifier.testTag(SettingsTags.PRIVACY),
+                )
+            }
+        }
 
         item { GroupHeader(stringResource(R.string.settings_group_about)) }
         item {
             SettingsGroup {
-                InfoRow(stringResource(R.string.settings_version), state.version)
-                GroupDivider()
-                InfoRow(stringResource(R.string.settings_developer), stringResource(R.string.settings_developer_note))
-                GroupDivider()
-                InfoRow(stringResource(R.string.settings_copyright), stringResource(R.string.settings_copyright_note))
-                GroupDivider()
-                ValueRow(
-                    label = stringResource(R.string.settings_license),
-                    value = stringResource(R.string.settings_license_note),
-                    leaves = true,
-                    onClick = { openUrl(context, "https://www.gnu.org/licenses/gpl-3.0.html") },
+                InfoRow(
+                    stringResource(R.string.settings_version, state.version),
+                    stringResource(R.string.settings_copyright_note),
                 )
                 GroupDivider()
                 ValueRow(
@@ -374,12 +376,8 @@ private fun SettingsList(
                     leaves = true,
                     onClick = { openUrl(context, "https://github.com/fiorenzobrioni/tempo") },
                 )
-            }
-        }
-
-        item { GroupHeader(stringResource(R.string.settings_group_credits)) }
-        item {
-            SettingsGroup {
+                GroupDivider()
+                // The one credit there is: a group of its own for a single row said no more.
                 ValueRow(
                     label = stringResource(R.string.settings_credit_font),
                     value = fontCreditNote(settings.font),
@@ -636,28 +634,6 @@ private fun GuideCard(onOpenGuide: () -> Unit) {
     }
 }
 
-/**
- * What Tempo does with the reader's data: a group as the others. On the scheme's second colour it was
- * the loudest thing on the page, and it asks for nothing (PLANNING.md §15, 24 Dec 2026).
- */
-@Composable
-private fun PrivacyCard() {
-    SettingsGroup {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(16.dp)) {
-            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            Icon(TempoIcons.Shield, contentDescription = null, tint = quiet, modifier = Modifier.size(24.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.settings_privacy_headline), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(R.string.settings_privacy_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = quiet,
-                )
-            }
-        }
-    }
-}
-
 /** Each choice with the time it writes now, so the reader picks by what they will see. */
 @Composable
 private fun timeLabel(format: ClockFormat): String {
@@ -775,6 +751,7 @@ object SettingsTags {
     const val PIN_AGENDA = "settings_pin_agenda"
     const val PIN_WORDS = "settings_pin_words"
     const val GUIDE = "settings_guide"
+    const val PRIVACY = "settings_privacy"
     const val SECOND_ZONE = "settings_second_zone"
     const val ZONE_SEARCH = "settings_zone_search"
     const val ZONE_LIST = "settings_zone_list"
