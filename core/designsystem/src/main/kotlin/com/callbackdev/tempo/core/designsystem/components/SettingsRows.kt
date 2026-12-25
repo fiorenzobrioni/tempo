@@ -1,5 +1,7 @@
 package com.callbackdev.tempo.core.designsystem.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,12 +22,19 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -35,6 +44,8 @@ import com.callbackdev.tempo.core.designsystem.theme.GroupShape
 import com.callbackdev.tempo.core.designsystem.theme.ScreenMargin
 import com.callbackdev.tempo.core.designsystem.theme.SectionBottom
 import com.callbackdev.tempo.core.designsystem.theme.SectionTop
+import com.callbackdev.tempo.core.designsystem.theme.TempoMotion
+import com.callbackdev.tempo.core.designsystem.theme.reducedMotion
 
 /*
  * The settings kit (`docs/adr/0002-design-language.md`): a
@@ -129,6 +140,72 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier) {
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/**
+ * A statement whose detail is a touch away: what it says and one line on it stand, [body] opens under
+ * them. A screen reader hears whether it is open, and the way to open or close it.
+ */
+@Composable
+fun DisclosureRow(label: String, note: String, body: String, modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val reduced = reducedMotion()
+    val turn by animateFloatAsState(
+        targetValue = if (open) CHEVRON_UP else CHEVRON_DOWN,
+        animationSpec = TempoMotion.spatialFast(reduced),
+        label = "chevron",
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { open = !open }
+            .semantics {
+                if (open) {
+                    collapse {
+                        open = false
+                        true
+                    }
+                } else {
+                    expand {
+                        open = true
+                        true
+                    }
+                }
+            }
+            .padding(horizontal = ScreenMargin, vertical = 14.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = TempoIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.rotate(turn),
+            )
+        }
+        AnimatedVisibility(open, enter = TempoMotion.enter(reduced), exit = TempoMotion.exit(reduced)) {
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+/** The chevron's turns: down on a closed row, up on an open one. */
+private const val CHEVRON_DOWN = 90f
+private const val CHEVRON_UP = 270f
 
 /**
  * A switch: the row is the touch target and says the state, on or off, to a screen reader; the

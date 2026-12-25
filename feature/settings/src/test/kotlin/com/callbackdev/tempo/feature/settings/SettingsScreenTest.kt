@@ -378,6 +378,27 @@ class SettingsScreenTest {
     }
 
     @Test
+    fun `the privacy promise stands closed, and the backup is a touch away`() {
+        draw()
+        scrollTo(SettingsTags.PRIVACY)
+        compose.onNodeWithText("without ever writing it", substring = true).assertExists()
+        compose.onNodeWithText("stay your calendar’s", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag(SettingsTags.PRIVACY).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("stay your calendar’s", substring = true).assertExists()
+        compose.assertAccessible()
+    }
+
+    /** The typefaces are the one credit there is: a row of About, still named with their license. */
+    @Test
+    fun `about ends on the typefaces and their license`() {
+        draw()
+        compose.onNodeWithTag(SettingsTags.LIST).performScrollToNode(hasText("Typefaces"))
+        compose.onNodeWithText("SIL Open Font License", substring = true).assertExists()
+        compose.onNodeWithText("GPL-3.0", substring = true).assertExists()
+    }
+
+    @Test
     fun `the whole page reads, screen by screen`() {
         draw()
         compose.walkPage(hasTestTag(SettingsTags.LIST), "settings")

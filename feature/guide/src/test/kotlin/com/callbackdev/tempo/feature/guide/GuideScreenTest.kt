@@ -185,11 +185,11 @@ class GuideScreenTest {
             "Where to write it",
             "a long touch on the +",
             "As you write",
-            "until you write that part again",
+            "holds while you go on writing",
             "Paste, or speak",
-            "only when you touch it",
+            "only when you touch “Paste”",
             "Tempo asks for no microphone",
-            "and the words you write in its field",
+            "it has no access to your messages",
         ).forEachIndexed { index, line ->
             scrollTo(line)
             compose.onNodeWithText(line, substring = true).assertIsDisplayed()
@@ -206,7 +206,7 @@ class GuideScreenTest {
         listOf(
             "Cena con Marco venerdì alle 20",
             "Dove scriverlo",
-            "Tocca il +",
+            "Dal + in fondo a Oggi",
             "Mentre scrivi",
             "Incolla, o detta",
             "Tempo non chiede il microfono",
@@ -225,8 +225,8 @@ class GuideScreenTest {
         compose.onNodeWithText("Da un messaggio, o a parole tue").assertIsDisplayed()
         scrollTo("Il messaggio resta tuo")
         compose.onNodeWithText("Il messaggio resta tuo").assertIsDisplayed()
-        scrollTo("non ha accesso ai tuoi messaggi")
-        compose.onNodeWithText("non ha accesso ai tuoi messaggi", substring = true).assertIsDisplayed()
+        scrollTo("non ha accesso ai messaggi")
+        compose.onNodeWithText("non ha accesso ai messaggi", substring = true).assertIsDisplayed()
         compose.writeScreenshot("guide-message-it")
     }
 
