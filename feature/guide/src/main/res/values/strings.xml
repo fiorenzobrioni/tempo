@@ -2,55 +2,55 @@
 <resources>
     <string name="guide_title">The guide</string>
     <string name="guide_back">Back</string>
-    <string name="guide_intro">Tempo shows the time, the date and your day in one view, read from the calendars your phone already has. This guide walks through Today, the month and the widgets, says what each part answers, and points out the things worth knowing that a screen cannot say out loud.</string>
+    <string name="guide_intro">Tempo shows the time, the date and your day in one view, read from the calendars your phone already has. Here are the things a screen cannot say out loud.</string>
 
     <!-- Where the events come from -->
     <string name="guide_source_title">Where your events come from</string>
-    <string name="guide_source_p1">Tempo reads the phone’s own calendar: every account the phone already syncs, Google, Samsung, Exchange or the phone’s own calendar, is there. There is nothing to sign in to and nothing for Tempo to sync: what your calendar app has, Tempo shows.</string>
+    <string name="guide_source_p1">Tempo reads the phone’s own calendar, with every account it already syncs: Google, Samsung, Exchange. There is nothing to sign in to: what your calendar app has, Tempo shows.</string>
     <string name="guide_source_choice_title">Your calendars, your choice</string>
-    <string name="guide_source_choice_body">In the settings every calendar has a switch, grouped by account and with its colour. One you never chose for is shown as your calendar app shows it; a choice you make stays with that calendar, even if it is renamed.</string>
+    <string name="guide_source_choice_body">In the settings every calendar has its switch. Until you choose, it is shown as your calendar app shows it.</string>
     <string name="guide_source_all_day_title">All-day events keep their date</string>
-    <string name="guide_source_all_day_body">A birthday or a holiday is stored as a date, not as a time, and Tempo reads it that way: it stays on its own day wherever you are, and a trip across time zones never moves it to the day before. An event that runs for days says which day of it this is.</string>
+    <string name="guide_source_all_day_body">A birthday or a holiday is a date, not a time: it stays on its own day even when you change time zone. An event that runs for days says which day of it this is.</string>
     <string name="guide_source_declined_title">Declined and cancelled</string>
-    <string name="guide_source_declined_body">A cancelled event is never shown. An invitation you declined is left out too; turn declined invitations on in the settings and they are listed, struck through.</string>
+    <string name="guide_source_declined_body">A cancelled event is never shown. A declined invitation is left out, unless you want it in the list, struck through.</string>
     <string name="guide_source_work_title">Work calendars</string>
-    <string name="guide_source_work_body">Android keeps a work profile’s calendars apart from the personal ones, on purpose. To see them, install Tempo in the work profile as well: there it reads the work calendars.</string>
+    <string name="guide_source_work_body">Android keeps a work profile’s calendars apart: to see them, install Tempo there as well.</string>
 
     <!-- Today -->
     <string name="guide_today_title">Today</string>
     <string name="guide_today_p1">The time large, the date above it, and one sentence before any list: the event under way and when it ends, the next one and how soon, or how long you are free.</string>
     <string name="guide_today_dial_description">An example clock face at twenty past ten, with a meeting under way until eleven and two more events later in the day</string>
-    <string name="guide_today_dial_caption">An example: twenty past ten, a meeting under way until eleven in the accent, two more events later in the day, each in its calendar’s colour.</string>
+    <string name="guide_today_dial_caption">An example: twenty past ten, a meeting under way until eleven, two more events later in the day.</string>
     <string name="guide_today_dial_title">The dial</string>
-    <string name="guide_today_dial_body">Beside the time, while today has something left, a clock face with it on its ring, each event in its calendar’s colour, what comes after the next one quieter; the one under way is in the accent. The hour hand walks through a meeting as it goes. The ring holds the next twelve hours, less half an hour: an event that goes on beyond them fades out at that end, and early in the day an afternoon’s events wait off the ring until they are within reach. Another day’s events are in the list, not on the face, and with nothing left today the face is not drawn. The «At a glance» widget has the same face in one colour, the event under way or the next one stronger.</string>
+    <string name="guide_today_dial_body">The ring carries the events of the next twelve hours, less half an hour, each in its calendar’s colour; the one under way is in the accent, and the hand walks through it as it goes. With nothing left today, the face is not drawn.</string>
     <string name="guide_today_doors_title">The date and the time</string>
-    <string name="guide_today_doors_body">Each opens the app it belongs to: a touch on the date, your calendar app on today; a touch on the time, its figures or its clock face, the phone’s Clock app, where the alarms and the timers are. A switch in the settings turns the time’s touch off. Scroll down the day and a bar keeps the two at the top of the page, with the month’s and the settings’ buttons, each opening what it opens above.</string>
+    <string name="guide_today_doors_body">A touch on the date opens your calendar app on today; a touch on the time or its clock face, the Clock app, and the settings can turn that off.</string>
     <string name="guide_today_timeline_title">The day in order</string>
-    <string name="guide_today_timeline_body">Today’s events one under the other, each with its calendar’s colour as a mark. The one under way stands out on a ground in the accent and says how long is left; with nothing under way, a line marks now. The ones that are over grow quieter, and two or more of them fold into one line that opens.</string>
+    <string name="guide_today_timeline_body">Today’s events one under the other. The one under way stands out and says how long is left; with none, a line marks now. The ones that are over grow quiet, and two or more of them fold into one line.</string>
     <string name="guide_today_free_title">Free time</string>
-    <string name="guide_today_free_body">Your next free hour or more today is a row of its own, where it falls: a touch on it opens your calendar app’s form there, and the sentence says how long you are free. Shorter gaps, and the free time later on, are left out, so the day does not fill up with rows of free time.</string>
+    <string name="guide_today_free_body">Your next free hour is a row of its own, where it falls: a touch opens your calendar app’s form there. Shorter gaps are left out, so the day does not fill up with rows of free time.</string>
     <string name="guide_today_ahead_title">The days ahead</string>
-    <string name="guide_today_ahead_body">Tomorrow and the days after it, each under its name with a short summary; a touch on the name opens the month on that day. A run of empty days is said once. In the settings: two weeks, a week, today and tomorrow, or today alone.</string>
+    <string name="guide_today_ahead_body">Tomorrow and the days after it, in brief; a run of empty days is said once. How far to look ahead, up to two weeks, is chosen in the settings.</string>
     <string name="guide_today_alarm_title">The next alarm</string>
-    <string name="guide_today_alarm_body">The next alarm you set in the Clock app, under the sentence; a touch on it opens the Clock app. Tempo only reads it; a switch in the settings hides it. Some calendar apps keep their reminders as alarms: those are not shown, and an alarm of yours that comes after one appears once the reminder has rung.</string>
+    <string name="guide_today_alarm_body">The one set in the Clock app, under the sentence. The reminders some calendar apps keep as alarms are not shown.</string>
     <string name="guide_today_zones_title">Other time zones</string>
-    <string name="guide_today_zones_body">An event written in a time zone whose clock reads another time says when it starts there too: “08:00 in Lisbon”. In the settings you can choose a city for a second clock, under the alarm: “New York 04:20”, with “tomorrow” or “yesterday” when its date is not yours. A widget shows it too where you turn it on in its own settings.</string>
+    <string name="guide_today_zones_body">An event written in another time zone says the time there too: “08:00 in Lisbon”. In the settings you can choose a city for a second clock, under the alarm.</string>
     <string name="guide_today_large_title">On a large screen</string>
-    <string name="guide_today_large_body">On a tablet, or a foldable opened wide, Today stands in two parts: the clock on one side, the day beside it, each scrolling on its own. Under the clock is the current month, with the marks of the month’s own page: a touch on a date opens the month on that day, a touch on its name opens it on today.</string>
+    <string name="guide_today_large_body">The clock stands on one side and the day beside it, each scrolling on its own. Under the clock is the current month.</string>
     <string name="guide_today_live_title">Live while you look</string>
-    <string name="guide_today_live_body">While Today is open the clock moves at each minute, and an event made or changed in your calendar app is there when you come back. Once you leave, nothing runs.</string>
+    <string name="guide_today_live_body">While Today is open the clock moves at each minute. Once you leave, nothing runs.</string>
 
     <!-- The month -->
     <string name="guide_month_title">The month</string>
-    <string name="guide_month_p1">From the button beside the settings on Today, or from a day’s name there: a whole month at a glance, to see which days are taken and to plan one. It reads the same calendars as Today, with the same choices.</string>
+    <string name="guide_month_p1">A whole month at a glance, to see which days are taken. It reads the same calendars as Today.</string>
     <string name="guide_month_marks_title">Marks, not titles</string>
-    <string name="guide_month_marks_body">Under each date, what it holds. A dot is an event with a time, in its calendar’s colour: up to three, and a small plus when there are more. A bar is an event that takes whole days, a birthday, a holiday, a trip: it runs across the days it covers, so a week away reads as a week. Days gone by are drawn quieter, and so are the few days of the months beside that complete a week.</string>
+    <string name="guide_month_marks_body">A dot is an event with a time, in its calendar’s colour: up to three, and a plus when there are more. A bar is an event that takes whole days, and runs across the days it covers.</string>
     <string name="guide_month_day_title">The day under the month</string>
-    <string name="guide_month_day_body">A touch on a date lists that day under the month, or beside it on a large screen, as Today would: its all-day events, then its events in order, each a touch from your calendar app. The button at the bottom writes a new event with that day at hand; a long touch on a date opens your calendar app’s form on it.</string>
+    <string name="guide_month_day_body">A touch on a date lists that day under the month, as Today would; a long touch opens your calendar app’s form on that day.</string>
     <string name="guide_month_far_title">Near and far</string>
-    <string name="guide_month_far_body">The months turn under your finger. A touch on the month’s name goes to any month of any year; the small calendar with today’s number on it brings you back, and is there only while you are somewhere else.</string>
+    <string name="guide_month_far_body">The months turn under your finger, and a touch on the month’s name goes to any month of any year.</string>
     <string name="guide_month_only_title">A month, and nothing else</string>
-    <string name="guide_month_only_body">There is no week view and no day view here: Today is the day, and the rest is your calendar app’s to draw.</string>
+    <string name="guide_month_only_body">There is no week view and no day view here: Today is the day, and the rest is your calendar app’s.</string>
 
     <!-- Who does what -->
     <string name="guide_handover_title">Your calendar app does the writing</string>
@@ -58,46 +58,46 @@
     <string name="guide_handover_event_title">An event</string>
     <string name="guide_handover_event_body">Your calendar app opens it, that very occurrence of it, and changing or deleting it is one step away there.</string>
     <string name="guide_handover_new_title">A new event</string>
-    <string name="guide_handover_new_body">The + at the bottom of Today and of the month opens Tempo’s own field, where you write the event in your words. For your calendar app’s form, its start already set: “Use your calendar’s form” under that field, a long touch on the +, a touch on a free row, a long touch on a date of the month, or “New event” on a long press on Tempo’s icon. Back in Tempo, it is brought into view, its row glowing for a moment.</string>
+    <string name="guide_handover_new_body">The + opens Tempo’s own field, where you write the event in your words. Your calendar app’s form is a touch under that field, or a long touch on the +. When you come back, the page brings you to the new event.</string>
     <string name="guide_handover_day_title">A day</string>
-    <string name="guide_handover_day_body">A day’s name on Today opens the month on that day, still in Tempo. An arrow pointing up and out leaves for your calendar app: beside the date at the top of Today, and beside the day’s name under the month, for the week and for whatever else is your calendar app’s to draw.</string>
+    <string name="guide_handover_day_body">Its name on Today opens the month on that day. The arrow pointing up and out leaves for your calendar app instead.</string>
     <string name="guide_handover_reminders_title">Alarms and reminders</string>
     <string name="guide_handover_reminders_body">Alarms are the Clock app’s and reminders your calendar app’s. Tempo sends no notification of its own, so nothing reminds you twice.</string>
 
     <!-- From a message, or in your words -->
     <string name="guide_message_title">From a message, or in your words</string>
-    <string name="guide_message_p1">A date written in a message, an email or a web page can become an event without typing it again. Tempo reads the text you hand it, proposes the event it found there, and your calendar app saves it.</string>
+    <string name="guide_message_p1">A date written in a message, an email or a web page can become an event without typing it again: Tempo proposes, your calendar app saves.</string>
     <string name="guide_message_doors_title">Two ways in</string>
-    <string name="guide_message_doors_body">Select the text in any app and pick “Create event” from the menu over the selection, where it may be behind the three dots; or share the text and pick Tempo. A sheet comes up over the app you are in, with the event Tempo read.</string>
+    <string name="guide_message_doors_body">Select the text in any app and pick “Create event” from the menu, where it may be behind the three dots; or share it with Tempo.</string>
     <string name="guide_message_proposal_title">What it proposes</string>
-    <string name="guide_message_proposal_body">A title, the date, the time and the place, each underlined in the message where it was read, and one sentence on what that day already holds. Italian and English are both read, whatever language the phone speaks. Everything can be corrected there, and a touch on an underlined part changes it or says it is not what you meant. A date Tempo is not sure of is asked, never guessed; a message that names several appointments proposes them one at a time.</string>
+    <string name="guide_message_proposal_body">Title, date, time and place, each underlined where it was read, in Italian or in English. Everything can be corrected there. A date Tempo is not sure of is asked, never guessed; several appointments are proposed one at a time.</string>
     <string name="guide_message_save_title">Your calendar app has the last word</string>
-    <string name="guide_message_save_body">“Open in calendar” hands the event to your calendar app, filled in: nothing is saved until you save it there, in the calendar you choose. Back on the sheet, Tempo looks in your calendar and, when it finds the event, says it is there, as you saved it.</string>
+    <string name="guide_message_save_body">“Open in calendar” hands the event to your calendar app, filled in: nothing is saved until you save it there.</string>
     <string name="guide_written_p1">Or write the event yourself, as you would say it: “Dinner with Marco Friday at 8pm”. Tempo reads your words the way it reads a message, as you type them.</string>
     <string name="guide_written_doors_title">Where to write it</string>
-    <string name="guide_written_doors_body">A touch on the + at the bottom of Today and of the month; or a long press on Tempo’s icon, then “Write event”. A sheet comes up with a field, the keyboard already there. From the month, the day you chose is at hand.</string>
+    <string name="guide_written_doors_body">From the + at the bottom of Today and of the month, or with a long press on Tempo’s icon.</string>
     <string name="guide_written_typing_title">As you write</string>
-    <string name="guide_written_typing_body">What Tempo understood is underlined in your words, and the event takes shape under them: the date and the time, what that day already holds, then the title and the place. With no day written, it asks when, with today and tomorrow a touch away. Correct a time or a date on its button and your correction holds while you go on writing, until you write that part again; a title and a place you set stay yours.</string>
+    <string name="guide_written_typing_body">What Tempo understood is underlined, and the event takes shape under it. With no day written, it asks when; a correction of yours holds while you go on writing.</string>
     <string name="guide_written_paste_title">Paste, or speak</string>
-    <string name="guide_written_paste_body">“Paste” appears when you have copied a text. Tempo looks at what you copied only when you touch it, and Android tells you so. Your keyboard’s microphone writes in the field as it does anywhere else: the dictation is your keyboard’s, and Tempo asks for no microphone.</string>
+    <string name="guide_written_paste_body">Tempo looks at what you copied only when you touch “Paste”. The dictation is your keyboard’s: Tempo asks for no microphone.</string>
     <string name="guide_message_private_title">The message stays yours</string>
-    <string name="guide_message_private_body">Tempo reads only the text you hand it, when you hand it, and the words you write in its field: it has no access to your messages, your email or your notifications, and asks for none. The text is read on the phone; Tempo keeps no copy and sends nothing, and when the sheet closes the text is gone. With “Attach the message” on, the text goes into the event’s notes, and with them wherever that calendar syncs; with it off, the event carries only its title, its time and its place.</string>
+    <string name="guide_message_private_body">Tempo reads only the text you hand it: it has no access to your messages, your email or your notifications, and asks for none. The text is read on the phone, and when the sheet closes it is gone. Only with “Attach the message” does it go into the event’s notes, and wherever that calendar syncs.</string>
 
     <!-- The widgets -->
     <string name="guide_widgets_title">On the home screen</string>
     <string name="guide_widgets_two_title">Two widgets</string>
-    <string name="guide_widgets_two_body">«At a glance» is the dial, with what comes next and the day in a few words; «Agenda» puts the time and the date over the rest of your day. Both fit any size, from a single cell up. On a tall «At a glance», the next one or two events under the words; on a wide «Agenda», under the date, how many events are left today and until when. Touch and hold a widget for its own settings: the time and the date, what it holds, what a touch opens, its colour, its finish and its opacity.</string>
+    <string name="guide_widgets_two_body">“At a glance” is the dial, with what comes next; “Agenda” puts the time and the date over the rest of your day. Touch and hold a widget for its own settings.</string>
     <string name="guide_widgets_fit_title">Never a list to scroll</string>
-    <string name="guide_widgets_fit_body">A card shows as many events as fit whole, laid out for the size it really has, and says how many more there are: nothing is cut in half, nothing scrolls.</string>
+    <string name="guide_widgets_fit_body">A card shows the events that fit whole and says how many more there are.</string>
     <string name="guide_widgets_times_title">Clock times, not countdowns</string>
-    <string name="guide_widgets_times_body">A card says the time an event starts, never how many minutes away it is: it is redrawn when something in your day changes, not every minute, so a countdown would soon be wrong. Its clock is drawn by Android itself, right to the minute, at no cost; its date is Tempo’s, and turns shortly after midnight.</string>
+    <string name="guide_widgets_times_body">A card says the time an event starts, never how many minutes away it is: it is redrawn when something changes, not every minute, and a countdown would soon be wrong.</string>
 
     <!-- Battery -->
     <string name="guide_battery_title">Battery</string>
-    <string name="guide_battery_p1">Tempo has no service and nothing on a timer. With the screen off it does nothing, except when your calendar itself changes, when an event on a card starts, ends or comes onto its dial, or at midnight: then it reads the calendar once and redraws, with an alarm that waits for the phone to wake rather than waking it.</string>
+    <string name="guide_battery_p1">Tempo has no service and nothing on a timer. With the screen off it moves only when the calendar changes, when an event on a card starts or ends, or at midnight: it reads once, redraws, and never wakes the phone.</string>
 
     <!-- Your data -->
     <string name="guide_data_title">Your data</string>
-    <string name="guide_data_p1">Tempo has no internet permission at all: it sends nothing, to anyone. It keeps no copy of your events: it reads them from the calendar each time, and they stay your calendar’s, travelling with its account or its own backup.</string>
-    <string name="guide_data_p2">What Tempo keeps is your choices: the formats, the calendars you hide, the appearance. If the phone’s backup is on, Android includes them in it, as it does for other apps: that copy is Android’s, not Tempo’s. Each widget’s own settings stay on this phone: on a new one, a widget starts afresh.</string>
+    <string name="guide_data_p1">Tempo has no internet permission: it sends nothing, to anyone. It keeps no copy of your events: it reads them from the calendar each time.</string>
+    <string name="guide_data_p2">What it keeps is your choices. Android’s backup, if it is on, carries a copy of them; not of each widget’s own settings, which start afresh on a new phone.</string>
 </resources>

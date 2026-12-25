@@ -2,54 +2,54 @@
 <resources>
     <string name="guide_title">La guida</string>
     <string name="guide_back">Indietro</string>
-    <string name="guide_intro">Tempo mostra l’ora, la data e la tua giornata in una sola vista, letti dai calendari che il telefono già ha. Questa guida fa il giro di Oggi, del mese e dei widget, dice a cosa risponde ogni parte e racconta le cose che vale la pena sapere e che una schermata non può dire da sola.</string>
+    <string name="guide_intro">Tempo mostra l’ora, la data e la tua giornata in una sola vista, letti dai calendari che il telefono già ha. Qui trovi le cose che una schermata non può dire da sola.</string>
 
     <!-- Da dove vengono gli impegni -->
     <string name="guide_source_title">Da dove vengono i tuoi impegni</string>
-    <string name="guide_source_p1">Tempo legge il calendario del telefono: ogni account che il telefono già sincronizza, Google, Samsung, Exchange o il calendario del telefono stesso, è lì. Non c’è niente da cui accedere e niente che Tempo debba sincronizzare: quello che ha la tua app calendario, Tempo lo mostra.</string>
+    <string name="guide_source_p1">Tempo legge il calendario del telefono, con ogni account che già sincronizza: Google, Samsung, Exchange. Non c’è niente da cui accedere: quello che ha la tua app calendario, Tempo lo mostra.</string>
     <string name="guide_source_choice_title">I tuoi calendari, a tua scelta</string>
-    <string name="guide_source_choice_body">Nelle impostazioni ogni calendario ha un interruttore, raggruppato per account e con il suo colore. Uno per cui non hai mai scelto si vede come lo mostra la tua app calendario; una scelta che fai resta a quel calendario, anche se cambia nome.</string>
+    <string name="guide_source_choice_body">Nelle impostazioni ogni calendario ha il suo interruttore. Finché non scegli, si vede come nella tua app calendario.</string>
     <string name="guide_source_all_day_title">Gli eventi di tutto il giorno tengono la loro data</string>
-    <string name="guide_source_all_day_body">Un compleanno o una festa sono salvati come una data, non come un’ora, e Tempo li legge così: restano nel loro giorno ovunque tu sia, e un viaggio tra fusi orari non li sposta mai al giorno prima. Un evento che dura più giorni dice quale giorno è.</string>
+    <string name="guide_source_all_day_body">Un compleanno o una festa sono una data, non un’ora: restano nel loro giorno anche se cambi fuso orario. Un evento di più giorni dice quale giorno è.</string>
     <string name="guide_source_declined_title">Rifiutati e annullati</string>
-    <string name="guide_source_declined_body">Un evento annullato non si vede mai. Anche un invito che hai rifiutato resta fuori; se attivi gli inviti rifiutati nelle impostazioni compaiono nell’elenco, barrati.</string>
+    <string name="guide_source_declined_body">Un evento annullato non si vede mai. Un invito rifiutato resta fuori, a meno che tu non lo voglia nell’elenco, barrato.</string>
     <string name="guide_source_work_title">I calendari di lavoro</string>
-    <string name="guide_source_work_body">Android tiene i calendari del profilo di lavoro separati da quelli personali, di proposito. Per vederli, installa Tempo anche nel profilo di lavoro: lì legge i calendari di lavoro.</string>
+    <string name="guide_source_work_body">Android tiene separati i calendari del profilo di lavoro: per vederli, installa Tempo anche lì.</string>
 
     <!-- Oggi -->
     <string name="guide_today_title">Oggi</string>
     <string name="guide_today_p1">L’ora in grande, la data sopra, e una frase prima di qualunque elenco: l’impegno in corso e quando finisce, il prossimo e fra quanto, o fino a quando sei libero.</string>
     <string name="guide_today_dial_description">Un quadrante d’esempio alle dieci e venti, con una riunione in corso fino alle undici e altri due impegni più tardi</string>
-    <string name="guide_today_dial_caption">Un esempio: le dieci e venti, una riunione in corso fino alle undici nel colore d’accento, altri due impegni più tardi, ognuno nel colore del suo calendario.</string>
+    <string name="guide_today_dial_caption">Un esempio: le dieci e venti, una riunione in corso fino alle undici, altri due impegni più tardi.</string>
     <string name="guide_today_dial_title">Il quadrante</string>
-    <string name="guide_today_dial_body">Accanto all’ora, finché oggi resta qualcosa, un quadrante che lo porta sul suo anello, ogni impegno nel colore del suo calendario, più tenue quello che viene dopo il prossimo; quello in corso è nel colore d’accento. La lancetta delle ore attraversa una riunione mentre passa. L’anello tiene le prossime dodici ore, meno mezz’ora: un impegno che va oltre sfuma a quell’estremità, e al mattino presto gli impegni del pomeriggio restano fuori dall’anello finché non sono a portata. Gli impegni degli altri giorni sono nell’elenco, non sul quadrante, e quando oggi non resta altro il quadrante non si disegna. Il widget «A colpo d’occhio» ha lo stesso quadrante in un solo colore, con l’impegno in corso o il prossimo più marcato.</string>
+    <string name="guide_today_dial_body">L’anello porta gli impegni delle prossime dodici ore, meno mezz’ora, ognuno nel colore del suo calendario; quello in corso è nel colore d’accento, e la lancetta lo attraversa mentre passa. Quando oggi non resta altro, il quadrante non si disegna.</string>
     <string name="guide_today_doors_title">La data e l’ora</string>
-    <string name="guide_today_doors_body">Ognuna apre l’app a cui appartiene: un tocco sulla data, la tua app calendario su oggi; un tocco sull’ora, sulle cifre o sul quadrante, l’app Orologio del telefono, dove stanno le sveglie e i timer. Un interruttore nelle impostazioni spegne il tocco sull’ora. Scorrendo la giornata, una barra le tiene tutte e due in cima alla pagina, con i pulsanti del mese e delle impostazioni: ognuna apre quello che apre in alto.</string>
+    <string name="guide_today_doors_body">Un tocco sulla data apre la tua app calendario su oggi; un tocco sull’ora o sul quadrante, l’app Orologio, e si può spegnere nelle impostazioni.</string>
     <string name="guide_today_timeline_title">La giornata in ordine</string>
-    <string name="guide_today_timeline_body">Gli impegni di oggi uno sotto l’altro, ognuno con il colore del suo calendario come segno. Quello in corso spicca su un fondo nel colore d’accento e dice quanto manca; se non c’è niente in corso, una linea segna l’adesso. Quelli finiti si fanno più tenui, e da due in su si raccolgono in una riga che si apre.</string>
+    <string name="guide_today_timeline_body">Gli impegni di oggi uno sotto l’altro. Quello in corso spicca e dice quanto manca; se non c’è, una linea segna l’adesso. Quelli finiti si fanno tenui, e da due in su si raccolgono in una riga.</string>
     <string name="guide_today_free_title">Il tempo libero</string>
-    <string name="guide_today_free_body">La tua prossima ora libera, o più, di oggi è una riga a sé, dove cade: un tocco apre lì il modulo della tua app calendario, e la frase dice fino a quando sei libero. I buchi più corti, e il tempo libero più tardi, restano fuori, così la giornata non si riempie di righe libere.</string>
+    <string name="guide_today_free_body">La tua prossima ora libera è una riga a sé, dove cade: un tocco apre lì il modulo della tua app calendario. I buchi più corti restano fuori, così la giornata non si riempie di righe libere.</string>
     <string name="guide_today_ahead_title">I prossimi giorni</string>
-    <string name="guide_today_ahead_body">Domani e i giorni dopo, ognuno sotto il suo nome con un breve riassunto; un tocco sul nome apre il mese su quel giorno. Una serie di giorni vuoti si dice una volta sola. Nelle impostazioni: due settimane, una settimana, oggi e domani, o solo oggi.</string>
+    <string name="guide_today_ahead_body">Domani e i giorni dopo, in breve; una serie di giorni vuoti si dice una volta sola. Quanto guardare avanti, fino a due settimane, si sceglie nelle impostazioni.</string>
     <string name="guide_today_alarm_title">La prossima sveglia</string>
-    <string name="guide_today_alarm_body">La prossima sveglia impostata nell’app Orologio, sotto la frase; un tocco apre l’app Orologio. Tempo la legge soltanto; un interruttore nelle impostazioni la nasconde. Alcune app calendario tengono i loro promemoria come sveglie: quelli non compaiono, e una tua sveglia che viene dopo uno di loro compare quando il promemoria è suonato.</string>
+    <string name="guide_today_alarm_body">Quella impostata nell’app Orologio, sotto la frase. I promemoria che alcune app calendario tengono come sveglie non compaiono.</string>
     <string name="guide_today_zones_title">Altri fusi orari</string>
-    <string name="guide_today_zones_body">Un impegno scritto in un fuso orario dove l’orologio segna un’altra ora dice anche quando comincia lì: «08:00 ora di Lisbona». Nelle impostazioni puoi scegliere una città per un secondo orologio, sotto la sveglia: «New York 04:20», con «domani» o «ieri» quando la sua data non è la tua. Anche un widget lo mostra, dove lo attivi nelle sue impostazioni.</string>
+    <string name="guide_today_zones_body">Un impegno scritto in un altro fuso dice anche l’ora di lì: «08:00 ora di Lisbona». Nelle impostazioni puoi scegliere una città per un secondo orologio, sotto la sveglia.</string>
     <string name="guide_today_large_title">Su uno schermo grande</string>
-    <string name="guide_today_large_body">Su un tablet, o un pieghevole aperto in largo, Oggi sta in due parti: l’orologio da un lato, la giornata accanto, e ognuna scorre per conto suo. Sotto l’orologio c’è il mese in corso, con i segni della pagina del mese: un tocco su una data apre il mese su quel giorno, un tocco sul suo nome lo apre su oggi.</string>
+    <string name="guide_today_large_body">L’orologio sta da un lato e la giornata accanto, e ognuno scorre per conto suo. Sotto l’orologio c’è il mese in corso.</string>
     <string name="guide_today_live_title">Viva mentre guardi</string>
-    <string name="guide_today_live_body">Mentre Oggi è aperta l’orologio avanza a ogni minuto, e un impegno creato o cambiato nella tua app calendario è lì quando torni. Quando esci, non resta in funzione niente.</string>
+    <string name="guide_today_live_body">Mentre Oggi è aperta l’orologio avanza a ogni minuto. Quando esci, non resta in funzione niente.</string>
 
     <string name="guide_month_title">Il mese</string>
-    <string name="guide_month_p1">Dal pulsante accanto alle impostazioni su Oggi, o dal nome di un giorno: un mese intero a colpo d’occhio, per vedere quali giorni sono presi e organizzarne uno. Legge gli stessi calendari di Oggi, con le stesse scelte.</string>
+    <string name="guide_month_p1">Un mese intero a colpo d’occhio, per vedere quali giorni sono presi. Legge gli stessi calendari di Oggi.</string>
     <string name="guide_month_marks_title">Segni, non titoli</string>
-    <string name="guide_month_marks_body">Sotto ogni data, quello che contiene. Un pallino è un impegno con un orario, nel colore del suo calendario: fino a tre, e un piccolo più quando ce ne sono altri. Una barra è un evento che prende giorni interi, un compleanno, una festività, un viaggio: corre lungo i giorni che copre, così una settimana via si legge come una settimana. I giorni già passati sono disegnati più tenui, e così i pochi giorni dei mesi accanto che completano una settimana.</string>
+    <string name="guide_month_marks_body">Un pallino è un impegno con un orario, nel colore del suo calendario: fino a tre, e un più quando ce ne sono altri. Una barra è un evento che prende giorni interi, e corre lungo i giorni che copre.</string>
     <string name="guide_month_day_title">Il giorno sotto il mese</string>
-    <string name="guide_month_day_body">Un tocco su una data elenca quel giorno sotto il mese, o accanto su uno schermo grande, come farebbe Oggi: gli eventi di tutto il giorno, poi gli impegni in ordine, ognuno a un tocco dalla tua app calendario. Il pulsante in fondo scrive un nuovo impegno con quel giorno a portata di mano; un tocco lungo su una data apre il modulo della tua app calendario su quel giorno.</string>
+    <string name="guide_month_day_body">Un tocco su una data elenca quel giorno sotto il mese, come farebbe Oggi; un tocco lungo apre il modulo della tua app calendario su quel giorno.</string>
     <string name="guide_month_far_title">Vicino e lontano</string>
-    <string name="guide_month_far_body">I mesi scorrono sotto il dito. Un tocco sul nome del mese porta a qualunque mese di qualunque anno; il piccolo calendario con il numero di oggi ti riporta indietro, e c’è solo mentre sei altrove.</string>
+    <string name="guide_month_far_body">I mesi scorrono sotto il dito, e un tocco sul nome del mese porta a qualunque mese di qualunque anno.</string>
     <string name="guide_month_only_title">Un mese, e nient’altro</string>
-    <string name="guide_month_only_body">Qui non c’è una vista della settimana né una del giorno: il giorno è Oggi, e il resto spetta alla tua app calendario.</string>
+    <string name="guide_month_only_body">Qui non c’è una vista della settimana né del giorno: il giorno è Oggi, e il resto spetta alla tua app calendario.</string>
 
     <!-- Chi fa cosa -->
     <string name="guide_handover_title">A scrivere è la tua app calendario</string>
@@ -57,46 +57,46 @@
     <string name="guide_handover_event_title">Un impegno</string>
     <string name="guide_handover_event_body">La tua app calendario lo apre, proprio quella ripetizione, e modificarlo o eliminarlo lì è a un passo.</string>
     <string name="guide_handover_new_title">Un nuovo impegno</string>
-    <string name="guide_handover_new_body">Il + in fondo a Oggi e al mese apre il campo di Tempo, dove scrivi l’impegno a parole tue. Per il modulo della tua app calendario, con l’inizio già impostato: «Usa il modulo del calendario» sotto quel campo, un tocco lungo sul +, un tocco su una riga di tempo libero, un tocco lungo su una data del mese, o «Nuovo evento» tenendo premuta l’icona di Tempo. Al ritorno in Tempo la pagina te lo porta in vista, con la sua riga che si illumina per un attimo.</string>
+    <string name="guide_handover_new_body">Il + apre il campo di Tempo, dove scrivi l’impegno a parole tue. Il modulo della tua app calendario è un tocco sotto quel campo, o un tocco lungo sul +. Al ritorno la pagina ti porta al nuovo impegno.</string>
     <string name="guide_handover_day_title">Un giorno</string>
-    <string name="guide_handover_day_body">Il nome di un giorno su Oggi apre il mese su quel giorno, sempre in Tempo. La freccia che punta in alto e in fuori porta nella tua app calendario: accanto alla data in cima a Oggi, e accanto al nome del giorno sotto il mese, per la settimana e per tutto il resto che spetta a lei disegnare.</string>
+    <string name="guide_handover_day_body">Il suo nome su Oggi apre il mese su quel giorno. La freccia che punta in alto e in fuori porta invece nella tua app calendario.</string>
     <string name="guide_handover_reminders_title">Sveglie e promemoria</string>
     <string name="guide_handover_reminders_body">Le sveglie sono dell’app Orologio e i promemoria della tua app calendario. Tempo non manda notifiche sue, così niente te lo ricorda due volte.</string>
 
     <!-- Da un messaggio -->
     <string name="guide_message_title">Da un messaggio, o a parole tue</string>
-    <string name="guide_message_p1">Una data scritta in un messaggio, in un’email o in una pagina web può diventare un impegno senza riscriverla. Tempo legge il testo che gli passi, propone l’impegno che ci ha trovato, e a salvarlo è la tua app calendario.</string>
+    <string name="guide_message_p1">Una data scritta in un messaggio, in un’email o in una pagina web può diventare un impegno senza riscriverla: Tempo propone, la tua app calendario salva.</string>
     <string name="guide_message_doors_title">Due ingressi</string>
-    <string name="guide_message_doors_body">Seleziona il testo in qualsiasi app e scegli «Crea evento» dal menu sopra la selezione, dove può stare dietro i tre puntini; oppure condividi il testo e scegli Tempo. Sopra l’app in cui sei sale una scheda, con l’impegno che Tempo ha letto.</string>
+    <string name="guide_message_doors_body">Seleziona il testo in qualsiasi app e scegli «Crea evento» dal menu, dove può stare dietro i tre puntini; oppure condividilo con Tempo.</string>
     <string name="guide_message_proposal_title">Cosa propone</string>
-    <string name="guide_message_proposal_body">Un titolo, la data, l’ora e il luogo, ciascuno sottolineato nel messaggio dove è stato letto, e una frase su quello che quel giorno ha già. Italiano e inglese si leggono tutti e due, qualunque lingua parli il telefono. Tutto si corregge lì, e un tocco su una parte sottolineata la cambia o dice che non è quello che intendevi. Una data di cui Tempo non è sicuro viene chiesta, mai indovinata; un messaggio che nomina più appuntamenti li propone uno alla volta.</string>
+    <string name="guide_message_proposal_body">Titolo, data, ora e luogo, ciascuno sottolineato dove è stato letto, in italiano o in inglese. Tutto si corregge lì. Una data di cui Tempo non è sicuro viene chiesta, mai indovinata; più appuntamenti si propongono uno alla volta.</string>
     <string name="guide_message_save_title">L’ultima parola è della tua app calendario</string>
-    <string name="guide_message_save_body">«Apri nel calendario» passa l’impegno alla tua app calendario, già compilato: niente è salvato finché non lo salvi lì, nel calendario che scegli. Al ritorno sulla scheda, Tempo guarda nel tuo calendario e, quando trova l’impegno, dice che c’è, come l’hai salvato.</string>
+    <string name="guide_message_save_body">«Apri nel calendario» passa l’impegno alla tua app calendario, già compilato: niente è salvato finché non lo salvi lì.</string>
     <string name="guide_written_p1">Oppure scrivi tu l’impegno, come lo diresti: «Cena con Marco venerdì alle 20». Tempo legge le tue parole come legge un messaggio, mentre le scrivi.</string>
     <string name="guide_written_doors_title">Dove scriverlo</string>
-    <string name="guide_written_doors_body">Tocca il + in fondo a Oggi e al mese; oppure tieni premuta l’icona di Tempo e scegli «Scrivi evento». Sale una scheda con un campo, e la tastiera è già lì. Dal mese, il giorno che hai scelto è a portata di mano.</string>
+    <string name="guide_written_doors_body">Dal + in fondo a Oggi e al mese, o tenendo premuta l’icona di Tempo.</string>
     <string name="guide_written_typing_title">Mentre scrivi</string>
-    <string name="guide_written_typing_body">Quello che Tempo ha capito è sottolineato nelle tue parole, e l’impegno prende forma sotto: la data e l’ora, quello che quel giorno ha già, poi il titolo e il luogo. Se non scrivi il giorno, te lo chiede, con oggi e domani a un tocco. Correggi un’ora o una data sul suo pulsante e la correzione resta mentre continui a scrivere, finché non riscrivi quella parte; un titolo e un luogo che hai messo tu restano tuoi.</string>
+    <string name="guide_written_typing_body">Quello che Tempo ha capito è sottolineato, e l’impegno prende forma sotto. Se non scrivi il giorno te lo chiede; una tua correzione resta mentre continui a scrivere.</string>
     <string name="guide_written_paste_title">Incolla, o detta</string>
-    <string name="guide_written_paste_body">«Incolla» compare quando hai copiato un testo. Tempo guarda quello che hai copiato solo quando lo tocchi, e Android te lo dice. Il microfono della tastiera scrive nel campo come altrove: la dettatura è della tua tastiera, e Tempo non chiede il microfono.</string>
+    <string name="guide_written_paste_body">Tempo guarda quello che hai copiato solo quando tocchi «Incolla». La dettatura è della tua tastiera: Tempo non chiede il microfono.</string>
     <string name="guide_message_private_title">Il messaggio resta tuo</string>
-    <string name="guide_message_private_body">Tempo legge solo il testo che gli passi, quando glielo passi, e le parole che scrivi nel suo campo: non ha accesso ai tuoi messaggi, alle tue email o alle tue notifiche, e non lo chiede. Il testo è letto sul telefono; Tempo non ne tiene copia e non invia nulla, e quando la scheda si chiude il testo non c’è più. Con «Allega il messaggio» attivo, il testo finisce nelle note dell’impegno, e con loro ovunque si sincronizzi quel calendario; spento, l’impegno porta solo il titolo, l’ora e il luogo.</string>
+    <string name="guide_message_private_body">Tempo legge solo il testo che gli passi: non ha accesso ai messaggi, alle email o alle notifiche, e non lo chiede. Il testo si legge sul telefono, e quando la scheda si chiude non c’è più. Solo con «Allega il messaggio» finisce nelle note dell’impegno, e ovunque si sincronizzi quel calendario.</string>
 
     <!-- I widget -->
     <string name="guide_widgets_title">Nella schermata Home</string>
     <string name="guide_widgets_two_title">Due widget</string>
-    <string name="guide_widgets_two_body">«A colpo d’occhio» è il quadrante, con quello che viene dopo e la giornata in poche parole; «Agenda» mette l’ora e la data sopra il resto della giornata. Tutti e due stanno in ogni misura, da una sola cella in su. Su un «A colpo d’occhio» alto, i prossimi uno o due impegni sotto le parole; su un’«Agenda» larga, sotto la data, quanti impegni restano oggi e fino a che ora. Tieni premuto un widget per le sue impostazioni: l’ora e la data, cosa contiene, cosa apre un tocco, il colore, la finitura e l’opacità.</string>
+    <string name="guide_widgets_two_body">«A colpo d’occhio» è il quadrante, con quello che viene dopo; «Agenda» mette l’ora e la data sopra il resto della giornata. Tieni premuto un widget per le sue impostazioni.</string>
     <string name="guide_widgets_fit_title">Mai una lista da scorrere</string>
-    <string name="guide_widgets_fit_body">Una scheda mostra tutti gli impegni che ci stanno interi, disposti per la misura che ha davvero, e dice quanti altri ce ne sono: niente è tagliato a metà, niente scorre.</string>
+    <string name="guide_widgets_fit_body">Una scheda mostra gli impegni che ci stanno interi e dice quanti altri ce ne sono.</string>
     <string name="guide_widgets_times_title">Orari, non conti alla rovescia</string>
-    <string name="guide_widgets_times_body">Una scheda dice l’ora in cui un impegno comincia, mai fra quanti minuti: si ridisegna quando cambia qualcosa nella tua giornata, non a ogni minuto, e un conto alla rovescia sarebbe presto sbagliato. L’ora la disegna Android stesso, giusta al minuto, senza costo; la data la scrive Tempo, e cambia poco dopo la mezzanotte.</string>
+    <string name="guide_widgets_times_body">Una scheda dice l’ora in cui un impegno comincia, mai fra quanti minuti: si ridisegna quando cambia qualcosa, non a ogni minuto, e un conto alla rovescia sarebbe presto sbagliato.</string>
 
     <!-- La batteria -->
     <string name="guide_battery_title">La batteria</string>
-    <string name="guide_battery_p1">Tempo non ha servizi e niente a orario. A schermo spento non fa niente, tranne quando il calendario stesso cambia, quando un impegno su una scheda comincia, finisce o arriva sul suo quadrante, o a mezzanotte: allora legge il calendario una volta e ridisegna, con una sveglia che aspetta che il telefono si risvegli invece di svegliarlo.</string>
+    <string name="guide_battery_p1">Tempo non ha servizi e niente a orario. A schermo spento si muove solo quando cambia il calendario, quando un impegno su una scheda comincia o finisce, o a mezzanotte: legge una volta, ridisegna, e non sveglia mai il telefono.</string>
 
     <!-- I tuoi dati -->
     <string name="guide_data_title">I tuoi dati</string>
-    <string name="guide_data_p1">Tempo non ha nessun permesso per internet: non invia nulla, a nessuno. Non tiene una copia dei tuoi impegni: li legge ogni volta dal calendario, e restano del tuo calendario, che viaggia con il suo account o con il suo backup.</string>
-    <string name="guide_data_p2">Quello che Tempo tiene sono le tue scelte: i formati, i calendari che nascondi, l’aspetto. Se il backup del telefono è attivo, Android le mette nella sua copia, come fa con le altre app: quella copia è di Android, non di Tempo. Le impostazioni di ogni widget restano su questo telefono: su uno nuovo, un widget riparte da capo.</string>
+    <string name="guide_data_p1">Tempo non ha il permesso di usare internet: non invia nulla, a nessuno. Non tiene una copia dei tuoi impegni: li legge ogni volta dal calendario.</string>
+    <string name="guide_data_p2">Quello che tiene sono le tue scelte. Il backup di Android, se è attivo, ne porta una copia; le impostazioni di ogni widget no: su un telefono nuovo ripartono da capo.</string>
 </resources>

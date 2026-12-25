@@ -22,7 +22,8 @@ All notable changes to Tempo are documented here. The format follows
   what comes next was too, and looked like another calendar's.
 - **The month stands on two grounds, as Today does**: the grid on one, the chosen day on the other;
   on a tablet the two sides are told apart at last.
-- **The guide opens on its chapters**, each a touch from what it says, instead of ten screens in a row.
+- **The guide opens on its chapters**, each a touch from what it says, instead of ten screens in a row, and
+  says it in little more than half the words.
 - **In the settings** what opens another app wears the ↗ too. The privacy promise is one row that opens on
   the rest, and About is three rows instead of six.
 - **Today's sentence breaks where it pauses**: "Design review until 11:00," on one line and "then 3
