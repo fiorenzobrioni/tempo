@@ -19,11 +19,15 @@
   the reader turned backup on; `<device-transfer>` is the direct phone-to-phone move. Tempo
   sends neither itself and needs no permission for them: Android does the moving.
 
+  `disableIfNoEncryptionCapabilities`: with no screen lock there is nothing to encrypt the cloud
+  copy with, and then it is not made. The app says the copy is encrypted; this is what makes it
+  true. The phone-to-phone move passes through no server and is not touched by it.
+
   NOT `android:allowBackup="false"`: on Android 12 and later some makers' phones still move the
   app's data in a device transfer anyway.
 -->
 <data-extraction-rules>
-    <cloud-backup>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="datastore/settings.preferences_pb" />
     </cloud-backup>
     <device-transfer>

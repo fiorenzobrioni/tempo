@@ -302,7 +302,7 @@ One `WidgetLook` per `appWidgetId`: show clock, clock format, show date, date st
 
 ### Backup
 
-`data_extraction_rules.xml`: `files/datastore/settings.preferences_pb` only (Passo's ADR 0007 rule: an allowlist, decided). The widgets' file stays out: widget ids are renewed by a restore.
+`data_extraction_rules.xml`: `files/datastore/settings.preferences_pb` only (Passo's ADR 0007 rule: an allowlist, decided). The widgets' file stays out: widget ids are renewed by a restore. The cloud copy is made only when it can be encrypted, that is with a screen lock (`disableIfNoEncryptionCapabilities`; owner, 26 Dec 2026).
 
 ---
 
@@ -774,3 +774,13 @@ Reread on 9 Dec 2026, at archive 05: four boxes open, the question on the two-ro
 **Kept on purpose**: that Tempo never writes the calendar, that a date it is not sure of is asked and never guessed, what the text of a message can and cannot reach, why a card says clock times, what wakes and what does not.
 
 **Checked.** The module's tests, three lines of them following the new words; the page looked at in both themes and in both languages.
+
+### Android's cloud copy, only encrypted (owner, 26 Dec 2026)
+
+**The request.** The owner asked whether Saldo's place in Android's backup should be brought to the family, and to check each app's privacy text. The backup was here already, an allowlist of the settings file (§5).
+
+**What was not true.** Settings said the copy is encrypted; Android encrypts it with the screen lock, and a phone without one could send it as it is. `disableIfNoEncryptionCapabilities` now has no cloud copy made there. Such a phone has no cloud copy of the settings: accepted, they are few and quick to set again. The phone-to-phone move is untouched.
+
+**The texts** were read against the code and the manifest and stay as they are: that sentence is now true on every phone.
+
+**Tests.** `BackupRulesTest`: the one file the rules name, and the encryption. **Not seen here**: a backup on a phone.
