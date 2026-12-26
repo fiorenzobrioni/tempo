@@ -62,6 +62,8 @@ All notable changes to Tempo are documented here. The format follows
 - **The widgets in battery saver.** Android held back their redraw until the saver was off, and a
   finished event could stay on a widget for hours. It now leaves within the hour, and within ten
   minutes with the saver off. No new permission, and the phone is never woken for it.
+- **Android's cloud copy is made only when it can be encrypted.** Without a screen lock there is
+  nothing to encrypt it with, and now no copy goes to the cloud: the settings already said it was encrypted.
 
 ## [1.2.0] - 2026-12-09
 
