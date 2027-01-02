@@ -532,3 +532,9 @@ Reread on 9 Dec 2026, at archive 05: four boxes open, the question on the two-ro
 ---
 
 ### Log since 2 Jan 2027, after archive 06
+
+### 1.3.0 released (owner, 2 Jan 2027)
+
+`v1.3.0` tagged on `main` at `4c6cd6d`, the merge of PR #59, its CI green. `release.yml` green in every step; the release is «Latest», with the APK, its `.sha256` and the R8 mapping.
+
+**Checked from the published page**, downloaded: `sha256sum -c` OK; `versionName` 1.3.0, `versionCode` 10300; the certificate is the README's fingerprint and 1.2.0's; the same permissions as 1.2.0; no relative link in the page.
