@@ -273,4 +273,6 @@
 
 **The notes** are `[Unreleased]` as it was written, under two lines at its head as 1.2.0's. **The README**: Features «For 1.3», the month opened from a day's name, and the 1.3 in the Roadmap, with no phase of its own.
 
+**A test that held only in 2026**, found by the pull request's first run: `FromTextActivityTest` wrote «12/12» with the phone's real clock and expected «Sat 12 Dec». Since 1 Jan 2027 the next 12 December is a Sunday, which the app says rightly. The test now looks for the date and not for its weekday, which `DateTimeTextTest` holds on dates of its own.
+
 **Archive 06**, at the release as «How it is made» says: the log since 9 Dec 2026, this entry last. No phase closed in the period.
