@@ -222,7 +222,8 @@ class FromTextActivityTest {
             compose.onNodeWithTag(FromTextTags.FIELD).performTextInput("Dinner with Marco on 12/12 at 8pm")
             waitFor(FromTextTags.START)
             compose.onNodeWithTag(FromTextTags.START).assert(hasText("20:00"))
-            compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("Sat 12 Dec"))
+            // The day of the week is the year's, and the clock here is the real one: the date alone is told.
+            compose.onNodeWithTag(FromTextTags.DATE).assert(hasText("12 Dec", substring = true))
             compose.onNodeWithTag(FromTextTags.TITLE).assert(hasText("Dinner with Marco"))
             compose.onNodeWithTag(FromTextTags.OPEN).assertExists()
         }

@@ -10,6 +10,12 @@ All notable changes to Tempo are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-02
+
+**Write an event in one touch, a month and a guide easier to read, and events read more as they are
+meant.** Installs over 1.2.0 and keeps your settings; no new permission; signed with the same key
+(fingerprint in the [README](https://github.com/fiorenzobrioni/tempo#install)).
+
 ### Changed
 
 - **The + opens the field where you write the event in your words**, on Today and on the month: it
