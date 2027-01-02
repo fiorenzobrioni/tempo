@@ -199,3 +199,25 @@ of the current period is not here: it is in `PLANNING.md`, short, and searched t
   - L949: A correction follows its appointment (owner, 4 Dec 2026)
   - L988: The date of «At a glance» stands as the card's label (owner, 7 Dec 2026)
   - L1022: 1.2.0, ready to tag (owner, 9 Dec 2026)
+
+## [06-towards-1.3.0.md](06-towards-1.3.0.md): PLANNING, archive 06: towards the 1.3.0, 9 December 2026 to 2 January 2027
+
+- L12: 15. Decisions log: 9 December 2026 to 2 January 2027
+  - L14: 1.2.0 released (owner, 9 Dec 2026)
+  - L22: CI runs that fail and pass on a re-run (owner, 10 Dec 2026)
+  - L36: The build environment at the day's level (owner, 10 Dec 2026)
+  - L46: After the new build environment: the code checked, and WorkManager 2.12.0 (owner, 11 Dec 2026)
+  - L61: The cleaning after the new build environment (owner, 11 Dec 2026)
+  - L88: The tests on Android 17's image (owner, 11 Dec 2026)
+  - L106: WorkManager 2.12.0 on the phone (owner, 11 Dec 2026)
+  - L116: The cards' date begins with a capital (owner, 21 Dec 2026)
+  - L136: The widgets' grounds without bands (owner, 22 Dec 2026)
+  - L150: The tall circle under 72 dp (owner, 23 Dec 2026)
+  - L160: The app reviewed: seven defects (owner, 23 Dec 2026)
+  - L178: The rest of the review: the reader's hours and titles, and the pages not read before (owner, 23 Dec 2026)
+  - L199: Today reviewed again: where a door leads, the button, the dial's colours, the sentence's lines (owner, 24 Dec 2026)
+  - L220: The other pages, kept of a piece with Today (owner, 24 Dec 2026)
+  - L236: Settings, shorter: the privacy and About (owner, 25 Dec 2026)
+  - L248: The guide in fewer words (owner, 25 Dec 2026)
+  - L258: Android's cloud copy, only encrypted (owner, 26 Dec 2026)
+  - L268: 1.3.0, prepared (owner, 2 Jan 2027)

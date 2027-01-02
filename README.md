@@ -71,12 +71,12 @@ launcher draws them, on a stand-in wallpaper. The command that redraws them is i
 
 ## Features
 
-For 1.2 ([VISION.md](./VISION.md) has the full scope):
+For 1.3 ([VISION.md](./VISION.md) has the full scope):
 
 - 🕓 **Today**: the time large beside a clock face with what is left of today's events on its ring, the date, and one sentence on the day ("Dentist in 40 minutes, then 2 more today").
 - 📋 **The agenda**: all-day events, the day's events on a timeline with "now" on it and your next free hour (a touch starts an event there), then the rest of the week day by day (or two weeks, if you like), empty days said once.
 - 📱 **On a tablet**, or a foldable open wide: the clock and a larger dial on one side, with the current month under them (a touch on a date opens the month on that day), and the agenda beside them, each side scrolling on its own.
-- 🗓️ **The month at a glance**: a touch from Today, a whole month with a dot for each event and a bar across the days of a trip or a holiday. Touch a date to see that day under the month; the button writes a new event with that day at hand, and a long touch opens your calendar app's form on it. A touch on the month's name goes to any month of any year.
+- 🗓️ **The month at a glance**: a touch from Today, a whole month with a dot for each event and a bar across the days of a trip or a holiday. A day's name on Today opens it on that day. Touch a date to see that day under the month; the button writes a new event with that day at hand, and a long touch opens your calendar app's form on it. A touch on the month's name goes to any month of any year.
 - ⏰ **Your next alarm**, beside the clock: when you have to get up tomorrow. A touch on it, or on the time itself, opens your clock app.
 - 🌍 **Another time zone**: a second clock for a city you choose, under the alarm and on the widgets you want it on ("New York 4:20 AM"); an event written in another time zone says when it starts there too ("9:00 AM in Lisbon").
 - ✏️ **Your calendar app does the writing**: touch an event to open it there; the date at the top of Today opens it on the day; its new-event page is a touch on a free row, or a long touch on the new-event button, its start already set.
@@ -137,6 +137,7 @@ The phased plan, with every decision and its reason, is in [PLANNING.md](./PLANN
 - **Phase 7**, Google Play: optional, later.
 - **Phase 8**, the 1.1: a second clock, events in their own time zones, two weeks ahead, Today on a tablet, and widgets that make more of their room. *Done*, each step checked on the phone.
 - **Phases 9 to 12**, the 1.2: the month at a glance, Today on two grounds, an event from a message, and an event written in your own words. *Done*, each phase checked on the phone.
+- **The 1.3**, with no phase of its own: the event's field one touch away, the month and the guide reviewed, and the corrections of a full review. *Done.*
 
 ## Build
 
